@@ -2448,8 +2448,8 @@ const Office3D = (() => {
     const ent = new THREE.Mesh(new THREE.BoxGeometry(4, 0.06, 0.6), new THREE.MeshStandardMaterial({ color:0xC6A15B, roughness:.5 }));
     ent.position.set(rec ? rec.x + rec.w / 2 : 0, 0.03, 14.6); scene.add(ent);
 
-    pos = { x: rec ? rec.x + rec.w / 2 : 0, z: rec ? rec.z + 2.2 : 4.2 };
-    yaw = 0; pitch = -0.02;
+    pos = { x: 19, z: 0 };
+    yaw = -Math.PI / 2; pitch = -0.02;
   }
 
   function updateCamera() {
