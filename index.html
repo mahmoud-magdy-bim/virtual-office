@@ -4457,9 +4457,9 @@ const Villa3D = (() => {
   let labels = [], labelEl = null, pickers = [], hoverIdx = -1, ray = null;
   let sunLight = null, hemiLight = null, sunKey = 'noon';
   const SUN = {
-    morning: { pos: [-26, 15, 15], color: 0xFFE6C4, i: 1.05, hemi: 0.5 },
-    noon: { pos: [5, 33, 11], color: 0xFFF9EF, i: 1.45, hemi: 0.45 },
-    afternoon: { pos: [26, 17, -13], color: 0xFFDDB4, i: 1.0, hemi: 0.42 }
+    morning: { pos: [-26, 15, 15], color: 0xFFE3BE, i: 1.9, hemi: 0.3 },
+    noon: { pos: [6, 32, 12], color: 0xFFF6E8, i: 2.1, hemi: 0.26 },
+    afternoon: { pos: [26, 17, -13], color: 0xFFD9AC, i: 1.8, hemi: 0.28 }
   };
   let target = null, dist = 46, theta = 0.9, phi = 0.95;
   let tween = null, tmp = null;
@@ -4523,23 +4523,23 @@ const Villa3D = (() => {
     if (MAT.wall) return MAT;
     const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.88, metalness: 0.02 }, o || {}));
     const rep = (kind, rx, ry) => { const t = canvasTex(kind); const c = t.clone(); c.needsUpdate = true; c.repeat.set(rx, ry); c.wrapS = c.wrapT = THREE.RepeatWrapping; return c; };
-    MAT.wall = new THREE.MeshStandardMaterial({ color: 0xF7F2E9, map: rep('plaster', 3, 2), roughness: 0.95, metalness: 0 });
-    MAT.ext = new THREE.MeshStandardMaterial({ color: 0xEFE6D6, map: rep('stone', 3, 2), roughness: 0.9, metalness: 0 });
+    MAT.wall = new THREE.MeshStandardMaterial({ color: 0xF4EEE2, map: rep('plaster', 3, 2), roughness: 0.95, metalness: 0, envMapIntensity: 0.25 });
+    MAT.ext = new THREE.MeshStandardMaterial({ color: 0xE3D7C0, map: rep('stone', 3, 2), roughness: 0.9, metalness: 0, envMapIntensity: 0.3 });
     MAT.slab = M(0xD8D0BF, { roughness: 0.9 });
-    MAT.roof = new THREE.MeshStandardMaterial({ color: 0xE6DECD, map: rep('paving', 4, 3), roughness: 0.95, metalness: 0 });
+    MAT.roof = new THREE.MeshStandardMaterial({ color: 0xC5BBA6, map: rep('paving', 4, 3), roughness: 0.95, metalness: 0, envMapIntensity: 0.3 });
     MAT.wood = new THREE.MeshStandardMaterial({ color: 0xB58455, map: rep('wood', 2, 1), roughness: 0.62, metalness: 0.02 });
     MAT.wood2 = new THREE.MeshStandardMaterial({ color: 0x8C6039, map: rep('wood', 1.5, 1), roughness: 0.58, metalness: 0.02 });
     MAT.fabric = M(0x6E7C86, { roughness: 0.97 });
     MAT.fabric2 = M(0x9AA6AE, { roughness: 0.97 });
     MAT.rug = M(0x8E8676, { roughness: 1 });
-    MAT.metal = M(0x9AA2A8, { metalness: 0.75, roughness: 0.32 });
+    MAT.metal = M(0x6E767C, { metalness: 0.8, roughness: 0.3, envMapIntensity: 1.2 });
     MAT.white = M(0xF8F6F1, { roughness: 0.75 });
     MAT.dark = M(0x2C3A44, { roughness: 0.6 });
-    MAT.glass = new THREE.MeshPhysicalMaterial({ color: 0xCFE3EE, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.34, envMapIntensity: 1.7, side: THREE.DoubleSide, clearcoat: 1, clearcoatRoughness: 0.04 });
+    MAT.glass = new THREE.MeshPhysicalMaterial({ color: 0x9CC2D6, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.46, envMapIntensity: 1.9, side: THREE.DoubleSide, clearcoat: 1, clearcoatRoughness: 0.03 });
     MAT.water = new THREE.MeshStandardMaterial({ color: 0x2E7FA0, roughness: 0.04, metalness: 0.4, transparent: true, opacity: 0.92, envMapIntensity: 1.9 });
-    MAT.grass = new THREE.MeshStandardMaterial({ color: 0x8FA37A, map: rep('lawn', 6, 9), roughness: 1, metalness: 0 });
-    MAT.paving = new THREE.MeshStandardMaterial({ color: 0xD6CFC0, map: rep('paving', 5, 4), roughness: 0.95, metalness: 0 });
-    MAT.stone = new THREE.MeshStandardMaterial({ color: 0xD3C9B4, map: rep('stone', 4, 1), roughness: 0.93, metalness: 0 });
+    MAT.grass = new THREE.MeshStandardMaterial({ color: 0x7C9166, map: rep('lawn', 6, 9), roughness: 1, metalness: 0, envMapIntensity: 0.3 });
+    MAT.paving = new THREE.MeshStandardMaterial({ color: 0xCFC7B6, map: rep('paving', 5, 4), roughness: 0.95, metalness: 0, envMapIntensity: 0.3 });
+    MAT.stone = new THREE.MeshStandardMaterial({ color: 0xC8BCA4, map: rep('stone', 4, 1), roughness: 0.93, metalness: 0, envMapIntensity: 0.3 });
     MAT.leaf = M(0x5F7F4E, { roughness: 1 });
     MAT.leaf2 = M(0x77935C, { roughness: 1 });
     return MAT;
@@ -4592,10 +4592,21 @@ const Villa3D = (() => {
           const pane = new THREE.Mesh(new THREE.BoxGeometry(w.o === 'h' ? gw : 0.05, gh, w.o === 'h' ? 0.05 : gw), M.glass);
           pane.position.set(w.o === 'h' ? PX(o.p) : PX(w.c), level + o.sill + gh / 2, w.o === 'h' ? PZ(w.c) : PZ(o.p));
           parent.add(pane);
-          /* frame */
-          const fr = new THREE.Mesh(new THREE.BoxGeometry(w.o === 'h' ? gw : 0.09, 0.06, w.o === 'h' ? 0.09 : gw), M.metal);
+          /* frame, sill and mullions */
+          const fw = 0.09;
+          const fr = new THREE.Mesh(new THREE.BoxGeometry(w.o === 'h' ? gw : fw, 0.07, w.o === 'h' ? fw : gw), M.metal);
           fr.position.set(pane.position.x, level + o.sill + gh, pane.position.z);
           parent.add(fr);
+          const sl = new THREE.Mesh(new THREE.BoxGeometry(w.o === 'h' ? gw + 0.1 : fw + 0.06, 0.07, w.o === 'h' ? fw + 0.06 : gw + 0.1), M.metal);
+          sl.position.set(pane.position.x, level + o.sill - 0.02, pane.position.z);
+          parent.add(sl);
+          const bays = Math.max(1, Math.round(gw / 1.35));
+          for (let bi = 1; bi < bays; bi++) {
+            const off = -gw / 2 + (gw / bays) * bi;
+            const mb = new THREE.Mesh(new THREE.BoxGeometry(w.o === 'h' ? 0.05 : fw, gh, w.o === 'h' ? fw : 0.05), M.metal);
+            mb.position.set(pane.position.x + (w.o === 'h' ? off : 0), level + o.sill + gh / 2, pane.position.z + (w.o === 'h' ? 0 : off));
+            parent.add(mb);
+          }
         }
       });
     });
@@ -4949,7 +4960,7 @@ const Villa3D = (() => {
       if ('outputEncoding' in renderer && window.THREE.sRGBEncoding) renderer.outputEncoding = window.THREE.sRGBEncoding;
       if ('toneMapping' in renderer && window.THREE.ACESFilmicToneMapping) {
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.02;
+        renderer.toneMappingExposure = 0.95;
       }
       renderer.shadowMap.enabled = true;
       if (window.THREE.PCFSoftShadowMap) renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -4979,9 +4990,9 @@ const Villa3D = (() => {
       tmp = new THREE.Vector3();
       ray = new THREE.Raycaster();
 
-      hemiLight = new THREE.HemisphereLight(0xE8F2FA, 0xC9BDA4, 0.45);
+      hemiLight = new THREE.HemisphereLight(0xDCEBF7, 0xB9AC93, 0.3);
       scene.add(hemiLight);
-      sunLight = new THREE.DirectionalLight(0xFFF9EF, 1.45);
+      sunLight = new THREE.DirectionalLight(0xFFF6E8, 2.1);
       sunLight.castShadow = true;
       const sm = small ? 1024 : 2048;
       sunLight.shadow.mapSize.width = sunLight.shadow.mapSize.height = sm;
