@@ -5153,7 +5153,7 @@ function openSheet(id) {
   const s = villaSheets().find(x => x.id === id);
   if (!s) return;
   const holder = h('div', { class:'sheet-holder' });
-  holder.innerHTML = '<img alt="' + esc(s.id) + '" style="display:block;width:100%;height:auto" src="data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s.svg) + '">';
+  holder.innerHTML = '<img alt="' + String(s.id).replace(/[^A-Za-z0-9-]/g, '') + '" style="display:block;width:100%;height:auto" src="data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s.svg) + '">';
   openModal({
     title: s.id + ' — ' + (lang() === 'en' ? s.en : s.ar),
     subtitle: t('لوحة معمارية A3 بمقياس ' + s.scale, 'A3 architectural sheet at ' + s.scale),
