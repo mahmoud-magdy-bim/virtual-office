@@ -465,6 +465,12 @@ select.input{background-image:none}
   .tbl-wrap th,.tbl-wrap td{white-space:nowrap}
   .tbl-wrap td .sub,.tbl-wrap td small{white-space:nowrap}
 }
+/* phones: two-up stat/card grids instead of four full-width stacks */
+@media (max-width:560px){
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .g4 .card{padding:12px}
+  .g4 .kpi .n,.g4 .n{font-size:23px}
+}
 
 </style>
 </head>
