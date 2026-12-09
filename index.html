@@ -200,7 +200,7 @@ html[dir="rtl"] .toast{transform:translateX(50%)}
   .view{padding:14px}
   .g2,.g3,.g4{grid-template-columns:1fr}
   .form-grid{grid-template-columns:1fr}
-  .office-shell{height:62vh}
+  .office-shell{height:56vh;min-height:340px}
   .office-hud{max-width:calc(100% - 24px);flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
   .office-hud::-webkit-scrollbar{display:none}
   .office-hud .chip{flex:0 0 auto;font-size:11px;padding:4px 10px}
@@ -2840,7 +2840,8 @@ const Office3D = (() => {
     scene.fog = new THREE.Fog(0x0A1218, 42, 78);
     mats();
 
-    camera = new THREE.PerspectiveCamera(64, container.clientWidth / Math.max(1, container.clientHeight), 0.1, 220);
+    const _a = container.clientWidth / Math.max(1, container.clientHeight);
+    camera = new THREE.PerspectiveCamera(_a < 1 ? 78 : 64, _a, 0.1, 220);
 
     const hemi = new THREE.HemisphereLight(0xEAF2FA, 0x2A343D, 0.55);
     scene.add(hemi);
@@ -3147,7 +3148,9 @@ const Office3D = (() => {
     if (!renderer || !container) return;
     const w = container.clientWidth, hgt = container.clientHeight;
     if (!w || !hgt) return;
-    camera.aspect = w / hgt; camera.updateProjectionMatrix();
+    camera.aspect = w / hgt;
+    camera.fov = camera.aspect < 1 ? 78 : 64;
+    camera.updateProjectionMatrix();
     renderer.setSize(w, hgt, false);
   }
 
