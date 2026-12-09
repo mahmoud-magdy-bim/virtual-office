@@ -3738,6 +3738,99 @@ const VILLA = (() => {
 })();
 
 /* ===== sheet drawing (A3 landscape, 1:150) ===== */
+/* ===== interior design data (phase 2) ===== */
+const INT = {
+  spaces: [
+    { id: 'gf-living', key: 'living', ar: 'المعيشة', en: 'Living room', area: 40.0,
+      concept: 'Stone and dark timber layers, a low bouclé sofa and cove lighting washing the plaster. The double-height glazing to the garden stays the main event; everything else is quiet.',
+      conceptAr: 'طبقات من الحجر والخشب الداكن مع كنبة بوكليه منخفضة وإضاءة مخفية على المحارة. الفتحة الكبيرة على الحديقة هي البطل، والباقي هادي.',
+      palette: [['Honed travertine', 'ترافرتين مطفي', '#D8CBB6'], ['Smoked oak', 'بلوط مدخن', '#6B4A32'], ['Off-white plaster', 'محارة أوف وايت', '#EFE9DD'], ['Bouclé ivory', 'بوكليه عاجي', '#E3DCCD'], ['Antique brass', 'نحاس عتيق', '#A6813F']],
+      ffe: ['3-seat bouclé sofa 2.4 m', 'Travertine coffee table 1.2 m', 'Oak media wall 3.6 m', 'Hand-knotted wool rug 3×4 m', 'Brass floor lamp'],
+      light: 'Cove LED 3000K + 6 recessed downlights 2700K' },
+    { id: 'gf-dining', key: 'dining', ar: 'السفرة', en: 'Dining', area: 18.4,
+      concept: 'A walnut table for eight under a linear brass pendant, with a stone sideboard against the oak panels. Warm and low-lit for evenings.',
+      conceptAr: 'ترابيزة جوز لثمانية أفراد تحت نجفة نحاس خطية، مع بوفيه حجري على حائط قشرة البلوط. دافئة وإضاءتها خفيفة بالليل.',
+      palette: [['American walnut', 'جوز أمريكي', '#4A3324'], ['Linen weave', 'كتان', '#CFC3AE'], ['Honed travertine', 'ترافرتين مطفي', '#D8CBB6'], ['Antique brass', 'نحاس عتيق', '#A6813F'], ['Charcoal felt', 'جوخ فحمي', '#3A3A38']],
+      ffe: ['Walnut table 2.4×1.1 m', '8 upholstered chairs', 'Linear brass pendant 1.8 m', 'Stone sideboard 2.0 m', 'Wool rug 3×4 m'],
+      light: 'Linear pendant 2700K + wall washers' },
+    { id: 'gf-kitchen', key: 'kitchen', ar: 'المطبخ', en: 'Kitchen', area: 10.9,
+      concept: 'Handleless matt lacquer against a dark oak island, quartz worktops and a full-height porcelain splashback. Everything wipeable, nothing shiny.',
+      conceptAr: 'مطبخ بدون مقابض بدهان مطفي مع جزيرة بلوط داكن، أسطح كوارتز، وخلفية بورسلين بكامل الارتفاع. كله سهل التنظيف ومن غير لمعان.',
+      palette: [['Matt lacquer', 'دهان مطفي', '#E8E4DC'], ['Dark oak', 'بلوط داكن', '#3F2E22'], ['Quartz', 'كوارتز', '#CFCFC9'], ['Blackened steel', 'حديد أسود', '#2E3134'], ['Porcelain', 'بورسلين', '#EDEAE3']],
+      ffe: ['Island 2.6×0.9 m', 'Tall units 2.4 m', 'Quartz worktop 30 mm', 'Undermount sink', 'Integrated extractor'],
+      light: 'Under-cabinet LED + 4 downlights' },
+    { id: 'ff-master', key: 'master', ar: 'غرفة النوم الرئيسية', en: 'Master bedroom', area: 27.6,
+      concept: 'A calm suite: oak headboard wall, linen curtains to the terrace, wool carpet and a low bench. Lighting is indirect only, so the room reads soft at night.',
+      conceptAr: 'سويت هادية: حائط ظهر سرير من البلوط، ستائر كتان على التراس، سجاد صوف، ومقعد منخفض. الإضاءة غير مباشرة فقط عشان الغرفة تبان ناعمة بالليل.',
+      palette: [['Smoked oak', 'بلوط مدخن', '#6B4A32'], ['Linen', 'كتان', '#D5C9B6'], ['Wool carpet', 'سجاد صوف', '#B8AE9C'], ['Antique brass', 'نحاس عتيق', '#A6813F'], ['Soft white', 'أبيض ناعم', '#F1EDE6']],
+      ffe: ['King bed 1.8×2.0 m', 'Oak headboard 2.6 m', '2 bedside tables', 'Bench 1.4 m', 'Blackout + sheer curtains'],
+      light: 'Cove LED + 2 bedside pendants 2700K' },
+    { id: 'ff-bed3', key: 'child', ar: 'غرفة 3 (أطفال)', en: 'Bedroom 3 (child)', area: 15.2,
+      concept: 'Sage and birch with a terracotta accent. A single bed, a desk under the window and open shelving that can grow with the room.',
+      conceptAr: 'سيج وبيرش مع لمسة تيراكوتا. سرير فردي، مكتب تحت الشباك، وأرفف مفتوحة تقدر تكبر مع الغرفة.',
+      palette: [['Sage', 'سيج', '#A9B49A'], ['Birch ply', 'بيرش', '#D6C3A5'], ['Terracotta', 'تيراكوتا', '#B5714F'], ['Soft white', 'أبيض ناعم', '#F1EDE6'], ['Wool felt', 'جوخ صوف', '#8E9A86']],
+      ffe: ['Single bed 0.9×2.0 m', 'Desk 1.2 m', 'Open shelving 1.8 m', 'Wardrobe 1.6 m', 'Felt pin board'],
+      light: 'Ceiling pendant + desk task light' },
+    { id: 'ff-mbath', key: 'bath', ar: 'الحمام الرئيسي', en: 'Master bath', area: 4.4,
+      concept: 'Full-height porcelain in a warm stone tone, a wall-hung vanity in dark oak, brass fittings and a walk-in shower with a linear drain.',
+      conceptAr: 'بورسلين بكامل الارتفاع بلون حجري دافي، مغسلة معلقة بلوط داكن، خلاطات نحاس، ودش مفتوح بصفاية خطية.',
+      palette: [['Warm porcelain', 'بورسلين دافي', '#E9E6DF'], ['Dark oak', 'بلوط داكن', '#3F2E22'], ['Antique brass', 'نحاس عتيق', '#A6813F'], ['Terrazzo', 'تيرازو', '#CFC9BE'], ['Mirror', 'مرايا', '#DDE3E5']],
+      ffe: ['Wall-hung vanity 1.2 m', 'Counter basin', 'Walk-in shower 1.0×1.2 m', 'Brass shower set', 'Backlit mirror'],
+      light: 'Backlit mirror + 2 IP44 downlights' }
+  ]
+};
+
+const FIN = {
+  F: {
+    F1: ['Honed travertine 900×600', 'ترافرتين مطفي ٩٠٠×٦٠٠'],
+    F2: ['Smoked oak parquet 190 mm', 'باركيه بلوط مدخن ١٩٠ مم'],
+    F3: ['Matt porcelain 600×600', 'بورسلين مطفي ٦٠٠×٦٠٠'],
+    F4: ['Anti-slip porcelain 300×300', 'بورسلين مانع للانزلاق ٣٠٠×٣٠٠'],
+    F5: ['Terrazzo tiles 400×400', 'تيرازو ٤٠٠×٤٠٠'],
+    F6: ['Outdoor stone 600×400', 'حجر خارجي ٦٠٠×٤٠٠']
+  },
+  W: {
+    W1: ['Off-white plaster paint', 'محارة دهان أوف وايت'],
+    W2: ['Smoked oak veneer panels', 'قشرة بلوط مدخن'],
+    W3: ['Large porcelain 1200×2400', 'بورسلين كبير ١٢٠٠×٢٤٠٠'],
+    W4: ['Painted MDF joinery', 'نجارة MDF دهان'],
+    W5: ['Split sandstone cladding', 'حجر رملي مشقوق'],
+    W6: ['Moisture-resistant paint', 'دهان مقاوم للرطوبة']
+  },
+  C: {
+    C1: ['Gypsum board + cove light', 'جبسوم بورد + إضاءة مخفية'],
+    C2: ['Gypsum board flat', 'جبسوم بورد مسطح'],
+    C3: ['Moisture-resistant board', 'ألواح مقاومة للرطوبة'],
+    C4: ['Timber slats', 'شرائح خشبية'],
+    C5: ['Exposed concrete', 'خرسانة ظاهرة']
+  },
+  S: {
+    S1: ['Oak skirting 80 mm', 'وزرة بلوط ٨٠ مم'],
+    S2: ['Porcelain skirting 100 mm', 'وزرة بورسلين ١٠٠ مم'],
+    S3: ['Stone skirting 100 mm', 'وزرة حجر ١٠٠ مم'],
+    S4: ['Aluminium shadow gap', 'فاصل ألمنيوم']
+  }
+};
+const KIND_FIN = {
+  living: ['F1', 'W1', 'C1', 'S1'],
+  bed: ['F2', 'W1', 'C1', 'S1'],
+  kitchen: ['F3', 'W4', 'C2', 'S2'],
+  bath: ['F4', 'W3', 'C3', 'S2'],
+  service: ['F4', 'W6', 'C2', 'S2'],
+  store: ['F3', 'W4', 'C2', 'S2'],
+  circ: ['F1', 'W1', 'C1', 'S1']
+};
+const ROOM_FIN = {
+  'gf-living': ['F1', 'W2', 'C4', 'S1'],
+  'gf-dining': ['F1', 'W2', 'C1', 'S1'],
+  'gf-foyer': ['F5', 'W5', 'C1', 'S3'],
+  'gf-hall': ['F1', 'W1', 'C1', 'S1'],
+  'ff-master': ['F2', 'W2', 'C1', 'S1'],
+  'ff-mbath': ['F3', 'W3', 'C3', 'S2'],
+  'ff-bed3': ['F2', 'W1', 'C1', 'S1']
+};
+function roomFin(r) { return ROOM_FIN[r.id] || KIND_FIN[r.kind] || KIND_FIN.circ; }
+
 const VILLA_SHEETS = (() => {
   const K = 1000 / 150;               // sheet mm per metre
   const INK = '#16222E', WALL = '#2B3A48', GOLD = '#A6813F', SOFT = '#8A9AA6', FILL = '#F3EFE6', PAPER = '#FFFFFF';
@@ -4037,6 +4130,13 @@ const VILLA_SHEETS = (() => {
       out.push(c.text(r.x0 + 0.42, r.y1 - 0.42, String(i + 1).padStart(2, '0'), 1.9, `text-anchor="middle" fill="${GOLD}" font-family="Inter,sans-serif" font-weight="700"`));
     });
 
+    if (opt && opt.interior) {
+      F.rooms.forEach(r => {
+        if (r.area < 8.5) return;
+        out.push(c.text(r.cxx, r.cyy - 1.4, roomFin(r).join(' · '), 1.9, `text-anchor="middle" fill="${GOLD}" font-family="Inter,sans-serif"`));
+      });
+    }
+
     /* grid axes */
     const xs = [3, 7.2, 11, 13.4, 17], ys = [3, 6, 8.6, 10.6, 16];
     xs.forEach(x => out.push(c.line(x, 0.6, x, 30.4, `stroke="#C9D2D8" stroke-width="0.18" stroke-dasharray="3 2"`)));
@@ -4057,6 +4157,11 @@ const VILLA_SHEETS = (() => {
     out.push(dimChainH(c, 32.2, [[0, 20]], '20.00'));
     out.push(dimChainV(c, -1.1, [[3, 16]], '13.00'));
     out.push(dimChainV(c, -2.4, [[0, 30]], '30.00'));
+
+    if (opt && opt.interior) {
+      out.push(intPanel(fi, F, P));
+      return out.join('');
+    }
 
     /* right-hand panel */
     const px = 182;
@@ -4514,6 +4619,143 @@ const VILLA_SHEETS = (() => {
     return out.join('');
   }
 
+  function wrapText(str, max) {
+    const words = String(str).split(/\s+/);
+    const lines = [];
+    let cur = '';
+    words.forEach(w => {
+      if ((cur + ' ' + w).trim().length > max) { if (cur) lines.push(cur); cur = w; } else cur = (cur + ' ' + w).trim();
+    });
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function intPanel(fi, F, P) {
+    const px = 182;
+    const out = [];
+    out.push(`<text x="${px}" y="30" font-size="5" font-weight="700" fill="${INK}">${esc(fi === 0 ? 'INTERIOR LAYOUT - GROUND FLOOR' : 'INTERIOR LAYOUT - FIRST FLOOR')}</text>`);
+    out.push(`<text x="406" y="30" font-size="4.4" font-weight="700" fill="${INK}" text-anchor="end">${esc(fi === 0 ? 'تخطيط الفرش — الدور الأرضي' : 'تخطيط الفرش — الدور الأول')}</text>`);
+    out.push(`<line x1="${px}" y1="34" x2="406" y2="34" stroke="${GOLD}" stroke-width="0.6"/>`);
+    out.push(`<text x="${px}" y="39.4" font-size="2.5" fill="${SOFT}" font-family="Inter,sans-serif">furniture and finish tags · 1:150 · net internal ${f1(F.net)} m² · ${F.rooms.length} rooms</text>`);
+    const used = { F: new Set(), W: new Set(), C: new Set(), S: new Set() };
+    F.rooms.forEach(r => { const f = roomFin(r); used.F.add(f[0]); used.W.add(f[1]); used.C.add(f[2]); used.S.add(f[3]); });
+    let y = 50;
+    out.push(`<text x="${px}" y="${y}" font-size="2.9" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">FINISH KEY / مفتاح التشطيبات</text>`);
+    y += 5.4;
+    ['F', 'W', 'C', 'S'].forEach(k => {
+      [...used[k]].sort().forEach(code => {
+        out.push(`<text x="${px}" y="${y}" font-size="2.5" font-weight="700" fill="${GOLD}" font-family="Inter,sans-serif">${code}</text>`);
+        out.push(`<text x="${px + 9}" y="${y}" font-size="2.4" fill="${INK}" font-family="Inter,sans-serif">${esc(FIN[k][code][0])}</text>`);
+        out.push(`<text x="406" y="${y}" font-size="2.4" fill="${SOFT}" text-anchor="end">${esc(FIN[k][code][1])}</text>`);
+        y += 4.2;
+      });
+    });
+    y += 4;
+    out.push(`<text x="${px}" y="${y}" font-size="2.9" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">DESIGNED SPACES / المساحات المصممة</text>`);
+    y += 5;
+    INT.spaces.filter(sp => sp.id.startsWith(fi === 0 ? 'gf' : 'ff')).forEach(sp => {
+      out.push(`<text x="${px}" y="${y}" font-size="2.6" font-weight="600" fill="${INK}">${esc(sp.ar)}</text>`);
+      out.push(`<text x="406" y="${y}" font-size="2.5" fill="${SOFT}" text-anchor="end" font-family="Inter,sans-serif">${esc(sp.en)} · ${f1(sp.area)} m²</text>`);
+      y += 4.2;
+      sp.ffe.slice(0, 3).forEach(item => {
+        out.push(`<text x="${px + 3}" y="${y}" font-size="2.3" fill="${SOFT}" font-family="Inter,sans-serif">- ${esc(item)}</text>`);
+        y += 3.6;
+      });
+      y += 1.6;
+    });
+    y += 3;
+    out.push(`<line x1="${px}" y1="${y - 3}" x2="406" y2="${y - 3}" stroke="#DDE3E7" stroke-width="0.2"/>`);
+    ['Furniture sizes are indicative; confirm on site before ordering.', 'Finish codes refer to the finishes schedule on sheet I-201.', 'Ceiling heights: 3.60 m clear to slab, 2.95 m below bulkheads.'].forEach(n => {
+      out.push(`<text x="${px}" y="${y}" font-size="2.3" fill="${SOFT}" font-family="Inter,sans-serif">${esc(n)}</text>`);
+      y += 3.6;
+    });
+    return out.join('');
+  }
+
+  function finishesBody() {
+    const P = VILLA.pack();
+    const out = [];
+    out.push(`<text x="24" y="30" font-size="5.4" font-weight="700" fill="${INK}">FINISHES SCHEDULE</text>`);
+    out.push(`<text x="406" y="30" font-size="5.4" font-weight="700" fill="${INK}" text-anchor="end">جدول التشطيبات</text>`);
+    out.push(`<line x1="24" y1="34" x2="406" y2="34" stroke="${GOLD}" stroke-width="0.6"/>`);
+    const blocks = [
+      { x: 24, F: P.floors[0], label: 'GROUND FLOOR · الدور الأرضي' },
+      { x: 214, F: P.floors[1], label: 'FIRST FLOOR · الدور الأول' }
+    ];
+    blocks.forEach(B => {
+      const x = B.x, w = 182;
+      out.push(`<text x="${x}" y="39" font-size="2.7" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">${esc(B.label)}</text>`);
+      out.push(`<rect x="${x}" y="41" width="${w}" height="6.4" fill="#EFEBE1"/>`);
+      const hy = 45.4;
+      [['NO.', x], ['ROOM', x + 10], ['FLOOR', x + 104], ['WALL', x + 126], ['CEIL', x + 148], ['SKIRT', x + 168]].forEach(hd => {
+        out.push(`<text x="${hd[1]}" y="${hy}" font-size="2.3" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">${esc(hd[0])}</text>`);
+      });
+      let y = 51.4;
+      B.F.rooms.forEach((r, i) => {
+        const f = roomFin(r);
+        if (i % 2 === 0) out.push(`<rect x="${x}" y="${y - 4.2}" width="${w}" height="5.5" fill="#FAF8F2"/>`);
+        out.push(`<text x="${x}" y="${y}" font-size="2.2" fill="${SOFT}" font-family="Inter,sans-serif">${String(i + 1).padStart(2, '0')}</text>`);
+        out.push(`<text x="${x + 10}" y="${y}" font-size="2.3" fill="${INK}" font-family="Inter,sans-serif">${esc(r.en)}</text>`);
+        out.push(`<text x="${x + 104}" y="${y}" font-size="2.3" font-weight="700" fill="${GOLD}" font-family="Inter,sans-serif">${f[0]}</text>`);
+        out.push(`<text x="${x + 126}" y="${y}" font-size="2.3" font-weight="700" fill="${GOLD}" font-family="Inter,sans-serif">${f[1]}</text>`);
+        out.push(`<text x="${x + 148}" y="${y}" font-size="2.3" font-weight="700" fill="${GOLD}" font-family="Inter,sans-serif">${f[2]}</text>`);
+        out.push(`<text x="${x + 168}" y="${y}" font-size="2.3" font-weight="700" fill="${GOLD}" font-family="Inter,sans-serif">${f[3]}</text>`);
+        y += 5.5;
+      });
+    });
+    let y = 168;
+    out.push(`<line x1="24" y1="${y - 8}" x2="406" y2="${y - 8}" stroke="${GOLD}" stroke-width="0.5"/>`);
+    out.push(`<text x="24" y="${y}" font-size="2.9" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">KEY / المفتاح</text>`);
+    y += 5;
+    const cols = 2, colW = 191;
+    let idx = 0;
+    ['F', 'W', 'C', 'S'].forEach(k => {
+      Object.keys(FIN[k]).forEach(code => {
+        const col = idx % cols, row = Math.floor(idx / cols);
+        const x = 24 + col * colW, yy = y + row * 4.4;
+        out.push(`<text x="${x}" y="${yy}" font-size="2.3" font-weight="700" fill="${GOLD}" font-family="Inter,sans-serif">${code}</text>`);
+        out.push(`<text x="${x + 8}" y="${yy}" font-size="2.3" fill="${INK}" font-family="Inter,sans-serif">${esc(FIN[k][code][0])}</text>`);
+        out.push(`<text x="${x + colW - 6}" y="${yy}" font-size="2.3" fill="${SOFT}" text-anchor="end">${esc(FIN[k][code][1])}</text>`);
+        idx++;
+      });
+    });
+    return out.join('');
+  }
+
+  function boardsBody() {
+    const out = [];
+    out.push(`<text x="24" y="30" font-size="5.4" font-weight="700" fill="${INK}">MATERIAL &amp; CONCEPT BOARDS</text>`);
+    out.push(`<text x="406" y="30" font-size="5.4" font-weight="700" fill="${INK}" text-anchor="end">لوحات المواد والفكرة</text>`);
+    out.push(`<line x1="24" y1="34" x2="406" y2="34" stroke="${GOLD}" stroke-width="0.6"/>`);
+    out.push(`<text x="24" y="39" font-size="2.5" fill="${SOFT}" font-family="Inter,sans-serif">six spaces · palette, concept and key FF&amp;E · colours are indicative</text>`);
+    INT.spaces.forEach((sp, i) => {
+      const col = i % 2, row = Math.floor(i / 2);
+      const x = 24 + col * 195, y = 46 + row * 66, w = 182, h = 62;
+      out.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#FCFAF5" stroke="#DDE3E7" stroke-width="0.3"/>`);
+      out.push(`<text x="${x + 4}" y="${y + 6.4}" font-size="3.2" font-weight="700" fill="${INK}">${esc(sp.ar)}</text>`);
+      out.push(`<text x="${x + w - 4}" y="${y + 6.4}" font-size="2.7" fill="${SOFT}" text-anchor="end" font-family="Inter,sans-serif">${esc(sp.en)} · ${f1(sp.area)} m²</text>`);
+      const sw = (w - 8 - 4 * 2) / 5;
+      sp.palette.forEach((pal, k) => {
+        const sx = x + 4 + k * (sw + 2);
+        out.push(`<rect x="${f2(sx)}" y="${f2(y + 10)}" width="${f2(sw)}" height="11" fill="${pal[2]}" stroke="#00000018" stroke-width="0.2"/>`);
+        out.push(`<text x="${f2(sx)}" y="${f2(y + 24.4)}" font-size="1.9" fill="${INK}" font-family="Inter,sans-serif">${esc(pal[0])}</text>`);
+        out.push(`<text x="${f2(sx)}" y="${f2(y + 27.6)}" font-size="1.9" fill="${SOFT}">${esc(pal[1])}</text>`);
+      });
+      let ty = y + 33;
+      wrapText(lang() === 'en' ? sp.concept : sp.conceptAr, lang() === 'en' ? 98 : 66).slice(0, 3).forEach(line => {
+        out.push(`<text x="${x + 4}" y="${ty}" font-size="2.3" fill="${INK}">${esc(line)}</text>`);
+        ty += 3.5;
+      });
+      ty += 1.2;
+      sp.ffe.slice(0, 3).forEach(item => {
+        out.push(`<text x="${x + 4}" y="${ty}" font-size="2.1" fill="${SOFT}" font-family="Inter,sans-serif">- ${esc(item)}</text>`);
+        ty += 3.2;
+      });
+      out.push(`<text x="${x + 4}" y="${f2(y + h - 2.6)}" font-size="2" fill="${GOLD}" font-family="Inter,sans-serif">${esc(sp.light)}</text>`);
+    });
+    return out.join('');
+  }
+
   const list = () => {
     const base = {
       company: (typeof companyName === 'function' ? companyName() : 'VO'),
@@ -4528,7 +4770,11 @@ const VILLA_SHEETS = (() => {
       mk('A-103', 'مخطط السطح', 'Roof Plan', roofBody()),
       mk('A-201', 'الواجهات', 'Elevations', elevBody(), '1:100'),
       mk('A-301', 'قطاع أ - أ', 'Section A-A', sectionBody(), '1:75'),
-      mk('A-401', 'جدول المساحات', 'Area Schedule', scheduleBody(), 'NTS')
+      mk('A-401', 'جدول المساحات', 'Area Schedule', scheduleBody(), 'NTS'),
+      mk('I-101', 'تخطيط الفرش — الأرضي', 'Interior Layout - Ground Floor', planBody(0, { interior: true }), '1:150'),
+      mk('I-102', 'تخطيط الفرش — الأول', 'Interior Layout - First Floor', planBody(1, { interior: true }), '1:150'),
+      mk('I-201', 'جدول التشطيبات', 'Finishes Schedule', finishesBody(), 'NTS'),
+      mk('I-301', 'لوحات المواد', 'Material Boards', boardsBody(), 'NTS')
     ];
   };
   return { list };
@@ -4803,7 +5049,7 @@ const Villa3D = (() => {
     for (let y = 18.2; y < 28; y += 1.6) { shrub(0.9, y, 0.5 + Math.random() * 0.15); shrub(19.1, y, 0.5 + Math.random() * 0.15); }
     for (let x = 5.2; x < 16.6; x += 1.5) shrub(x, 16.6, 0.34 + Math.random() * 0.12);
     /* trees */
-    [[15.6, 19.4], [16.4, 26.6], [2.6, 26.9], [12.2, 27.1], [3.1, 12.2], [17.4, 22.4]].forEach((tr, i) => {
+    [[15.6, 19.4], [16.4, 26.6], [2.6, 26.9], [12.2, 27.1], [1.5, 17.6], [17.4, 22.4]].forEach((tr, i) => {
       const hgt = 1.5 + (i % 2) * 0.4;
       box(parent, 0.24, hgt, 0.24, PX(tr[0]), 0, PZ(tr[1]), M.wood2);
       const c1 = new THREE.Mesh(new THREE.SphereGeometry(1.25, 14, 12), i % 2 ? M.leaf2 : M.leaf);
@@ -4844,6 +5090,13 @@ const Villa3D = (() => {
     box(groups.ff, 14, 0.15, 3, PX(10), 3.45, PZ(4.5), M.slab);
     buildFloor(P.ff, 1, groups.ff);
     furniture(P.ff, 1, groups.ff);
+
+    /* warm interior fill so inside views read like real rooms, not empty boxes */
+    [[-3.3, 2.85, 1.7, 1.5], [-4.0, 6.4, 6.7, 1.4], [2.1, 2.85, 1.7, 1.1], [-5.5, 6.4, 13.3, 0.9]].forEach(L => {
+      const pl = new THREE.PointLight(0xFFE6C2, L[3], 10, 1.6);
+      pl.position.set(L[0], L[1], L[2]);
+      scene.add(pl);
+    });
     /* glass balustrade at the terrace edge */
     const bal = new THREE.Mesh(new THREE.BoxGeometry(14, 1.0, 0.04), M.glass);
     bal.position.set(PX(10), 4.1, PZ(3)); groups.ff.add(bal);
@@ -4926,7 +5179,8 @@ const Villa3D = (() => {
     const w = container.clientWidth, h = container.clientHeight;
     if (!w || !h) return;
     camera.aspect = w / h;
-    camera.fov = camera.aspect < 1 ? 62 : 46;
+    const wide = curView === 'living' || curView === 'master' || curView === 'interior';
+  camera.fov = camera.aspect < 1 ? 62 : (wide ? 56 : 46);
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
   }
@@ -4938,15 +5192,19 @@ const Villa3D = (() => {
     camera.lookAt(target);
   }
 
+  let curView = 'aerial';
   const VIEWS = {
     aerial: { theta: 0.85, phi: 0.92, dist: 31, target: [0, 1.4, 0] },
     aerial2: { theta: 3.9, phi: 0.85, dist: 29, target: [0, 1.4, 0] },
     street: { theta: Math.PI, phi: 1.42, dist: 21, target: [0, 3.0, 0] },
     garden: { theta: 0, phi: 1.40, dist: 21, target: [0, 2.8, 0] },
-    interior: { theta: 2.55, phi: 1.52, dist: 11, target: [-3.2, 1.5, -2] }
+    interior: { theta: 2.55, phi: 1.52, dist: 11, target: [-3.2, 1.5, -2] },
+    living: { theta: 2.07, phi: 1.51, dist: 6.3, target: [-5.5, 1.2, 3.0] },
+    master: { theta: -0.98, phi: 1.45, dist: 4.9, target: [-2.6, 4.6, 5.8] }
   };
 
   function setView(name, instant) {
+    curView = name;
     const v = VIEWS[name] || VIEWS.aerial;
     const ar = camera ? camera.aspect : 1.6;
     const vd = v.dist * (ar < 1 ? 1.26 : ar > 2.6 ? 0.94 : 1);
@@ -5079,7 +5337,7 @@ const Villa3D = (() => {
       tmp = new THREE.Vector3();
       ray = new THREE.Raycaster();
 
-      hemiLight = new THREE.HemisphereLight(0xDCEBF7, 0xB9AC93, 0.3);
+      hemiLight = new THREE.HemisphereLight(0xDCEBF7, 0xB9AC93, 0.42);
       scene.add(hemiLight);
       sunLight = new THREE.DirectionalLight(0xFFF6E8, 2.1);
       sunLight.castShadow = true;
@@ -5226,7 +5484,9 @@ function viewVilla() {
       { key:'aerial2', label: t('جوّي 2', 'Aerial 2'), list: viewBtns },
       { key:'street', label: t('الشارع', 'Street'), list: viewBtns },
       { key:'garden', label: t('الحديقة', 'Garden'), list: viewBtns },
-      { key:'interior', label: t('من الداخل', 'Interior'), list: viewBtns }
+      { key:'interior', label: t('من الداخل', 'Interior'), list: viewBtns },
+      { key:'living', label: t('المعيشة', 'Living'), list: viewBtns },
+      { key:'master', label: t('غرفة النوم', 'Master'), list: viewBtns }
     ], k => Villa3D.setView(k)));
     const sunBtns = [];
     toolbar.appendChild(seg(t('الشمس', 'Sun'), [
