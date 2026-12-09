@@ -1114,6 +1114,109 @@ async function sbLoadProfile() {
   return p;
 }
 
+/* ==== upload.js ==== */
+/* ===== File storage: Supabase Storage (private bucket) ===== */
+const BUCKET = 'office-files';
+const MAX_UPLOAD = 25 * 1024 * 1024;
+
+function fmtBytes(n) {
+  if (!n && n !== 0) return '';
+  if (n < 1024) return n + ' B';
+  if (n < 1024 * 1024) return (n / 1024).toFixed(0) + ' KB';
+  return (n / 1024 / 1024).toFixed(1) + ' MB';
+}
+
+function safeExt(name) {
+  const m = String(name || '').match(/\.([A-Za-z0-9]{1,8})$/);
+  return m ? '.' + m[1].toLowerCase() : '';
+}
+
+async function sbUpload(file, opts) {
+  if (!sbOn()) throw new Error(t('الرفع متاح فقط على نسخة السيرفر', 'Uploads need the server build'));
+  await sbEnsureToken();
+  const prefix = (opts && opts.prefix) || 'files';
+  const key = prefix + '/' + new Date().toISOString().slice(0, 10) + '/' +
+    Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) + safeExt(file.name);
+  const res = await fetch(SB_URL + '/storage/v1/object/' + BUCKET + '/' + encodeURI(key), {
+    method: 'POST',
+    headers: {
+      apikey: SB_KEY,
+      Authorization: 'Bearer ' + SB.session.access_token,
+      'Content-Type': file.type || 'application/octet-stream',
+      'x-upsert': 'true'
+    },
+    body: file
+  });
+  if (!res.ok) {
+    let msg = 'HTTP ' + res.status;
+    try { const b = await res.json(); msg = b.message || b.error || msg; } catch (e) {}
+    throw new Error(msg);
+  }
+  return { path: key, name: file.name, size: file.size, mime: file.type || '', at: new Date().toISOString() };
+}
+
+async function sbSignedUrl(path, seconds) {
+  await sbEnsureToken();
+  const res = await fetch(SB_URL + '/storage/v1/object/sign/' + BUCKET + '/' + encodeURI(path), {
+    method: 'POST',
+    headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB.session.access_token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ expiresIn: seconds || 3600 })
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error((body && (body.message || body.error)) || ('HTTP ' + res.status));
+  const signed = body && (body.signedURL || body.signedUrl);
+  if (!signed) throw new Error('no signed url');
+  return SB_URL + '/storage/v1' + (signed.charAt(0) === '/' ? signed : '/' + signed);
+}
+
+async function sbRemoveObject(path) {
+  await sbEnsureToken();
+  const res = await fetch(SB_URL + '/storage/v1/object/' + BUCKET + '/' + encodeURI(path), {
+    method: 'DELETE',
+    headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB.session.access_token }
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+}
+
+/* open an uploaded file in a new tab through a short-lived signed link */
+async function openStoredFile(meta) {
+  if (!meta || !meta.path) return toast(t('مفيش ملف مرفوع', 'No uploaded file'), 'bad');
+  try {
+    const url = await sbSignedUrl(meta.path, 3600);
+    window.open(url, '_blank', 'noopener');
+  } catch (e) {
+    toast(t('تعذر فتح الملف: ', 'Could not open the file: ') + (e.message || ''), 'bad');
+  }
+}
+
+/* upload button used inside forms */
+function fileField(f, current) {
+  const wrap = h('div', { class:'stack', style:{ gap:'6px' } });
+  wrap.__upload = null;
+  const status = h('div', { class:'muted', style:{ fontSize:'11.5px', wordBreak:'break-word' } });
+  if (current) status.textContent = t('الملف الحالي: ', 'Current file: ') + String(current).split('/').pop();
+  const input = h('input', { type:'file', style:{ display:'none' } });
+  const btn = h('button', { class:'btn sm ghost', type:'button', onclick: (e) => { e.preventDefault(); input.click(); } }, '⭱ ' + t('ارفع ملف', 'Upload file'));
+  input.addEventListener('change', async () => {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    if (file.size > MAX_UPLOAD) { status.textContent = t('الحد الأقصى 25 ميجا', 'Maximum 25 MB'); return; }
+    if (!sbOn()) { status.textContent = t('الرفع محتاج نسخة السيرفر', 'Uploads need the server build'); return; }
+    status.textContent = t('بيرفع… ', 'Uploading… ') + fmtBytes(file.size);
+    try {
+      const meta = await sbUpload(file, { prefix: f.prefix || 'files' });
+      wrap.__upload = meta;
+      status.textContent = '✓ ' + meta.name + ' · ' + fmtBytes(meta.size);
+    } catch (e) {
+      wrap.__upload = null;
+      status.textContent = t('فشل الرفع: ', 'Upload failed: ') + (e.message || '');
+    }
+  });
+  wrap.appendChild(input);
+  wrap.appendChild(h('div', { class:'row', style:{ gap:'8px', alignItems:'center', flexWrap:'wrap' } }, btn, status));
+  return wrap;
+}
+
 /* ==== core.js ==== */
 /* ===== Store, i18n, permissions ===== */
 const S = {
@@ -1657,6 +1760,7 @@ function confirmDialog(message, onYes) {
 
 /* ---------- form builder ---------- */
 function fieldInput(f, value) {
+  if (f.type === 'file') return fileField(f, value);
   const id = 'f_' + f.key;
   let input;
   if (f.type === 'select') {
@@ -1705,6 +1809,16 @@ function formModal(opts) {
     const out = {};
     for (const f of opts.fields || []) {
       const inp = inputs[f.key];
+      if (f.type === 'file') {
+        const up = inp && inp.__upload;
+        out[f.key] = up ? up.path : (values[f.key] || '');
+        if (up && f.metaKey) out[f.metaKey] = { path: up.path, name: up.name, size: up.size, mime: up.mime, at: up.at };
+        if (f.required && !up && !values[f.key]) {
+          err.textContent = t('الحقل مطلوب: ', 'Required field: ') + f.label;
+          return;
+        }
+        continue;
+      }
       let v = f.type === 'checkbox' ? inp.checked : inp.value;
       if (typeof v === 'string') v = v.trim();
       if (f.type === 'number') v = v === '' ? '' : Number(v);
@@ -2403,6 +2517,8 @@ function openTaskForm(id, preset) {
       { key:'priority', label: t('الأولوية', 'Priority'), type:'select', options: optEnum('priority'), required:true },
       { key:'status', label: t('الحالة', 'Status'), type:'select', options: optEnum('taskStatus'), required:true },
       { key:'deliverable', label: t('المخرج المطلوب', 'Required deliverable') },
+      { key:'attachment', label: t('مرفق المهمة', 'Task attachment'), type:'file', metaKey:'attachmentMeta', prefix:'tasks', full:true,
+        hint: t('أي ملف بيخص المهمة — مرجع، صورة، جدول (حد أقصى 25 ميجا).', 'Any file for this task — a reference, an image, a sheet (max 25 MB).') },
       { key:'notes', label: t('ملاحظات', 'Notes'), type:'textarea', full:true }
     ],
     onSubmit: (v) => {
@@ -2452,6 +2568,11 @@ function openTaskCard(id) {
       h('dt', {}, t('الموعد', 'Deadline')), h('dd', { text: fmtDate(tk.deadline) }),
       h('dt', {}, t('الأولوية', 'Priority')), h('dd', {}, enumBadge('priority', tk.priority)),
       h('dt', {}, t('المخرج', 'Deliverable')), h('dd', { text: tk.deliverable || '—' }),
+      h('dt', {}, t('المرفق', 'Attachment')), h('dd', {}, tk.attachmentMeta && tk.attachmentMeta.path
+        ? h('div', { class:'row', style:{ gap:'8px', alignItems:'center', flexWrap:'wrap' } },
+            h('button', { class:'badge info', style:{ border:0, cursor:'pointer' }, onclick: () => openStoredFile(tk.attachmentMeta) }, t('فتح المرفق', 'Open attachment')),
+            h('span', { class:'muted', text: (tk.attachmentMeta.name || '') + (tk.attachmentMeta.size ? ' · ' + fmtBytes(tk.attachmentMeta.size) : '') }))
+        : h('span', { class:'muted' }, '—')),
       h('dt', {}, t('ملاحظات', 'Notes')), h('dd', { text: tk.notes || '—' })),
     sectionTitle(t('سجل التحويلات', 'Handover log')),
     (tk.handovers || []).length ? h('div', { class:'timeline' }, tk.handovers.map(hv => h('div', { class:'item' },
@@ -2535,7 +2656,8 @@ function openDrawingForm(id, preset) {
       { key:'submission', label: t('تاريخ التسليم', 'Submission date'), type:'date' },
       { key:'status', label: t('حالة المراجعة', 'Review status'), type:'select', options: optEnum('drawingStatus'), required:true },
       { key:'approvedBy', label: t('اعتمدها', 'Approved by') },
-      { key:'file', label: t('ملف الرسمة (اسم أو لينك)', 'Drawing file (name or link)') },
+      { key:'file', label: t('ملف الرسمة', 'Drawing file'), type:'file', metaKey:'fileMeta', prefix:'drawings', full:true,
+        hint: t('ارفع الـ PDF أو الـ DWG (حد أقصى 25 ميجا) — بيتخزن في مساحة الشركة الخاصة.', 'Upload the PDF or DWG (max 25 MB) — it is stored in the company private storage.') },
       { key:'comments', label: t('ملاحظات', 'Comments'), type:'textarea', full:true }
     ],
     onSubmit: (v) => {
@@ -2559,7 +2681,11 @@ function openDrawingCard(id) {
       h('dt', {}, t('الريفجن الحالي', 'Current revision')), h('dd', {}, h('span', { class:'badge gold' }, d.rev || 'A')),
       h('dt', {}, t('تاريخ التسليم', 'Submission')), h('dd', { text: fmtDate(d.submission) }),
       h('dt', {}, t('اعتمدها', 'Approved by')), h('dd', { text: d.approvedBy || '—' }),
-      h('dt', {}, t('الملف', 'File')), h('dd', { text: d.file || '—' }),
+      h('dt', {}, t('الملف', 'File')), h('dd', {}, d.fileMeta && d.fileMeta.path
+        ? h('div', { class:'row', style:{ gap:'8px', alignItems:'center', flexWrap:'wrap' } },
+            h('button', { class:'badge info', style:{ border:0, cursor:'pointer' }, onclick: () => openStoredFile(d.fileMeta) }, t('فتح الملف', 'Open file')),
+            h('span', { class:'muted', text: (d.fileMeta.name || '') + (d.fileMeta.size ? ' · ' + fmtBytes(d.fileMeta.size) : '') }))
+        : h('span', { text: d.file || '—' })),
       h('dt', {}, t('ملاحظات', 'Comments')), h('dd', { text: d.comments || '—' })),
     sectionTitle(t('سجل الريفجنات', 'Revision history')),
     (d.revisions || []).length ? h('div', { class:'timeline' }, d.revisions.slice().reverse().map(r => h('div', { class:'item' },
@@ -2916,7 +3042,7 @@ function openFileForm(id, preset) {
   formModal({
     title: f ? t('تعديل ملف', 'Edit document') : t('إضافة ملف للمكتبة', 'Add document'),
     width: '680px',
-    intro: t('المكتبة بتسجّل بيانات الملف ولينكه — التطبيق ما بيرفعش ملفات لسيرفر.', 'The library records each document and a link — the app does not upload files to a server.'),
+    intro: t('ارفع الملف نفسه (بيتخزن على سيرفر الشركة في مساحة خاصة) أو سجّل لينك خارجي.', 'Upload the file itself (it is stored privately on the company server) or record an external link.'),
     values: base,
     fields: [
       { key:'name', label: t('اسم الملف', 'File name'), required:true },
@@ -2926,9 +3052,14 @@ function openFileForm(id, preset) {
       { key:'discipline', label: t('التخصص', 'Discipline'), type:'select', options: () => [{ value:'', label:'—' }].concat(optEnum('discipline')) },
       { key:'rev', label: t('الإصدار', 'Revision') },
       { key:'date', label: t('التاريخ', 'Date'), type:'date' },
-      { key:'link', label: t('لينك الملف (Drive / SharePoint …)', 'File link (Drive / SharePoint …)'), full:true, placeholder:'https://…' }
+      { key:'link', label: t('ملف المستند', 'Document file'), type:'file', metaKey:'fileMeta', prefix:'documents', full:true,
+        hint: t('حد أقصى 25 ميجا. لو الملف على Drive أو SharePoint سيب الحقل فاضي واستخدم اللينك تحت.', 'Up to 25 MB. If the file lives in Drive or SharePoint leave this empty and use the link below.') },
+      { key:'externalLink', label: t('أو لينك خارجي (Drive / SharePoint …)', 'Or an external link (Drive / SharePoint …)'), full:true, placeholder:'https://…' }
     ],
     onSubmit: (v) => {
+      if (v.externalLink) v.link = v.externalLink;
+      delete v.externalLink;
+      if (!v.fileMeta) { delete v.link; }
       if (f) update('files', f.id, v);
       else { v.isDemo = false; insert('files', v); }
       toast(t('تم الحفظ', 'Saved')); render();
@@ -2949,9 +3080,13 @@ function viewFiles() {
       { label: t('التخصص', 'Discipline'), render: f => f.discipline ? label('discipline', f.discipline) : '—' },
       { label: 'Rev', render: f => f.rev || '—' },
       { label: t('التاريخ', 'Date'), render: f => fmtDate(f.date) },
-      { label: '', render: f => f.link ? (String(f.link).indexOf('sheet:') === 0
-        ? h('button', { class:'badge info', style:{ border:0, cursor:'pointer' }, onclick: (e) => { e.stopPropagation(); openSheet(String(f.link).slice(6)); } }, t('فتح اللوحة', 'Open sheet'))
-        : h('a', { class:'badge info', href:f.link, target:'_blank', rel:'noopener' }, t('فتح', 'Open'))) : h('span', { class:'muted' }, '—') }
+      { label: '', render: f => {
+          const openBtn = (txt, fn) => h('button', { class:'badge info', style:{ border:0, cursor:'pointer' }, onclick: (e) => { e.stopPropagation(); fn(); } }, txt);
+          if (f.fileMeta && f.fileMeta.path) return openBtn(t('فتح الملف', 'Open file'), () => openStoredFile(f.fileMeta));
+          if (f.link && String(f.link).indexOf('sheet:') === 0) return openBtn(t('فتح اللوحة', 'Open sheet'), () => openSheet(String(f.link).slice(6)));
+          if (f.link) return h('a', { class:'badge info', href:f.link, target:'_blank', rel:'noopener' }, t('فتح', 'Open'));
+          return h('span', { class:'muted' }, '—');
+        } }
     ]
   }));
   return wrap;

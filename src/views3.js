@@ -189,7 +189,7 @@ function openFileForm(id, preset) {
   formModal({
     title: f ? t('تعديل ملف', 'Edit document') : t('إضافة ملف للمكتبة', 'Add document'),
     width: '680px',
-    intro: t('المكتبة بتسجّل بيانات الملف ولينكه — التطبيق ما بيرفعش ملفات لسيرفر.', 'The library records each document and a link — the app does not upload files to a server.'),
+    intro: t('ارفع الملف نفسه (بيتخزن على سيرفر الشركة في مساحة خاصة) أو سجّل لينك خارجي.', 'Upload the file itself (it is stored privately on the company server) or record an external link.'),
     values: base,
     fields: [
       { key:'name', label: t('اسم الملف', 'File name'), required:true },
@@ -199,9 +199,14 @@ function openFileForm(id, preset) {
       { key:'discipline', label: t('التخصص', 'Discipline'), type:'select', options: () => [{ value:'', label:'—' }].concat(optEnum('discipline')) },
       { key:'rev', label: t('الإصدار', 'Revision') },
       { key:'date', label: t('التاريخ', 'Date'), type:'date' },
-      { key:'link', label: t('لينك الملف (Drive / SharePoint …)', 'File link (Drive / SharePoint …)'), full:true, placeholder:'https://…' }
+      { key:'link', label: t('ملف المستند', 'Document file'), type:'file', metaKey:'fileMeta', prefix:'documents', full:true,
+        hint: t('حد أقصى 25 ميجا. لو الملف على Drive أو SharePoint سيب الحقل فاضي واستخدم اللينك تحت.', 'Up to 25 MB. If the file lives in Drive or SharePoint leave this empty and use the link below.') },
+      { key:'externalLink', label: t('أو لينك خارجي (Drive / SharePoint …)', 'Or an external link (Drive / SharePoint …)'), full:true, placeholder:'https://…' }
     ],
     onSubmit: (v) => {
+      if (v.externalLink) v.link = v.externalLink;
+      delete v.externalLink;
+      if (!v.fileMeta) { delete v.link; }
       if (f) update('files', f.id, v);
       else { v.isDemo = false; insert('files', v); }
       toast(t('تم الحفظ', 'Saved')); render();
@@ -222,9 +227,13 @@ function viewFiles() {
       { label: t('التخصص', 'Discipline'), render: f => f.discipline ? label('discipline', f.discipline) : '—' },
       { label: 'Rev', render: f => f.rev || '—' },
       { label: t('التاريخ', 'Date'), render: f => fmtDate(f.date) },
-      { label: '', render: f => f.link ? (String(f.link).indexOf('sheet:') === 0
-        ? h('button', { class:'badge info', style:{ border:0, cursor:'pointer' }, onclick: (e) => { e.stopPropagation(); openSheet(String(f.link).slice(6)); } }, t('فتح اللوحة', 'Open sheet'))
-        : h('a', { class:'badge info', href:f.link, target:'_blank', rel:'noopener' }, t('فتح', 'Open'))) : h('span', { class:'muted' }, '—') }
+      { label: '', render: f => {
+          const openBtn = (txt, fn) => h('button', { class:'badge info', style:{ border:0, cursor:'pointer' }, onclick: (e) => { e.stopPropagation(); fn(); } }, txt);
+          if (f.fileMeta && f.fileMeta.path) return openBtn(t('فتح الملف', 'Open file'), () => openStoredFile(f.fileMeta));
+          if (f.link && String(f.link).indexOf('sheet:') === 0) return openBtn(t('فتح اللوحة', 'Open sheet'), () => openSheet(String(f.link).slice(6)));
+          if (f.link) return h('a', { class:'badge info', href:f.link, target:'_blank', rel:'noopener' }, t('فتح', 'Open'));
+          return h('span', { class:'muted' }, '—');
+        } }
     ]
   }));
   return wrap;

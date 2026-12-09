@@ -17,7 +17,7 @@ if (!local && (!sbUrl || !sbKey)) {
   process.exit(1);
 }
 
-const order = ['data.js','api.js','core.js','icons.js','ui.js','views1.js','views2.js','views3.js','iso.js','office.js','villa.js','app.js'];
+const order = ['data.js','api.js','upload.js','core.js','icons.js','ui.js','views1.js','views2.js','views3.js','iso.js','office.js','villa.js','app.js'];
 const js = order.map(f => `/* ==== ${f} ==== */\n` + readFileSync(`src/${f}`, 'utf8')).join('\n');
 const css = readFileSync('src/styles.css', 'utf8');
 

@@ -207,6 +207,8 @@ function openTaskForm(id, preset) {
       { key:'priority', label: t('الأولوية', 'Priority'), type:'select', options: optEnum('priority'), required:true },
       { key:'status', label: t('الحالة', 'Status'), type:'select', options: optEnum('taskStatus'), required:true },
       { key:'deliverable', label: t('المخرج المطلوب', 'Required deliverable') },
+      { key:'attachment', label: t('مرفق المهمة', 'Task attachment'), type:'file', metaKey:'attachmentMeta', prefix:'tasks', full:true,
+        hint: t('أي ملف بيخص المهمة — مرجع، صورة، جدول (حد أقصى 25 ميجا).', 'Any file for this task — a reference, an image, a sheet (max 25 MB).') },
       { key:'notes', label: t('ملاحظات', 'Notes'), type:'textarea', full:true }
     ],
     onSubmit: (v) => {
@@ -256,6 +258,11 @@ function openTaskCard(id) {
       h('dt', {}, t('الموعد', 'Deadline')), h('dd', { text: fmtDate(tk.deadline) }),
       h('dt', {}, t('الأولوية', 'Priority')), h('dd', {}, enumBadge('priority', tk.priority)),
       h('dt', {}, t('المخرج', 'Deliverable')), h('dd', { text: tk.deliverable || '—' }),
+      h('dt', {}, t('المرفق', 'Attachment')), h('dd', {}, tk.attachmentMeta && tk.attachmentMeta.path
+        ? h('div', { class:'row', style:{ gap:'8px', alignItems:'center', flexWrap:'wrap' } },
+            h('button', { class:'badge info', style:{ border:0, cursor:'pointer' }, onclick: () => openStoredFile(tk.attachmentMeta) }, t('فتح المرفق', 'Open attachment')),
+            h('span', { class:'muted', text: (tk.attachmentMeta.name || '') + (tk.attachmentMeta.size ? ' · ' + fmtBytes(tk.attachmentMeta.size) : '') }))
+        : h('span', { class:'muted' }, '—')),
       h('dt', {}, t('ملاحظات', 'Notes')), h('dd', { text: tk.notes || '—' })),
     sectionTitle(t('سجل التحويلات', 'Handover log')),
     (tk.handovers || []).length ? h('div', { class:'timeline' }, tk.handovers.map(hv => h('div', { class:'item' },
@@ -339,7 +346,8 @@ function openDrawingForm(id, preset) {
       { key:'submission', label: t('تاريخ التسليم', 'Submission date'), type:'date' },
       { key:'status', label: t('حالة المراجعة', 'Review status'), type:'select', options: optEnum('drawingStatus'), required:true },
       { key:'approvedBy', label: t('اعتمدها', 'Approved by') },
-      { key:'file', label: t('ملف الرسمة (اسم أو لينك)', 'Drawing file (name or link)') },
+      { key:'file', label: t('ملف الرسمة', 'Drawing file'), type:'file', metaKey:'fileMeta', prefix:'drawings', full:true,
+        hint: t('ارفع الـ PDF أو الـ DWG (حد أقصى 25 ميجا) — بيتخزن في مساحة الشركة الخاصة.', 'Upload the PDF or DWG (max 25 MB) — it is stored in the company private storage.') },
       { key:'comments', label: t('ملاحظات', 'Comments'), type:'textarea', full:true }
     ],
     onSubmit: (v) => {
@@ -363,7 +371,11 @@ function openDrawingCard(id) {
       h('dt', {}, t('الريفجن الحالي', 'Current revision')), h('dd', {}, h('span', { class:'badge gold' }, d.rev || 'A')),
       h('dt', {}, t('تاريخ التسليم', 'Submission')), h('dd', { text: fmtDate(d.submission) }),
       h('dt', {}, t('اعتمدها', 'Approved by')), h('dd', { text: d.approvedBy || '—' }),
-      h('dt', {}, t('الملف', 'File')), h('dd', { text: d.file || '—' }),
+      h('dt', {}, t('الملف', 'File')), h('dd', {}, d.fileMeta && d.fileMeta.path
+        ? h('div', { class:'row', style:{ gap:'8px', alignItems:'center', flexWrap:'wrap' } },
+            h('button', { class:'badge info', style:{ border:0, cursor:'pointer' }, onclick: () => openStoredFile(d.fileMeta) }, t('فتح الملف', 'Open file')),
+            h('span', { class:'muted', text: (d.fileMeta.name || '') + (d.fileMeta.size ? ' · ' + fmtBytes(d.fileMeta.size) : '') }))
+        : h('span', { text: d.file || '—' })),
       h('dt', {}, t('ملاحظات', 'Comments')), h('dd', { text: d.comments || '—' })),
     sectionTitle(t('سجل الريفجنات', 'Revision history')),
     (d.revisions || []).length ? h('div', { class:'timeline' }, d.revisions.slice().reverse().map(r => h('div', { class:'item' },

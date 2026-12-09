@@ -79,6 +79,7 @@ function confirmDialog(message, onYes) {
 
 /* ---------- form builder ---------- */
 function fieldInput(f, value) {
+  if (f.type === 'file') return fileField(f, value);
   const id = 'f_' + f.key;
   let input;
   if (f.type === 'select') {
@@ -127,6 +128,16 @@ function formModal(opts) {
     const out = {};
     for (const f of opts.fields || []) {
       const inp = inputs[f.key];
+      if (f.type === 'file') {
+        const up = inp && inp.__upload;
+        out[f.key] = up ? up.path : (values[f.key] || '');
+        if (up && f.metaKey) out[f.metaKey] = { path: up.path, name: up.name, size: up.size, mime: up.mime, at: up.at };
+        if (f.required && !up && !values[f.key]) {
+          err.textContent = t('الحقل مطلوب: ', 'Required field: ') + f.label;
+          return;
+        }
+        continue;
+      }
       let v = f.type === 'checkbox' ? inp.checked : inp.value;
       if (typeof v === 'string') v = v.trim();
       if (f.type === 'number') v = v === '' ? '' : Number(v);
