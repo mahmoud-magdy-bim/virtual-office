@@ -1508,7 +1508,7 @@ function viewEmployees() {
   const depts = all('departments');
   const rows = all('employees');
   wrap.appendChild(pageHead(t('الموظفون', 'Employees'), t('الأدوار تجريبية وقابلة للتعديل والحذف — أضف فريقك الحقيقي.', 'Roles are demo placeholders — add your real team.'),
-    can('employees') ? [h('button', { class:'btn', onclick: () => openEmployeeForm(null) }, '+ ' + t('موظف جديد', 'New employee'))] : []));
+    can('employees') ? [h('button', { class:'btn', onclick: () => openEmployeeForm(null) }, ic('plus', 16), t('موظف جديد', 'New employee'))] : []));
 
   if (isClient()) return wrap.appendChild(notAllowed()), wrap;
 
@@ -1518,16 +1518,15 @@ function viewEmployees() {
     wrap.appendChild(sectionTitle(nameOf(d) + ' (' + emps.length + ')'));
     wrap.appendChild(h('div', { class:'grid g4' }, emps.map(e => {
       const myTasks = all('tasks').filter(x => x.assigneeId === e.id && x.status !== 'done');
-      return h('div', { class:'card', style:{ padding:'14px', cursor:'pointer' }, onclick: () => openEmployeeCard(e.id) },
-        h('div', { class:'row', style:{ gap:'10px', alignItems:'flex-start' } },
+      return h('div', { class:'card hoverable', style:{ padding:'14px', cursor:'pointer', minHeight:'106px', display:'flex', flexDirection:'column', justifyContent:'space-between', gap:'10px' }, onclick: () => openEmployeeCard(e.id) },
+        h('div', { class:'row', style:{ gap:'10px', alignItems:'flex-start', flexWrap:'nowrap' } },
           avatarEl(e.name, 38),
           h('div', { style:{ flex:'1', minWidth:0 } },
-            h('b', { style:{ display:'block', fontSize:'13.5px' }, text:e.name }),
-            h('div', { class:'muted', text: (lang() === 'en' ? (e.titleEn || e.titleAr) : (e.titleAr || e.titleEn)) }))),
-        h('div', { class:'row', style:{ marginTop:'10px', gap:'6px' } },
+            h('b', { style:{ display:'block', fontSize:'13.5px', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }, text:e.name }),
+            h('div', { class:'muted', style:{ whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }, text: (lang() === 'en' ? (e.titleEn || e.titleAr) : (e.titleAr || e.titleEn)) }))),
+        h('div', { class:'row', style:{ gap:'6px', flexWrap:'nowrap', overflow:'hidden' } },
           enumBadge('empStatus', e.status),
-          h('span', { class:'badge' }, myTasks.length + ' ' + t('مهمة مفتوحة', 'open tasks')),
-          e.isDemo ? h('span', { class:'badge gold' }, 'Demo') : null));
+          h('span', { class:'badge' }, myTasks.length + ' ' + t('مهمة', 'tasks'))));
     })));
   });
   const noDept = rows.filter(e => !get('departments', e.deptId));
