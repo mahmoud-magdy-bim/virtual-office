@@ -149,7 +149,7 @@ html[dir="rtl"] .toast{transform:translateX(50%)}
 .office-hud .chip:hover{border-color:var(--gold);color:#fff}
 .office-hud .chip.active{background:var(--gold);color:#14202B;border-color:var(--gold);font-weight:600}
 .office-tip{position:absolute;inset-block-end:12px;inset-inline-start:12px;background:rgba(12,20,27,.75);color:#B9C7D3;border-radius:9px;padding:7px 11px;font-size:11.5px;z-index:5;max-width:min(560px,80%)}
-.office-side{position:absolute;inset-block:12px;inset-inline-end:12px;width:min(320px,42%);overflow:auto;z-index:6;background:rgba(12,20,27,.9);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:13px;color:#DCE6EE;backdrop-filter:blur(8px)}
+.office-side{position:absolute;inset-block:12px;inset-inline-end:12px;width:min(272px,36%);overflow:auto;z-index:6;background:rgba(12,20,27,.9);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:13px;color:#DCE6EE;backdrop-filter:blur(8px)}
 .office-side h3{color:#fff;font-size:13px;margin-bottom:2px}
 .office-side .muted{color:#8FA2B1}
 .office-side .kv dt{color:#8FA2B1}
@@ -2345,16 +2345,16 @@ const Office3D = (() => {
 
     camera = new THREE.PerspectiveCamera(66, container.clientWidth / Math.max(1, container.clientHeight), 0.1, 200);
 
-    const hemi = new THREE.HemisphereLight(0xffffff, 0x35404a, 1.05);
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x2A343D, 0.62);
     scene.add(hemi);
-    const dir = new THREE.DirectionalLight(0xffffff, 1.15);
+    const dir = new THREE.DirectionalLight(0xfff6e8, 0.72);
     dir.position.set(14, 26, 10);
     scene.add(dir);
-    const dir2 = new THREE.DirectionalLight(0xffe9c8, 0.35);
+    const dir2 = new THREE.DirectionalLight(0xdfe9f5, 0.22);
     dir2.position.set(-16, 14, -12);
     scene.add(dir2);
 
-    const floorMat = new THREE.MeshStandardMaterial({ color:0xE6E3DC, roughness:.9 });
+    const floorMat = new THREE.MeshStandardMaterial({ color:0xD8D4CB, roughness:.95 });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(OFFICE.w + 2, OFFICE.d + 2), floorMat);
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
@@ -2367,7 +2367,7 @@ const Office3D = (() => {
     grid.position.y = 0.004; scene.add(grid);
 
     const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(OFFICE.w, OFFICE.d),
-      new THREE.MeshStandardMaterial({ color:0xF3F1EC, roughness:1, metalness:0 }));
+      new THREE.MeshStandardMaterial({ color:0xEDEAE3, roughness:1, metalness:0 }));
     ceiling.rotation.x = Math.PI / 2;
     ceiling.position.y = OFFICE.wallH;
     scene.add(ceiling);
