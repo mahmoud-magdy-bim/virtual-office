@@ -481,8 +481,8 @@ html[data-theme="dark"] .vtab.on{background:var(--gold);border-color:var(--gold)
 .vstage-canvas{position:absolute;inset:0}
 .vstage-canvas canvas{display:block;width:100%;height:100%}
 .vlabels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.vlabel{position:absolute;left:0;top:0;background:rgba(12,22,30,.8);color:#F2F6F8;padding:3px 8px;border-radius:8px;font-size:11px;line-height:1.25;text-align:center;white-space:nowrap}
-.vlabel b{display:block;font-weight:600;font-size:11.5px}
+.vlabel{position:absolute;left:0;top:0;background:rgba(12,22,30,.78);color:#F2F6F8;padding:2px 6px;border-radius:7px;font-size:10px;line-height:1.2;text-align:center;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.vlabel b{display:block;font-weight:600;font-size:10.5px}
 .vlabel span{opacity:.72;font-size:10px;font-family:var(--font-num)}
 .vtools{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .vseg{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.92);border:1px solid rgba(20,32,42,.14);border-radius:12px;padding:4px}
@@ -4698,7 +4698,7 @@ const Villa3D = (() => {
     labelEl.innerHTML = '';
     labels = [];
     P.floors.forEach(F => {
-      F.rooms.forEach(r => {
+      F.rooms.filter(r => r.area >= 9).forEach(r => {
         const el = document.createElement('div');
         el.className = 'vlabel';
         el.innerHTML = `<b>${r.ar}</b><span>${r.area.toFixed(1)} m²</span>`;
@@ -4726,11 +4726,11 @@ const Villa3D = (() => {
   }
 
   const VIEWS = {
-    aerial: { theta: 0.85, phi: 0.92, dist: 44, target: [0, 1.5, 0] },
-    aerial2: { theta: 3.9, phi: 0.85, dist: 40, target: [0, 1.5, 0] },
-    street: { theta: Math.PI, phi: 1.42, dist: 26, target: [0, 3.2, 0] },
-    garden: { theta: 0, phi: 1.40, dist: 26, target: [0, 3.0, 0] },
-    interior: { theta: 2.55, phi: 1.52, dist: 12, target: [-3.2, 1.5, -2] }
+    aerial: { theta: 0.85, phi: 0.92, dist: 31, target: [0, 1.4, 0] },
+    aerial2: { theta: 3.9, phi: 0.85, dist: 29, target: [0, 1.4, 0] },
+    street: { theta: Math.PI, phi: 1.42, dist: 21, target: [0, 3.0, 0] },
+    garden: { theta: 0, phi: 1.40, dist: 21, target: [0, 2.8, 0] },
+    interior: { theta: 2.55, phi: 1.52, dist: 11, target: [-3.2, 1.5, -2] }
   };
 
   function setView(name, instant) {
