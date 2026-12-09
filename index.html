@@ -2366,6 +2366,21 @@ const Office3D = (() => {
     const grid = new THREE.GridHelper(OFFICE.w, 22, 0xCFCBC2, 0xDDD9D1);
     grid.position.y = 0.004; scene.add(grid);
 
+    const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(OFFICE.w, OFFICE.d),
+      new THREE.MeshStandardMaterial({ color:0xF3F1EC, roughness:1, metalness:0 }));
+    ceiling.rotation.x = Math.PI / 2;
+    ceiling.position.y = OFFICE.wallH;
+    scene.add(ceiling);
+    const lampMat = new THREE.MeshBasicMaterial({ color:0xFFF8EA });
+    ROOMS.forEach(r => {
+      const cols = Math.max(1, Math.round(r.w / 4));
+      for (let i = 0; i < cols; i++) {
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.04, 0.5), lampMat);
+        lamp.position.set(r.x + (r.w / (cols + 1)) * (i + 1), OFFICE.wallH - 0.06, r.z + r.d / 2);
+        scene.add(lamp);
+      }
+    });
+
     const matWall = new THREE.MeshStandardMaterial({ color:0xF4F2ED, roughness:.95 });
     const wallGroup = new THREE.Group();
     scene.add(wallGroup);
@@ -2679,7 +2694,7 @@ function viewOffice() {
   wrap.appendChild(shell);
 
   roomChips();
-  showRoom('reception');
+  showRoom('arch');
   tip.textContent = t('اسحب بالماوس للاتجاه · W/A/S/D أو الأسهم للمشي · Q/E للدوران · اضغط على الشخصية لبطاقتها', 'Drag to look · W/A/S/D or arrows to walk · Q/E to turn · click an avatar for its card');
 
   setTimeout(() => {
