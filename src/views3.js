@@ -250,44 +250,8 @@ function viewSettings() {
       h('div', { class:'row', style:{ marginTop:'12px' } },
         h('button', { class:'btn', onclick: () => { S.db.meta.companyName = nameIn.value.trim(); saveDB(); log('company', 'Name set'); render(); toast(t('تم الحفظ', 'Saved')); } }, t('حفظ', 'Save'))))));
 
-  /* accounts */
-  wrap.appendChild(h('div', { class:'card', style:{ marginBottom:'14px' } },
-    h('div', { class:'hd' }, h('h2', {}, t('الحسابات والصلاحيات', 'Accounts & permissions')), h('div', { style:{ flex:'1' } }),
-      can('accounts') ? h('button', { class:'btn sm', onclick: () => formModal({
-        title: t('حساب جديد', 'New account'),
-        values: { role:'engineer' },
-        fields: [
-          { key:'name', label: t('الاسم', 'Name'), required:true },
-          { key:'role', label: t('الدور', 'Role'), type:'select', options: optEnum('roles'), required:true },
-          { key:'pin', label: t('رمز الدخول (4 أرقام)', 'PIN (4 digits)'), required:true },
-          { key:'employeeId', label: t('مرتبط بموظف', 'Linked employee'), type:'select', options: () => optEmps() },
-          { key:'projectId', label: t('مرتبط بمشروع (للعميل)', 'Linked project (client)'), type:'select', options: optProjects }
-        ],
-        onSubmit: (v) => { insert('accounts', v); render(); toast(t('تم إنشاء الحساب', 'Account created')); }
-      }) }, ic('plus', 16), t('حساب', 'Account')) : null),
-    dataTable({
-      rows: all('accounts'),
-      columns: [
-        { label: t('الاسم', 'Name'), render: a => h('b', { text:a.name }) },
-        { label: t('الدور', 'Role'), render: a => label('roles', a.role) },
-        { label: t('الموظف', 'Employee'), render: a => a.employeeId ? empName(a.employeeId) : '—' },
-        { label: t('المشروع', 'Project'), render: a => a.projectId ? projName(a.projectId) : '—' },
-        { label: '', render: a => can('accounts') ? h('div', { class:'row', style:{ gap:'4px' } },
-            h('button', { class:'btn sm ghost', onclick: () => formModal({
-              title: t('تعديل حساب', 'Edit account'), values:a,
-              fields: [
-                { key:'name', label: t('الاسم', 'Name'), required:true },
-                { key:'role', label: t('الدور', 'Role'), type:'select', options: optEnum('roles'), required:true },
-                { key:'pin', label: t('رمز الدخول', 'PIN'), required:true },
-                { key:'employeeId', label: t('موظف', 'Employee'), type:'select', options: () => optEmps() },
-                { key:'projectId', label: t('مشروع', 'Project'), type:'select', options: optProjects }
-              ],
-              onSubmit: (v) => { update('accounts', a.id, v); render(); }
-            }) }, '✎'),
-            h('button', { class:'btn sm danger', onclick: () => confirmDialog(t('حذف الحساب؟', 'Delete account?'), () => { remove('accounts', a.id); render(); }) }, '🗑')) : null }
-      ]
-    }),
-    h('div', { class:'bd' }, h('div', { class:'muted', text: t('الدخول هنا محلي بالكامل (رمز PIN مخزّن في نفس المتصفح) — مش مصادقة سيرفر ولا يصلح لبيانات حساسة.', 'Sign-in is entirely local (PIN stored in this browser) — not server authentication and not suitable for sensitive data.') }))));
+  /* team & access (real accounts on the server) */
+  wrap.appendChild(teamCard());
 
   /* integrations */
   const ints = h('div', { class:'grid g3' });
@@ -317,9 +281,102 @@ function viewSettings() {
         h('button', { class:'btn ghost', onclick: () => confirmDialog(t('حذف كل البيانات التجريبية؟ (الاحتفاظ بما أضفته أنت)', 'Remove all demo records? (your own records are kept)'), () => { clearDemo(); render(); toast(t('تم حذف البيانات التجريبية', 'Demo data removed')); }) }, t('احذف البيانات التجريبية', 'Delete demo data')),
         h('button', { class:'btn danger', onclick: () => confirmDialog(t('استعادة البيانات التجريبية من جديد؟ ده هيمسح كل تعديلاتك.', 'Reset to demo data? This wipes your changes.'), () => { resetAll(); render(); }) }, t('إعادة ضبط كاملة', 'Full reset'))),
       h('div', { class:'muted', style:{ marginTop:'12px' } },
-        t('التخزين: localStorage في نفس المتصفح على نفس الجهاز. البيانات بتفضل بعد إعادة التحميل، لكن مش بتتزامن بين الأجهزة وبتضيع لو مسحت بيانات الموقع. التصدير هو نسختك الاحتياطية.',
-          'Storage: localStorage in this browser on this device. Data survives reloads, but it does not sync across devices and is lost if site data is cleared. Export is your backup.')))));
+        sbOn()
+          ? t('التخزين: قاعدة بيانات الشركة على السيرفر — كل مستخدم بيشوف نسخته، والتعديلات بتتحفظ فورًا وبتظهر على أي جهاز. التصدير نسخة احتياطية إضافية.',
+              'Storage: the company database on the server — each user sees their own copy, changes save immediately and appear on any device. Export is an extra backup.')
+          : t('التخزين: localStorage في نفس المتصفح (وضع تطوير محلي).', 'Storage: localStorage in this browser (local development mode).')))));
   return wrap;
+}
+
+function teamCard() {
+  const card = h('div', { class:'card', style:{ marginBottom:'14px' } });
+  const hd = h('div', { class:'hd' }, h('h2', {}, t('الفريق والصلاحيات', 'Team & access')), h('div', { style:{ flex:'1' } }));
+  if (can('accounts')) hd.appendChild(h('button', { class:'btn sm', onclick: inviteModal }, ic('plus', 16), t('دعوة عضو', 'Invite')));
+  card.appendChild(hd);
+  const box = h('div', { class:'bd' }, h('div', { class:'muted', text: t('بيتحميل…', 'Loading…') }));
+  card.appendChild(box);
+  card.appendChild(h('div', { class:'bd', style:{ borderTop:'1px solid var(--line)' } },
+    h('div', { class:'muted', text: t('الدعوة: اكتب إيميل الشخص ودوره هنا، وبعدها هو يفتح نفس اللينك ويختار كلمة السر بنفس الإيميل — الصلاحيات بتتفعل تلقائيًا. الصلاحيات متطبقة على السيرفر، مش في المتصفح بس.',
+      'Invite: add the person\'s email and role here; they open the same link, set a password with that email, and the role activates automatically. Permissions are enforced on the server, not just in the browser.') })));
+  loadTeam(box);
+  return card;
+}
+
+async function loadTeam(box) {
+  try {
+    const members = await sbSelect('profiles', 'select=id,email,full_name,role,employee_id,project_ids,active&order=created_at.asc');
+    let invites = [];
+    if (can('accounts')) {
+      try { invites = await sbSelect('invites', 'select=email,full_name,role,employee_id,project_ids,accepted_at&order=created_at.desc'); } catch (e) { invites = []; }
+    }
+    box.innerHTML = '';
+    const roleCell = (m) => {
+      if (!can('accounts')) return label('roles', m.role);
+      const sel = h('select', { class:'input', style:{ height:'30px', fontSize:'12px', minWidth:'132px' } });
+      Object.keys(ENUM.roles).forEach(k => sel.appendChild(h('option', { value:k, text: label('roles', k) })));
+      if (!ENUM.roles[m.role]) sel.appendChild(h('option', { value:m.role, text: m.role }));
+      sel.value = m.role;
+      sel.addEventListener('change', async () => {
+        try { await sbPatch('profiles', 'id=eq.' + sbq(m.id), { role: sel.value }); toast(t('تم تحديث الدور', 'Role updated')); }
+        catch (e) { toast(loginMessage(e), 'bad'); }
+      });
+      return sel;
+    };
+    box.appendChild(dataTable({
+      rows: members,
+      columns: [
+        { label: t('الاسم', 'Name'), render: m => h('b', { text: m.full_name || m.email }) },
+        { label: t('الإيميل', 'Email'), render: m => h('span', { dir:'ltr', text: m.email }) },
+        { label: t('الدور', 'Role'), render: roleCell },
+        { label: t('الموظف', 'Employee'), render: m => m.employee_id ? empName(m.employee_id) : '—' },
+        { label: t('الحالة', 'Status'), render: m => m.active ? h('span', { class:'badge ok', text: t('مفعّل', 'Active') }) : h('span', { class:'badge', text: t('مستني تفعيل', 'Pending') }) }
+      ]
+    }));
+    const pending = invites.filter(i => !i.accepted_at);
+    if (pending.length) {
+      box.appendChild(h('div', { style:{ margin:'14px 0 6px', fontWeight:'600', fontSize:'12.5px' }, text: t('دعوات لسه ما دخلتش', 'Invites not used yet') }));
+      box.appendChild(dataTable({
+        rows: pending,
+        columns: [
+          { label: t('الإيميل', 'Email'), render: i => h('span', { dir:'ltr', text: i.email }) },
+          { label: t('الدور', 'Role'), render: i => label('roles', i.role) },
+          { label: '', render: i => h('button', { class:'btn sm danger', onclick: () => confirmDialog(t('حذف الدعوة؟', 'Delete invite?'), async () => {
+              try { await sbDelete('invites', 'email=eq.' + sbq(i.email)); render(); } catch (e) { toast(e.message, 'bad'); }
+            }) }, '🗑') }
+        ]
+      }));
+    }
+  } catch (e) {
+    box.innerHTML = '';
+    box.appendChild(h('div', { class:'muted', text: t('تعذر تحميل الفريق: ', 'Could not load the team: ') + (e.message || '') }));
+  }
+}
+
+function inviteModal() {
+  formModal({
+    title: t('دعوة عضو', 'Invite a member'),
+    values: { role:'engineer' },
+    fields: [
+      { key:'email', label: t('الإيميل', 'Email'), required:true },
+      { key:'fullName', label: t('الاسم', 'Full name') },
+      { key:'role', label: t('الدور', 'Role'), type:'select', options: () => optEnum('roles').filter(o => o.value !== 'owner'), required:true },
+      { key:'employeeId', label: t('مرتبط بموظف', 'Linked employee'), type:'select', options: () => optEmps() },
+      { key:'projectId', label: t('مشروع (للعميل)', 'Project (for a client)'), type:'select', options: optProjects }
+    ],
+    onSubmit: async (v) => {
+      try {
+        await sbUpsert('invites', [{
+          email: String(v.email || '').trim().toLowerCase(),
+          full_name: v.fullName || '',
+          role: v.role,
+          employee_id: v.employeeId || null,
+          project_ids: v.projectId ? [v.projectId] : []
+        }], 'email');
+        toast(t('تم حفظ الدعوة — ابعتله اللينك', 'Invite saved — send them the link'));
+        render();
+      } catch (e) { toast(loginMessage(e), 'bad'); }
+    }
+  });
 }
 
 function exportData() {

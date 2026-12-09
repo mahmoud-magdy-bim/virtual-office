@@ -8,7 +8,6 @@ function optEmps(deptId) {
 }
 function optProjects() { return all('projects').map(p => ({ value:p.id, label:p.name })); }
 function optRooms() { return ROOMS.map(r => ({ value:r.key, label: (lang() === 'en' ? r.en : r.ar) })); }
-function optAccounts() { return all('accounts').map(a => ({ value:a.id, label:a.name })); }
 
 function scopedProjects() {
   if (!isClient()) return all('projects');

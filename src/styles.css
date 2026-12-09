@@ -543,3 +543,17 @@ html[data-theme="dark"] .vtab.on{background:var(--gold);border-color:var(--gold)
 .iso-sky svg{position:absolute;inset-block-start:0;inset-inline-start:0;width:100%;height:58%;display:block;opacity:.95}
 .iso-sky:after{content:"";position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 108%,rgba(46,211,196,.14),transparent 60%)}
 .iso-shell canvas{position:relative;z-index:1}
+
+/* ---- auth (real accounts) ---- */
+.auth-form { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+.login-err { margin-top:10px; font-size:12.5px; line-height:1.65; background:rgba(158,59,75,.10); color:#9E3B4B; border:1px solid rgba(158,59,75,.22); border-radius:9px; padding:8px 11px; }
+[data-theme="dark"] .login-err { color:#F0B4BE; background:rgba(158,59,75,.18); border-color:rgba(240,180,190,.22); }
+.linkbtn { background:none; border:0; color:#A9812F; font:inherit; font-size:12.5px; cursor:pointer; padding:0; text-decoration:underline; text-underline-offset:2px; }
+[data-theme="dark"] .linkbtn { color:#D9B978; }
+.sync-pill { font-size:11px; padding:3px 9px; border-radius:999px; border:1px solid var(--line); white-space:nowrap; }
+.sync-pill.ok { background:rgba(46,107,79,.10); color:#2E6B4F; border-color:rgba(46,107,79,.25); }
+.sync-pill.warn { background:rgba(198,161,91,.16); color:#8A6D1F; border-color:rgba(198,161,91,.32); }
+.sync-pill.bad { background:rgba(158,59,75,.12); color:#9E3B4B; border-color:rgba(158,59,75,.3); }
+[data-theme="dark"] .sync-pill.ok { color:#8FD3AE; }
+[data-theme="dark"] .sync-pill.warn { color:#E3C88C; }
+[data-theme="dark"] .sync-pill.bad { color:#F0B4BE; }

@@ -557,11 +557,26 @@ html[data-theme="dark"] .vtab.on{background:var(--gold);border-color:var(--gold)
 .iso-sky:after{content:"";position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 108%,rgba(46,211,196,.14),transparent 60%)}
 .iso-shell canvas{position:relative;z-index:1}
 
+/* ---- auth (real accounts) ---- */
+.auth-form { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+.login-err { margin-top:10px; font-size:12.5px; line-height:1.65; background:rgba(158,59,75,.10); color:#9E3B4B; border:1px solid rgba(158,59,75,.22); border-radius:9px; padding:8px 11px; }
+[data-theme="dark"] .login-err { color:#F0B4BE; background:rgba(158,59,75,.18); border-color:rgba(240,180,190,.22); }
+.linkbtn { background:none; border:0; color:#A9812F; font:inherit; font-size:12.5px; cursor:pointer; padding:0; text-decoration:underline; text-underline-offset:2px; }
+[data-theme="dark"] .linkbtn { color:#D9B978; }
+.sync-pill { font-size:11px; padding:3px 9px; border-radius:999px; border:1px solid var(--line); white-space:nowrap; }
+.sync-pill.ok { background:rgba(46,107,79,.10); color:#2E6B4F; border-color:rgba(46,107,79,.25); }
+.sync-pill.warn { background:rgba(198,161,91,.16); color:#8A6D1F; border-color:rgba(198,161,91,.32); }
+.sync-pill.bad { background:rgba(158,59,75,.12); color:#9E3B4B; border-color:rgba(158,59,75,.3); }
+[data-theme="dark"] .sync-pill.ok { color:#8FD3AE; }
+[data-theme="dark"] .sync-pill.warn { color:#E3C88C; }
+[data-theme="dark"] .sync-pill.bad { color:#F0B4BE; }
+
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>window.__VO_SB_URL__ = "https://ggxstcmxgauphypjrzmy.supabase.co"; window.__VO_SB_KEY__ = "sb_publishable_PnCKl9gquAubhV2Ux73Z3w_wFHeZCy3";</script>
 <script>
 /* ==== data.js ==== */
 /* ===== Constants, enums and demo seed ===== */
@@ -955,15 +970,148 @@ function seedDB() {
   return {
     meta: { version: APP_VERSION, villaSeeded: true, companyName: '', lang: 'ar', theme: 'light', createdAt: new Date().toISOString(), demo: true },
     departments, employees, projects, tasks, drawings, bim, meetings, crm, files, decisions,
-    accounts: [
-      { id:'acc-owner', name:'Mahmoud (Owner)', role:'owner', pin:'1234', employeeId:'' },
-      { id:'acc-pm',    name:'Project Manager (demo)', role:'pm', pin:'1234', employeeId:'emp-2' },
-      { id:'acc-eng',   name:'Engineer (demo)', role:'engineer', pin:'1234', employeeId:'emp-6' },
-      { id:'acc-client',name:'Client (demo)', role:'client', pin:'1234', employeeId:'' }
-    ],
     integrations: ENUM.integrations.map(i => ({ id:i.id, connected:false, note:'' })),
     log: [{ at: new Date().toISOString(), actor:'System', action:'seed', detail:'Demo data created' }]
   };
+}
+
+/* ==== api.js ==== */
+/* ===== Supabase: real auth + data, plain fetch (no SDK, no CDN) ===== */
+const SB_URL = String((typeof window !== 'undefined' && window.__VO_SB_URL__) || '').replace(/\/+$/, '');
+const SB_KEY = String((typeof window !== 'undefined' && window.__VO_SB_KEY__) || '');
+const SB_AUTH_STORE = 'vo.auth.v1';
+const SB = { session:null, user:null, profile:null };
+
+function sbOn() { return !!(SB_URL && SB_KEY); }
+function sbq(v) { return encodeURIComponent(v); }
+
+function sbLoadAuth() {
+  try {
+    const raw = localStorage.getItem(SB_AUTH_STORE);
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    if (s && s.access_token) { SB.session = s; SB.user = s.user || null; }
+  } catch (e) {}
+}
+function sbSaveAuth(s) {
+  SB.session = s || null;
+  SB.user = (s && s.user) || null;
+  try { if (s) localStorage.setItem(SB_AUTH_STORE, JSON.stringify(s)); else localStorage.removeItem(SB_AUTH_STORE); } catch (e) {}
+}
+function sbClearAuth() {
+  SB.session = null; SB.user = null; SB.profile = null;
+  try { localStorage.removeItem(SB_AUTH_STORE); } catch (e) {}
+}
+
+async function sbRaw(path, opts) {
+  const res = await fetch(SB_URL + path, opts || {});
+  const txt = await res.text();
+  let body = null;
+  try { body = txt ? JSON.parse(txt) : null; } catch (e) { body = txt; }
+  return { res, body };
+}
+function sbError(body, res) {
+  const msg = (body && (body.msg || body.message || body.error_description || body.error)) || ('HTTP ' + res.status);
+  const e = new Error(msg);
+  e.status = res.status;
+  e.body = body;
+  return e;
+}
+
+/* ---- auth ---- */
+async function sbAuthToken(grant, body) {
+  const r = await sbRaw('/auth/v1/token?grant_type=' + grant, {
+    method: 'POST',
+    headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!r.res.ok) throw sbError(r.body, r.res);
+  const d = r.body || {};
+  sbSaveAuth({
+    access_token: d.access_token,
+    refresh_token: d.refresh_token,
+    expires_at: Date.now() + ((d.expires_in || 3600) * 1000) - 60000,
+    user: d.user || null
+  });
+  return d;
+}
+function sbSignIn(email, password) { return sbAuthToken('password', { email, password }); }
+async function sbSignUp(email, password, fullName) {
+  const r = await sbRaw('/auth/v1/signup', {
+    method: 'POST',
+    headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, data: { full_name: fullName || '' } })
+  });
+  if (!r.res.ok) throw sbError(r.body, r.res);
+  const d = r.body || {};
+  if (d.access_token) {
+    sbSaveAuth({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + ((d.expires_in || 3600) * 1000) - 60000, user: d.user || null });
+  }
+  return d;
+}
+async function sbRecover(email) {
+  const r = await sbRaw('/auth/v1/recover', {
+    method: 'POST',
+    headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email })
+  });
+  if (!r.res.ok) throw sbError(r.body, r.res);
+  return true;
+}
+async function sbSignOutRemote() {
+  if (!SB.session) return;
+  try {
+    await sbRaw('/auth/v1/logout', {
+      method: 'POST',
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB.session.access_token, 'Content-Type': 'application/json' }
+    });
+  } catch (e) {}
+}
+async function sbEnsureToken() {
+  if (!SB.session || !SB.session.access_token) throw new Error('not signed in');
+  if (!SB.session.expires_at || Date.now() < SB.session.expires_at) return;
+  if (!SB.session.refresh_token) throw new Error('session expired');
+  await sbAuthToken('refresh_token', { refresh_token: SB.session.refresh_token });
+}
+
+/* ---- REST ---- */
+async function sbRest(path, opts) {
+  opts = opts || {};
+  await sbEnsureToken();
+  const send = () => {
+    const headers = Object.assign({
+      apikey: SB_KEY,
+      Authorization: 'Bearer ' + SB.session.access_token,
+      'Content-Type': 'application/json'
+    }, opts.headers || {});
+    return sbRaw(path, { method: opts.method || 'GET', headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) });
+  };
+  let r = await send();
+  if (r.res.status === 401 && SB.session && SB.session.refresh_token) {
+    await sbAuthToken('refresh_token', { refresh_token: SB.session.refresh_token });
+    r = await send();
+  }
+  if (!r.res.ok) throw sbError(r.body, r.res);
+  return r.body;
+}
+function sbSelect(table, query) { return sbRest('/rest/v1/' + table + (query ? '?' + query : '')); }
+function sbInsert(table, rows) { return sbRest('/rest/v1/' + table, { method: 'POST', headers: { Prefer: 'return=minimal' }, body: rows }); }
+function sbUpsert(table, rows, conflict) {
+  return sbRest('/rest/v1/' + table + (conflict ? '?on_conflict=' + conflict : ''), {
+    method: 'POST', headers: { Prefer: 'return=minimal,resolution=merge-duplicates' }, body: rows
+  });
+}
+function sbPatch(table, query, patch) { return sbRest('/rest/v1/' + table + '?' + query, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: patch }); }
+function sbDelete(table, query) { return sbRest('/rest/v1/' + table + '?' + query, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); }
+
+/* ---- profile of the signed-in user ---- */
+async function sbLoadProfile() {
+  const uid = SB.user && SB.user.id;
+  if (!uid) return null;
+  const rows = await sbSelect('profiles', 'select=id,email,full_name,role,employee_id,project_ids,active&id=eq.' + sbq(uid));
+  const p = (rows && rows[0]) || null;
+  SB.profile = p;
+  return p;
 }
 
 /* ==== core.js ==== */
@@ -975,27 +1123,61 @@ const S = {
   params: {},
   officeMode: 'iso',
   filter: {},
-  storageOK: true
+  storageOK: true,
+  hydrated: false,
+  synced: new Map(),
+  syncing: false,
+  syncAgain: false,
+  syncState: 'idle',
+  syncError: '',
+  logQueue: []
 };
 
 function uid(prefix) { return (prefix || 'id') + '-' + Math.random().toString(36).slice(2, 9); }
 
+/* ===== Data store: Supabase when configured, localStorage for local/test runs ===== */
+const COLLECTIONS = ['departments','employees','projects','tasks','drawings','meetings','crm','files','decisions'];
+const BIM_KINDS = { models:'bim_models', clashes:'bim_clashes', reviews:'bim_reviews', deliverables:'bim_deliverables', issues:'bim_issues' };
+const PROJ_KEY = { tasks:'projectId', drawings:'projectId', meetings:'projectId', files:'projectId', decisions:'projectId' };
+const DEPT_KEY = { tasks:'deptId', employees:'deptId' };
+const PREFS_KEY = 'vo.prefs.v1';
+
+function emptyDB() {
+  return {
+    meta: { version: APP_VERSION, lang:'ar', theme:'light', companyName:'', demo:false },
+    departments:[], employees:[], projects:[], tasks:[], drawings:[], meetings:[], crm:[], files:[], decisions:[],
+    bim: { models:[], clashes:[], reviews:[], deliverables:[], issues:[] },
+    integrations: ENUM.integrations.map(i => ({ id:i.id, connected:false, note:'' })),
+    log: []
+  };
+}
+
+function loadPrefs() { try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); } catch (e) { return {}; } }
+function savePrefs() {
+  if (!S.db || !S.db.meta) return;
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify({ lang: S.db.meta.lang, theme: S.db.meta.theme })); } catch (e) {}
+}
+function applyPrefs() {
+  const p = loadPrefs();
+  if (S.db && S.db.meta) { if (p.lang) S.db.meta.lang = p.lang; if (p.theme) S.db.meta.theme = p.theme; }
+}
+
 function loadDB() {
+  if (sbOn()) return emptyDB();
   try {
     const raw = localStorage.getItem(DB_KEY);
-    if (!raw) return seedDB();
-    const db = JSON.parse(raw);
-    return migrate(db);
+    if (!raw) return migrate(seedDB());
+    return migrate(JSON.parse(raw));
   } catch (e) {
     console.warn('storage read failed', e);
     S.storageOK = false;
-    return seedDB();
+    return migrate(seedDB());
   }
 }
 
 function migrate(db) {
   db.meta = db.meta || {};
-  ['departments','employees','projects','tasks','drawings','meetings','crm','files','decisions','accounts','log'].forEach(k => { if (!Array.isArray(db[k])) db[k] = []; });
+  ['departments','employees','projects','tasks','drawings','meetings','crm','files','decisions','log'].forEach(k => { if (!Array.isArray(db[k])) db[k] = []; });
   db.bim = db.bim || { models:[], clashes:[], reviews:[], deliverables:[], issues:[] };
   ['models','clashes','reviews','deliverables','issues'].forEach(k => { if (!Array.isArray(db.bim[k])) db.bim[k] = []; });
   if (!Array.isArray(db.integrations) || !db.integrations.length) db.integrations = ENUM.integrations.map(i => ({ id:i.id, connected:false, note:'' }));
@@ -1012,19 +1194,139 @@ function migrate(db) {
   return db;
 }
 
-function saveDB() {
-  try {
-    localStorage.setItem(DB_KEY, JSON.stringify(S.db));
-    S.storageOK = true;
-  } catch (e) {
-    S.storageOK = false;
-    toast(t('تعذر الحفظ في المتصفح — المساحة ممتلئة؟', 'Could not save in this browser — storage full?'), 'bad');
+/* ---- rows <-> db (one row per record, JSON kept exactly as the app holds it) ---- */
+function dbRows(db) {
+  const rows = [];
+  COLLECTIONS.forEach(coll => {
+    (db[coll] || []).forEach(it => {
+      if (!it || !it.id) return;
+      rows.push({ kind: coll, id: it.id,
+        project_id: (PROJ_KEY[coll] && it[PROJ_KEY[coll]]) || null,
+        dept_id: (DEPT_KEY[coll] && it[DEPT_KEY[coll]]) || null,
+        data: it });
+    });
+  });
+  Object.keys(BIM_KINDS).forEach(c => (db.bim[c] || []).forEach(it => {
+    if (!it || !it.id) return;
+    rows.push({ kind: BIM_KINDS[c], id: it.id, project_id: it.projectId || null, dept_id: it.deptId || null, data: it });
+  }));
+  rows.push({ kind:'company', id:'company', project_id:null, dept_id:null, data:{ meta: db.meta, integrations: db.integrations } });
+  return rows;
+}
+function applyRows(db, rows) {
+  const kindToColl = {};
+  COLLECTIONS.forEach(c => { kindToColl[c] = c; });
+  Object.keys(BIM_KINDS).forEach(c => { kindToColl[BIM_KINDS[c]] = 'bim.' + c; });
+  rows.forEach(r => {
+    if (!r || r.kind === 'company') return;
+    const coll = kindToColl[r.kind];
+    if (!coll || !r.data) return;
+    if (coll.indexOf('bim.') === 0) db.bim[coll.slice(4)].push(r.data);
+    else db[coll].push(r.data);
+  });
+  const co = rows.find(r => r.kind === 'company');
+  if (co && co.data) {
+    if (co.data.meta) Object.assign(db.meta, co.data.meta);
+    if (Array.isArray(co.data.integrations) && co.data.integrations.length) db.integrations = co.data.integrations;
   }
+  return db;
+}
+function rowKey(r) { return r.kind + '|' + r.id; }
+function snapshot(db) {
+  const m = new Map();
+  dbRows(db).forEach(r => m.set(rowKey(r), JSON.stringify([r.project_id, r.dept_id, r.data])));
+  S.synced = m;
+}
+
+async function hydrateDB() {
+  const rows = await sbSelect('entities', 'select=kind,id,project_id,dept_id,data');
+  if (!rows || !rows.length) {
+    const seed = migrate(seedDB());
+    await pushAll(seed);
+    snapshot(seed);
+    return seed;
+  }
+  const db = applyRows(emptyDB(), rows);
+  migrate(db);
+  snapshot(db);
+  return db;
+}
+async function pushAll(db) {
+  const rows = dbRows(db).map(r => ({ kind:r.kind, id:r.id, project_id:r.project_id, dept_id:r.dept_id, data:r.data }));
+  for (let i = 0; i < rows.length; i += 80) await sbUpsert('entities', rows.slice(i, i + 80), 'kind,id');
+}
+
+function saveDB() {
+  savePrefs();
+  if (!sbOn()) {
+    try { localStorage.setItem(DB_KEY, JSON.stringify(S.db)); S.storageOK = true; }
+    catch (e) { S.storageOK = false; toast(t('تعذر الحفظ في المتصفح — المساحة ممتلئة؟', 'Could not save in this browser — storage full?'), 'bad'); }
+    return;
+  }
+  if (!S.hydrated) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => { syncNow(); }, 400);
+}
+let syncTimer = null;
+
+async function syncNow() {
+  if (!sbOn() || !S.hydrated) return;
+  if (S.syncing) { S.syncAgain = true; return; }
+  S.syncing = true; setSync('saving');
+  try {
+    const rows = dbRows(S.db);
+    const next = new Map();
+    const upserts = [];
+    rows.forEach(r => {
+      const k = rowKey(r), sig = JSON.stringify([r.project_id, r.dept_id, r.data]);
+      next.set(k, sig);
+      if (S.synced.get(k) !== sig) upserts.push({ kind:r.kind, id:r.id, project_id:r.project_id, dept_id:r.dept_id, data:r.data });
+    });
+    const gone = [];
+    S.synced.forEach((v, k) => { if (!next.has(k)) gone.push(k); });
+    for (let i = 0; i < upserts.length; i += 80) await sbUpsert('entities', upserts.slice(i, i + 80), 'kind,id');
+    for (const k of gone) {
+      const p = k.split('|');
+      await sbDelete('entities', 'kind=eq.' + sbq(p[0]) + '&id=eq.' + sbq(p[1]));
+    }
+    await flushLog();
+    S.synced = next;
+    S.syncError = '';
+    setSync('saved');
+  } catch (e) {
+    S.syncError = e.message || String(e);
+    setSync('error');
+    console.warn('sync failed', e);
+    toast(t('تعذر الحفظ على السيرفر: ', 'Could not save to the server: ') + (e.message || ''), 'bad');
+  } finally {
+    S.syncing = false;
+    if (S.syncAgain) { S.syncAgain = false; syncNow(); }
+  }
+}
+
+async function flushLog() {
+  if (!S.logQueue.length) return;
+  const batch = S.logQueue.slice(0, 100);
+  S.logQueue = S.logQueue.slice(batch.length);
+  await sbInsert('activity_log', batch.map(l => ({ actor_name: (S.session && S.session.name) || '', action: l.action, detail: l.detail || '' })));
+}
+
+function setSync(state) {
+  S.syncState = state;
+  const el = document.getElementById('sync-state');
+  if (!el) return;
+  const map = { saving: [t('بيتحفظ…','Saving…'), 'warn'], saved: [t('محفوظ','Saved'), 'ok'], error: [t('مش متزامن','Not synced'), 'bad'] };
+  const v = map[state] || ['', ''];
+  el.className = 'sync-pill ' + (v[1] || '');
+  el.textContent = v[0];
+  el.title = state === 'error' ? (S.syncError || '') : '';
+  el.style.display = state === 'idle' ? 'none' : '';
 }
 
 function log(action, detail) {
   S.db.log.unshift({ at: new Date().toISOString(), actor: (S.session && S.session.name) || 'System', action, detail });
   S.db.log = S.db.log.slice(0, 400);
+  if (sbOn()) S.logQueue.push({ action, detail: detail || '' });
 }
 
 /* i18n */
@@ -1094,12 +1396,12 @@ function removeBim(coll, id) {
 
 /* permissions */
 const ROLE_RANK = { owner:5, pm:4, dept_manager:3, engineer:2, client:1 };
-function role() { return (S.session && S.session.role) || 'owner'; }
+function role() { return (S.session && S.session.role) || 'client'; }
 function isClient() { return role() === 'client'; }
 function clientProjectId() {
   if (!isClient()) return '';
-  const acc = all('accounts').find(a => a.id === (S.session && S.session.accountId));
-  return (S.session && S.session.projectId) || (acc && acc.projectId) || '';
+  const ids = (S.session && S.session.projectIds) || [];
+  return ids[0] || '';
 }
 function visible(rows) {
   if (!isClient()) return rows;
@@ -1149,9 +1451,16 @@ function clearDemo() {
   log('clearDemo', 'Demo records removed');
   saveDB();
 }
-function resetAll() {
-  S.db = seedDB();
-  saveDB();
+async function resetAll() {
+  if (!sbOn()) { S.db = migrate(seedDB()); saveDB(); render(); return; }
+  try {
+    await sbDelete('entities', 'id=neq.__none__');
+    const seed = migrate(seedDB());
+    await pushAll(seed);
+    S.db = seed; snapshot(seed); render();
+  } catch (e) {
+    toast(t('تعذر إعادة التهيئة: ', 'Could not reset: ') + (e.message || ''), 'bad');
+  }
 }
 
 /* stats */
@@ -1565,7 +1874,6 @@ function optEmps(deptId) {
 }
 function optProjects() { return all('projects').map(p => ({ value:p.id, label:p.name })); }
 function optRooms() { return ROOMS.map(r => ({ value:r.key, label: (lang() === 'en' ? r.en : r.ar) })); }
-function optAccounts() { return all('accounts').map(a => ({ value:a.id, label:a.name })); }
 
 function scopedProjects() {
   if (!isClient()) return all('projects');
@@ -2669,44 +2977,8 @@ function viewSettings() {
       h('div', { class:'row', style:{ marginTop:'12px' } },
         h('button', { class:'btn', onclick: () => { S.db.meta.companyName = nameIn.value.trim(); saveDB(); log('company', 'Name set'); render(); toast(t('تم الحفظ', 'Saved')); } }, t('حفظ', 'Save'))))));
 
-  /* accounts */
-  wrap.appendChild(h('div', { class:'card', style:{ marginBottom:'14px' } },
-    h('div', { class:'hd' }, h('h2', {}, t('الحسابات والصلاحيات', 'Accounts & permissions')), h('div', { style:{ flex:'1' } }),
-      can('accounts') ? h('button', { class:'btn sm', onclick: () => formModal({
-        title: t('حساب جديد', 'New account'),
-        values: { role:'engineer' },
-        fields: [
-          { key:'name', label: t('الاسم', 'Name'), required:true },
-          { key:'role', label: t('الدور', 'Role'), type:'select', options: optEnum('roles'), required:true },
-          { key:'pin', label: t('رمز الدخول (4 أرقام)', 'PIN (4 digits)'), required:true },
-          { key:'employeeId', label: t('مرتبط بموظف', 'Linked employee'), type:'select', options: () => optEmps() },
-          { key:'projectId', label: t('مرتبط بمشروع (للعميل)', 'Linked project (client)'), type:'select', options: optProjects }
-        ],
-        onSubmit: (v) => { insert('accounts', v); render(); toast(t('تم إنشاء الحساب', 'Account created')); }
-      }) }, ic('plus', 16), t('حساب', 'Account')) : null),
-    dataTable({
-      rows: all('accounts'),
-      columns: [
-        { label: t('الاسم', 'Name'), render: a => h('b', { text:a.name }) },
-        { label: t('الدور', 'Role'), render: a => label('roles', a.role) },
-        { label: t('الموظف', 'Employee'), render: a => a.employeeId ? empName(a.employeeId) : '—' },
-        { label: t('المشروع', 'Project'), render: a => a.projectId ? projName(a.projectId) : '—' },
-        { label: '', render: a => can('accounts') ? h('div', { class:'row', style:{ gap:'4px' } },
-            h('button', { class:'btn sm ghost', onclick: () => formModal({
-              title: t('تعديل حساب', 'Edit account'), values:a,
-              fields: [
-                { key:'name', label: t('الاسم', 'Name'), required:true },
-                { key:'role', label: t('الدور', 'Role'), type:'select', options: optEnum('roles'), required:true },
-                { key:'pin', label: t('رمز الدخول', 'PIN'), required:true },
-                { key:'employeeId', label: t('موظف', 'Employee'), type:'select', options: () => optEmps() },
-                { key:'projectId', label: t('مشروع', 'Project'), type:'select', options: optProjects }
-              ],
-              onSubmit: (v) => { update('accounts', a.id, v); render(); }
-            }) }, '✎'),
-            h('button', { class:'btn sm danger', onclick: () => confirmDialog(t('حذف الحساب؟', 'Delete account?'), () => { remove('accounts', a.id); render(); }) }, '🗑')) : null }
-      ]
-    }),
-    h('div', { class:'bd' }, h('div', { class:'muted', text: t('الدخول هنا محلي بالكامل (رمز PIN مخزّن في نفس المتصفح) — مش مصادقة سيرفر ولا يصلح لبيانات حساسة.', 'Sign-in is entirely local (PIN stored in this browser) — not server authentication and not suitable for sensitive data.') }))));
+  /* team & access (real accounts on the server) */
+  wrap.appendChild(teamCard());
 
   /* integrations */
   const ints = h('div', { class:'grid g3' });
@@ -2736,9 +3008,102 @@ function viewSettings() {
         h('button', { class:'btn ghost', onclick: () => confirmDialog(t('حذف كل البيانات التجريبية؟ (الاحتفاظ بما أضفته أنت)', 'Remove all demo records? (your own records are kept)'), () => { clearDemo(); render(); toast(t('تم حذف البيانات التجريبية', 'Demo data removed')); }) }, t('احذف البيانات التجريبية', 'Delete demo data')),
         h('button', { class:'btn danger', onclick: () => confirmDialog(t('استعادة البيانات التجريبية من جديد؟ ده هيمسح كل تعديلاتك.', 'Reset to demo data? This wipes your changes.'), () => { resetAll(); render(); }) }, t('إعادة ضبط كاملة', 'Full reset'))),
       h('div', { class:'muted', style:{ marginTop:'12px' } },
-        t('التخزين: localStorage في نفس المتصفح على نفس الجهاز. البيانات بتفضل بعد إعادة التحميل، لكن مش بتتزامن بين الأجهزة وبتضيع لو مسحت بيانات الموقع. التصدير هو نسختك الاحتياطية.',
-          'Storage: localStorage in this browser on this device. Data survives reloads, but it does not sync across devices and is lost if site data is cleared. Export is your backup.')))));
+        sbOn()
+          ? t('التخزين: قاعدة بيانات الشركة على السيرفر — كل مستخدم بيشوف نسخته، والتعديلات بتتحفظ فورًا وبتظهر على أي جهاز. التصدير نسخة احتياطية إضافية.',
+              'Storage: the company database on the server — each user sees their own copy, changes save immediately and appear on any device. Export is an extra backup.')
+          : t('التخزين: localStorage في نفس المتصفح (وضع تطوير محلي).', 'Storage: localStorage in this browser (local development mode).')))));
   return wrap;
+}
+
+function teamCard() {
+  const card = h('div', { class:'card', style:{ marginBottom:'14px' } });
+  const hd = h('div', { class:'hd' }, h('h2', {}, t('الفريق والصلاحيات', 'Team & access')), h('div', { style:{ flex:'1' } }));
+  if (can('accounts')) hd.appendChild(h('button', { class:'btn sm', onclick: inviteModal }, ic('plus', 16), t('دعوة عضو', 'Invite')));
+  card.appendChild(hd);
+  const box = h('div', { class:'bd' }, h('div', { class:'muted', text: t('بيتحميل…', 'Loading…') }));
+  card.appendChild(box);
+  card.appendChild(h('div', { class:'bd', style:{ borderTop:'1px solid var(--line)' } },
+    h('div', { class:'muted', text: t('الدعوة: اكتب إيميل الشخص ودوره هنا، وبعدها هو يفتح نفس اللينك ويختار كلمة السر بنفس الإيميل — الصلاحيات بتتفعل تلقائيًا. الصلاحيات متطبقة على السيرفر، مش في المتصفح بس.',
+      'Invite: add the person\'s email and role here; they open the same link, set a password with that email, and the role activates automatically. Permissions are enforced on the server, not just in the browser.') })));
+  loadTeam(box);
+  return card;
+}
+
+async function loadTeam(box) {
+  try {
+    const members = await sbSelect('profiles', 'select=id,email,full_name,role,employee_id,project_ids,active&order=created_at.asc');
+    let invites = [];
+    if (can('accounts')) {
+      try { invites = await sbSelect('invites', 'select=email,full_name,role,employee_id,project_ids,accepted_at&order=created_at.desc'); } catch (e) { invites = []; }
+    }
+    box.innerHTML = '';
+    const roleCell = (m) => {
+      if (!can('accounts')) return label('roles', m.role);
+      const sel = h('select', { class:'input', style:{ height:'30px', fontSize:'12px', minWidth:'132px' } });
+      Object.keys(ENUM.roles).forEach(k => sel.appendChild(h('option', { value:k, text: label('roles', k) })));
+      if (!ENUM.roles[m.role]) sel.appendChild(h('option', { value:m.role, text: m.role }));
+      sel.value = m.role;
+      sel.addEventListener('change', async () => {
+        try { await sbPatch('profiles', 'id=eq.' + sbq(m.id), { role: sel.value }); toast(t('تم تحديث الدور', 'Role updated')); }
+        catch (e) { toast(loginMessage(e), 'bad'); }
+      });
+      return sel;
+    };
+    box.appendChild(dataTable({
+      rows: members,
+      columns: [
+        { label: t('الاسم', 'Name'), render: m => h('b', { text: m.full_name || m.email }) },
+        { label: t('الإيميل', 'Email'), render: m => h('span', { dir:'ltr', text: m.email }) },
+        { label: t('الدور', 'Role'), render: roleCell },
+        { label: t('الموظف', 'Employee'), render: m => m.employee_id ? empName(m.employee_id) : '—' },
+        { label: t('الحالة', 'Status'), render: m => m.active ? h('span', { class:'badge ok', text: t('مفعّل', 'Active') }) : h('span', { class:'badge', text: t('مستني تفعيل', 'Pending') }) }
+      ]
+    }));
+    const pending = invites.filter(i => !i.accepted_at);
+    if (pending.length) {
+      box.appendChild(h('div', { style:{ margin:'14px 0 6px', fontWeight:'600', fontSize:'12.5px' }, text: t('دعوات لسه ما دخلتش', 'Invites not used yet') }));
+      box.appendChild(dataTable({
+        rows: pending,
+        columns: [
+          { label: t('الإيميل', 'Email'), render: i => h('span', { dir:'ltr', text: i.email }) },
+          { label: t('الدور', 'Role'), render: i => label('roles', i.role) },
+          { label: '', render: i => h('button', { class:'btn sm danger', onclick: () => confirmDialog(t('حذف الدعوة؟', 'Delete invite?'), async () => {
+              try { await sbDelete('invites', 'email=eq.' + sbq(i.email)); render(); } catch (e) { toast(e.message, 'bad'); }
+            }) }, '🗑') }
+        ]
+      }));
+    }
+  } catch (e) {
+    box.innerHTML = '';
+    box.appendChild(h('div', { class:'muted', text: t('تعذر تحميل الفريق: ', 'Could not load the team: ') + (e.message || '') }));
+  }
+}
+
+function inviteModal() {
+  formModal({
+    title: t('دعوة عضو', 'Invite a member'),
+    values: { role:'engineer' },
+    fields: [
+      { key:'email', label: t('الإيميل', 'Email'), required:true },
+      { key:'fullName', label: t('الاسم', 'Full name') },
+      { key:'role', label: t('الدور', 'Role'), type:'select', options: () => optEnum('roles').filter(o => o.value !== 'owner'), required:true },
+      { key:'employeeId', label: t('مرتبط بموظف', 'Linked employee'), type:'select', options: () => optEmps() },
+      { key:'projectId', label: t('مشروع (للعميل)', 'Project (for a client)'), type:'select', options: optProjects }
+    ],
+    onSubmit: async (v) => {
+      try {
+        await sbUpsert('invites', [{
+          email: String(v.email || '').trim().toLowerCase(),
+          full_name: v.fullName || '',
+          role: v.role,
+          employee_id: v.employeeId || null,
+          project_ids: v.projectId ? [v.projectId] : []
+        }], 'email');
+        toast(t('تم حفظ الدعوة — ابعتله اللينك', 'Invite saved — send them the link'));
+        render();
+      } catch (e) { toast(loginMessage(e), 'bad'); }
+    }
+  });
 }
 
 function exportData() {
@@ -7211,10 +7576,14 @@ function applyTheme() {
 }
 
 function loadSession() {
+  if (sbOn()) return;
   try { const raw = localStorage.getItem(SESSION_KEY); if (raw) S.session = JSON.parse(raw); } catch (e) {}
 }
 function saveSession() {
-  try { if (S.session) localStorage.setItem(SESSION_KEY, JSON.stringify(S.session)); else localStorage.removeItem(SESSION_KEY); } catch (e) {}
+  try {
+    if (S.session && !sbOn()) localStorage.setItem(SESSION_KEY, JSON.stringify(S.session));
+    else localStorage.removeItem(SESSION_KEY);
+  } catch (e) {}
 }
 
 function go(route, params) {
@@ -7227,59 +7596,113 @@ function companyName() {
   return (S.db.meta.companyName && S.db.meta.companyName.trim()) || t('المقر الافتراضي', 'Virtual Office');
 }
 
-function renderLogin() {
+/* ===== Auth: real accounts on the server ===== */
+function loginMessage(e) {
+  const m = (e && e.message) || '';
+  if (/Invalid login credentials/i.test(m)) return t('الإيميل أو كلمة السر غلط.', 'Wrong email or password.');
+  if (/Email not confirmed/i.test(m)) return t('لازم تأكيد الإيميل الأول — افتح الرسالة اللي وصلتك.', 'Confirm your email first — open the message we sent you.');
+  if (/already registered|already exists|User already/i.test(m)) return t('الإيميل ده متسجل بالفعل. جرّب تسجيل الدخول.', 'That email is already registered. Try signing in.');
+  if (/Password should be at least/i.test(m)) return t('كلمة السر لازم 6 حروف على الأقل.', 'Password must be at least 6 characters.');
+  if (/rate limit|too many|For security purposes/i.test(m)) return t('محاولات كتير — استنى شوية وجرب تاني.', 'Too many attempts — wait a moment and try again.');
+  return m || t('حصل خطأ، جرب تاني.', 'Something went wrong, try again.');
+}
+
+async function afterSignIn() {
+  const prof = await sbLoadProfile();
+  if (!prof) {
+    renderLogin('', t('الحساب اتعمل بس مفيش صلاحيات ليه — كلم مدير الشركة.', 'Your account exists but has no access yet — ask your manager.'));
+    return;
+  }
+  if (!prof.active || prof.role === 'pending') { renderPending(prof); return; }
+  S.session = {
+    id: prof.id, email: prof.email, name: prof.full_name || prof.email,
+    role: prof.role, employeeId: prof.employee_id || '', projectIds: prof.project_ids || []
+  };
+  saveSession();
+  S.db = await hydrateDB();
+  S.hydrated = true;
+  applyPrefs();
+  render();
+}
+
+function signOut() {
+  const done = () => {
+    sbClearAuth();
+    S.session = null; S.hydrated = false; S.db = emptyDB(); S.synced = new Map(); S.logQueue = [];
+    applyPrefs(); saveSession(); render();
+  };
+  if (sbOn()) sbSignOutRemote().then(done, done); else done();
+}
+
+function renderPending(prof) {
   const root = document.getElementById('app');
   root.innerHTML = '';
-  const accounts = all('accounts');
-  const list = h('div', {});
-  const signIn = (a) => {
-    S.session = { accountId:a.id, name:a.name, role:a.role, employeeId:a.employeeId || '', projectId:a.projectId || '' };
-    saveSession(); render();
-  };
-  accounts.forEach(a => {
-    const card = h('div', { class:'acct', tabindex:'0', role:'button' },
-      avatarEl(a.name, 36),
-      h('div', { style:{ flex:'1', minWidth:0 } },
-        h('b', { text:a.name, style:{ fontSize:'13px', display:'block' } }),
-        h('div', { class:'acct-role', text: label('roles', a.role) })),
-      h('span', { class:'acct-go' }, ic('chevron', 16)));
-    const pick = () => {
-      if (card.dataset.pin === '1') return;
-      card.dataset.pin = '1';
-      card.classList.add('picking');
-      card.innerHTML = '';
-      const inp = h('input', { class:'input', type:'password', inputmode:'numeric', maxlength:4, placeholder: t('رمز الدخول', 'PIN'), style:{ maxWidth:'104px', textAlign:'center', letterSpacing:'6px', fontFamily:'var(--font-num)' } });
-      const submit = () => { if (String(inp.value) === String(a.pin)) signIn(a); else toast(t('رمز غير صحيح', 'Wrong PIN'), 'bad'); };
-      const btn = h('button', { class:'btn sm', onclick: (e) => { e.stopPropagation(); submit(); } }, t('دخول', 'Enter'));
-      card.append(avatarEl(a.name, 30), h('div', { style:{ flex:'1', minWidth:0 } }, h('b', { text:a.name })), inp, btn);
-      inp.focus();
-      inp.addEventListener('click', (e) => e.stopPropagation());
-      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
-    };
-    card.addEventListener('click', pick);
-    card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
-    list.appendChild(card);
-  });
+  root.appendChild(h('div', { class:'login-wrap' },
+    h('div', { class:'auth-card', style:{ maxWidth:'460px', margin:'0 auto' } },
+      h('div', { class:'eyebrow', text: t('الحساب مش مفعّل', 'Account not active') }),
+      h('h2', {}, t('حسابك مستني تفعيل', 'Waiting for access')),
+      h('div', { class:'hint', text: t('الإيميل ', 'Email ') + ((prof && prof.email) || '') + t(' متسجل، لكن مدير الشركة لسه ما حددش صلاحياتك.', ' is registered, but your manager has not given it a role yet.') }),
+      h('div', { class:'row', style:{ marginTop:'14px', gap:'8px' } },
+        h('button', { class:'btn', onclick: () => signOut() }, t('خروج', 'Sign out'))))));
+}
 
-  const nameInput = h('input', {
-    value: (S.db.meta.companyName || ''),
-    placeholder: t('اكتب اسم شركتك', 'Your company name'),
-    'aria-label': t('اسم الشركة', 'Company name')
-  });
-  const saveName = () => {
-    const v = nameInput.value.trim();
-    if (v === (S.db.meta.companyName || '')) return;
-    S.db.meta.companyName = v; saveDB(); render();
+function renderLogin(mode, note) {
+  const root = document.getElementById('app');
+  root.innerHTML = '';
+  const signup = mode === 'signup';
+  const err = h('div', { class:'login-err' });
+  err.style.display = 'none';
+  const email = h('input', { class:'input', type:'email', dir:'ltr', autocomplete:'username', placeholder:'name@company.com', 'aria-label': t('الإيميل', 'Email') });
+  const pass = h('input', { class:'input', type:'password', dir:'ltr', autocomplete: signup ? 'new-password' : 'current-password', placeholder: t('كلمة السر', 'Password'), 'aria-label': t('كلمة السر', 'Password') });
+  const fullName = h('input', { class:'input', placeholder: t('الاسم الكامل', 'Full name'), 'aria-label': t('الاسم', 'Name') });
+  const btn = h('button', { class:'btn', style:{ width:'100%' } });
+  const labelFor = () => signup ? t('إنشاء الحساب', 'Create account') : t('دخول', 'Sign in');
+  btn.textContent = labelFor();
+  const showErr = (m) => { err.textContent = m || ''; err.style.display = m ? 'block' : 'none'; };
+  const submit = async () => {
+    const em = email.value.trim().toLowerCase();
+    if (!em || !pass.value) { showErr(t('اكتب الإيميل وكلمة السر', 'Enter your email and password')); return; }
+    btn.disabled = true; btn.textContent = t('لحظة…', 'Working…'); showErr('');
+    try {
+      if (signup) {
+        const r = await sbSignUp(em, pass.value, fullName.value.trim());
+        if (!r.access_token) {
+          btn.disabled = false; btn.textContent = labelFor();
+          showErr(t('تم إنشاء الحساب. افتح إيميلك وأكّد الحساب، وبعدها ادخل بكلمة السر.', 'Account created. Confirm it from your email, then sign in with your password.'));
+          return;
+        }
+      } else {
+        await sbSignIn(em, pass.value);
+      }
+      await afterSignIn();
+    } catch (ex) {
+      btn.disabled = false; btn.textContent = labelFor();
+      showErr(loginMessage(ex));
+    }
   };
-  nameInput.addEventListener('blur', saveName);
-  nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { saveName(); nameInput.blur(); } });
+  btn.addEventListener('click', submit);
+  [email, pass, fullName].forEach(i => i.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); }));
+
+  const forgot = h('button', { class:'linkbtn', onclick: async () => {
+    const em = email.value.trim().toLowerCase();
+    if (!em) { showErr(t('اكتب الإيميل الأول', 'Enter your email first')); return; }
+    try { await sbRecover(em); showErr(t('بعتنالك لينك إعادة تعيين كلمة السر على الإيميل.', 'We sent a password reset link to your email.')); }
+    catch (ex) { showErr(loginMessage(ex)); }
+  } }, t('نسيت كلمة السر؟', 'Forgot password?'));
+
+  const fields = h('div', { class:'auth-form' });
+  if (signup) fields.appendChild(fullName);
+  fields.appendChild(email);
+  fields.appendChild(pass);
+  fields.appendChild(btn);
+  fields.appendChild(err);
 
   const feats = h('div', { class:'auth-feats' });
   [
     ['office', t('تنقل في المقر واضغط على أي شخصية تشوف بطاقتها', 'Walk the office and open any card')],
     ['tasks', t('مهام بحالاتها وتسليم بين الأقسام بسجل كامل', 'Tasks with handovers and a full log')],
     ['file', t('رسومات تنفيذية بريفجنات واعتمادات', 'Shop drawings with revisions')],
-    ['trend', t('كل تعديل بيتحفظ ويرجع لما تفتح تاني', 'Every change is saved and comes back')]
+    ['trend', t('كل تعديل بيتحفظ على السيرفر ويرجع لما تفتح من أي جهاز', 'Every change is saved on the server and comes back on any device')]
   ].forEach(it => {
     const row = h('div');
     row.appendChild(ic(it[0], 16));
@@ -7290,7 +7713,7 @@ function renderLogin() {
   const brandHead = h('div', { style:{ display:'flex', alignItems:'center', gap:'12px' } });
   brandHead.appendChild(h('div', { class:'auth-mark' }, 'VO'));
   const brandName = h('div');
-  brandName.appendChild(h('div', { style:{ fontSize:'12.5px', fontWeight:'600', color:'#EAF1F6' }, text: companyName() }));
+  brandName.appendChild(h('div', { style:{ fontSize:'12.5px', fontWeight:'600', color:'#EAF1F6' }, text: t('المقر الافتراضي', 'Virtual Office') }));
   brandName.appendChild(h('div', { style:{ fontSize:'10.5px', color:'#7E93A3', letterSpacing:'.06em' }, text: t('استشارات هندسية ومعمارية', 'ARCHITECTURE & ENGINEERING') }));
   brandHead.appendChild(brandName);
 
@@ -7302,17 +7725,22 @@ function renderLogin() {
 
   const brand = h('div', { class:'auth-brand' });
   brand.appendChild(brandTop);
-  brand.appendChild(h('div', { class:'auth-foot', text: t('دخول محلي داخل المتصفح — البيانات بتتخزن على الجهاز نفسه، ومفيش مزامنة بين الأجهزة.', 'Local sign-in inside this browser — data is stored on this device and does not sync across devices.') }));
+  brand.appendChild(h('div', { class:'auth-foot', text: t('الدخول بحساب الشركة — كل مستخدم بيشوف اللي صلاحياته بتسمح له بس، والبيانات محفوظة على السيرفر.', 'Company accounts — each user sees only what their role allows, and the data lives on the server.') }));
+
+  const toggle = h('div', { class:'login-note' },
+    signup ? t('عندك حساب بالفعل؟ ', 'Already have an account? ') : t('اتعملتلك دعوة على إيميلك؟ ', 'Invited by your manager? '),
+    h('button', { class:'linkbtn', onclick: () => renderLogin(signup ? '' : 'signup') }, signup ? t('ادخل', 'Sign in') : t('أنشئ كلمة السر', 'Set your password')));
 
   const panel = h('div', { class:'auth-panel' },
     h('div', { class:'auth-card' },
       h('div', { class:'eyebrow', text: t('منصة إدارة المكاتب الهندسية', 'Engineering practice platform') }),
-      h('h2', { text: t('أهلاً بك', 'Welcome back') }),
-      h('div', { class:'hint', text: t('اختر حسابك وادخل رمز الدخول للمتابعة.', 'Pick your account and enter its PIN to continue.') }),
-      h('div', { class:'company-field' }, ic('office', 16), nameInput,
-        h('button', { class:'btn sm ghost', style:{ height:'30px' }, onclick: saveName }, t('حفظ', 'Save'))),
-      list,
-      h('div', { class:'login-note', text: t('رمز الدخول التجريبي لكل الحسابات 1234. الدخول محلي بالكامل، مش مصادقة سيرفر.', 'Demo PIN for every account is 1234. Sign-in is local to this browser, not server authentication.') }),
+      h('h2', { text: signup ? t('أهلاً بك', 'Welcome') : t('تسجيل الدخول', 'Sign in') }),
+      h('div', { class:'hint', text: signup
+        ? t('استخدم الإيميل اللي اتبعتت عليه الدعوة، واختار كلمة سر.', 'Use the email your invite was sent to, and choose a password.')
+        : t('ادخل بإيميلك وكلمة السر.', 'Sign in with your email and password.') }),
+      note ? h('div', { class:'login-err', text: note }) : null,
+      fields,
+      h('div', { class:'row', style:{ justifyContent:'space-between', marginTop:'10px', flexWrap:'wrap', gap:'6px' } }, forgot, toggle),
       h('div', { class:'row', style:{ marginTop:'14px', gap:'8px' } },
         h('button', { class:'iconbtn', onclick: () => { S.db.meta.lang = lang() === 'ar' ? 'en' : 'ar'; saveDB(); render(); } }, lang() === 'ar' ? 'English' : 'العربية'),
         h('button', { class:'iconbtn', onclick: () => { S.db.meta.theme = S.db.meta.theme === 'dark' ? 'light' : 'dark'; saveDB(); applyTheme(); render(); } },
@@ -7352,7 +7780,7 @@ function render() {
     nav,
     h('div', { class:'foot' },
       h('div', { style:{ minWidth:0 } }, h('b', { text: (S.session && S.session.name) || '' }), h('div', { text: label('roles', role()) })),
-      h('button', { class:'iconbtn', title: t('خروج', 'Sign out'), style:{ height:'30px', padding:'0 9px' }, onclick: () => { S.session = null; saveSession(); Office3D.dispose(); render(); } }, ic('logout', 15))));
+      h('button', { class:'iconbtn', title: t('خروج', 'Sign out'), style:{ height:'30px', padding:'0 9px' }, onclick: () => { Office3D.dispose(); signOut(); } }, ic('logout', 15))));
 
   /* topbar */
   const titleMap = {
@@ -7378,6 +7806,7 @@ function render() {
     h('div', { class:'spacer' }),
     h('button', { class:'iconbtn', title: t('تغيير اللغة', 'Switch language'), onclick: () => { S.db.meta.lang = lang() === 'ar' ? 'en' : 'ar'; saveDB(); render(); } }, lang() === 'ar' ? 'EN' : 'ع'),
     h('button', { class:'iconbtn', title: t('المظهر', 'Theme'), onclick: () => { S.db.meta.theme = S.db.meta.theme === 'dark' ? 'light' : 'dark'; saveDB(); applyTheme(); render(); } }, ic(S.db.meta.theme === 'dark' ? 'sun' : 'moon', 17)),
+    h('span', { id:'sync-state', class:'sync-pill ' + (S.syncState === 'error' ? 'bad' : S.syncState === 'saving' ? 'warn' : 'ok'), style:{ display: sbOn() ? '' : 'none' }, text: S.syncState === 'error' ? t('مش متزامن', 'Not synced') : S.syncState === 'saving' ? t('بيتحفظ…', 'Saving…') : t('محفوظ', 'Saved') }),
     h('span', { class:'badge gold' }, label('roles', role())));
 
   const view = h('div', { class:'view' });
@@ -7416,22 +7845,36 @@ function render() {
 }
 
 /* boot */
-function boot() {
+async function boot() {
   if (!document.getElementById('icon-sprite')) {
     const holder = document.createElement('div');
     holder.id = 'icon-sprite';
     holder.innerHTML = iconSprite();
     document.body.appendChild(holder);
   }
-  S.db = loadDB();
-  loadSession();
+  if (!sbOn()) {
+    /* local mode: tests and offline development only */
+    S.db = loadDB();
+    loadSession();
+    applyTheme();
+    render();
+    saveDB();
+    return;
+  }
+  S.db = emptyDB();
+  applyPrefs();
   applyTheme();
-  render();
-  window.addEventListener('hashchange', () => {});
-  /* keep a snapshot so a broken storage does not lose the seed */
-  saveDB();
+  sbLoadAuth();
+  if (!SB.session) { renderLogin(); return; }
+  try {
+    await afterSignIn();
+  } catch (e) {
+    console.warn('session restore failed', e);
+    sbClearAuth();
+    renderLogin('', t('انتهت الجلسة — ادخل تاني.', 'Your session ended — sign in again.'));
+  }
 }
-document.addEventListener('DOMContentLoaded', boot);
+document.addEventListener('DOMContentLoaded', () => { boot(); });
 
 </script>
 </body>

@@ -389,12 +389,6 @@ function seedDB() {
   return {
     meta: { version: APP_VERSION, villaSeeded: true, companyName: '', lang: 'ar', theme: 'light', createdAt: new Date().toISOString(), demo: true },
     departments, employees, projects, tasks, drawings, bim, meetings, crm, files, decisions,
-    accounts: [
-      { id:'acc-owner', name:'Mahmoud (Owner)', role:'owner', pin:'1234', employeeId:'' },
-      { id:'acc-pm',    name:'Project Manager (demo)', role:'pm', pin:'1234', employeeId:'emp-2' },
-      { id:'acc-eng',   name:'Engineer (demo)', role:'engineer', pin:'1234', employeeId:'emp-6' },
-      { id:'acc-client',name:'Client (demo)', role:'client', pin:'1234', employeeId:'' }
-    ],
     integrations: ENUM.integrations.map(i => ({ id:i.id, connected:false, note:'' })),
     log: [{ at: new Date().toISOString(), actor:'System', action:'seed', detail:'Demo data created' }]
   };
