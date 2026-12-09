@@ -148,7 +148,7 @@ function saveDB() {
   }
   if (!S.hydrated) return;
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => { syncNow(); }, 400);
+  syncTimer = setTimeout(() => { syncNow(); }, 250);
 }
 let syncTimer = null;
 
@@ -192,6 +192,13 @@ async function flushLog() {
   const batch = S.logQueue.slice(0, 100);
   S.logQueue = S.logQueue.slice(batch.length);
   await sbInsert('activity_log', batch.map(l => ({ actor_name: (S.session && S.session.name) || '', action: l.action, detail: l.detail || '' })));
+}
+
+if (typeof window !== 'undefined' && !window.__VO_UNLOAD_HOOKED__) {
+  window.__VO_UNLOAD_HOOKED__ = true;
+  const flush = () => { if (sbOn() && S.hydrated && S.db) { try { syncNow(); } catch (e) {} } };
+  window.addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 }
 
 function setSync(state) {
