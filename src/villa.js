@@ -525,8 +525,97 @@ const VILLA = (() => {
     return rows;
   }
 
+  /* ---- interior soft goods and decor ----
+     Rugs, bedding, cushions, curtains, lamps, wall art and kitchen uppers are derived from the
+     furniture that is already placed. They sit on a floor, on a bed, on a sofa, on a wall or above
+     a worktop, so they are not obstacles: Q-15 and Q-16 stay measured against the furniture
+     rectangles only, and every piece here is inside the room it belongs to. */
+  const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+  function softGoods() {
+    const L = layoutAll();
+    const out = [];
+    P.floors.forEach((F, fi) => {
+      F.rooms.forEach(r => {
+        const items = L.items.filter(it => it.room === r.id);
+        const bed = items.find(it => it.k === 'bed');
+        const sofa = items.find(it => it.k === 'sofa');
+        const table = items.find(it => it.k === 'table');
+        const counter = items.find(it => it.k === 'counter');
+        const w = r.x1 - r.x0, h = r.y1 - r.y0;
+        const add = o => out.push(Object.assign({ room: r.id, f: fi, lvl: F.F.level }, o));
+        const anchor = sofa || bed || table;
+        if (anchor && (r.kind === 'living' || r.kind === 'family' || r.kind === 'bed' || r.kind === 'dining')) {
+          const rw = Math.min(w - 0.9, Math.max(1.8, (anchor.x1 - anchor.x0) + 1.3));
+          const rh = Math.min(h - 0.9, Math.max(1.4, (anchor.y1 - anchor.y0) + 1.3));
+          const cx = (anchor.x0 + anchor.x1) / 2, cy = (anchor.y0 + anchor.y1) / 2;
+          const x0 = clampN(cx - rw / 2, r.x0 + 0.35, Math.max(r.x0 + 0.35, r.x1 - 0.35 - rw));
+          const y0 = clampN(cy - rh / 2, r.y0 + 0.35, Math.max(r.y0 + 0.35, r.y1 - 0.35 - rh));
+          add({ k: 'rug', x0, y0, x1: x0 + rw, y1: y0 + rh });
+        }
+        if (bed) {
+          add({ k: 'bedding', x0: bed.x0 + 0.04, y0: bed.y0 + 0.04, x1: bed.x1 - 0.04, y1: bed.y1 - 0.04, wall: bed.wall });
+        }
+        if (sofa) {
+          const along = (sofa.x1 - sofa.x0) >= (sofa.y1 - sofa.y0) ? 'x' : 'y';
+          const len = along === 'x' ? sofa.x1 - sofa.x0 : sofa.y1 - sofa.y0;
+          const n = clampN(Math.round(len / 0.62), 2, 4);
+          for (let i = 0; i < n; i++) {
+            const t = (i + 0.5) / n;
+            if (along === 'x') {
+              const x = sofa.x0 + t * len, cy = sofa.wall === 'N' ? sofa.y0 + 0.17 : sofa.wall === 'S' ? sofa.y1 - 0.17 : (sofa.y0 + sofa.y1) / 2;
+              add({ k: 'cushion', x0: x - 0.22, x1: x + 0.22, y0: cy - 0.11, y1: cy + 0.11 });
+            } else {
+              const y = sofa.y0 + t * len, cx = sofa.wall === 'W' ? sofa.x0 + 0.17 : sofa.wall === 'E' ? sofa.x1 - 0.17 : (sofa.x0 + sofa.x1) / 2;
+              add({ k: 'cushion', x0: cx - 0.11, x1: cx + 0.11, y0: y - 0.22, y1: y + 0.22 });
+            }
+          }
+        }
+        if (bed) {
+          const side = items.find(it => it.k === 'side');
+          if (side) add({ k: 'lamp', x0: (side.x0 + side.x1) / 2 - 0.09, x1: (side.x0 + side.x1) / 2 + 0.09, y0: (side.y0 + side.y1) / 2 - 0.09, y1: (side.y0 + side.y1) / 2 + 0.09, h0: 0.55, h1: 1.05 });
+        }
+        if (table && (r.kind === 'dining' || r.kind === 'kitchen')) {
+          add({ k: 'pendant', x0: (table.x0 + table.x1) / 2 - 0.2, x1: (table.x0 + table.x1) / 2 + 0.2, y0: (table.y0 + table.y1) / 2 - 0.2, y1: (table.y0 + table.y1) / 2 + 0.2, h0: 1.75, h1: 2.45 });
+        }
+        if (counter && (r.kind === 'kitchen' || r.kind === 'service')) {
+          const along = (counter.x1 - counter.x0) >= (counter.y1 - counter.y0) ? 'x' : 'y';
+          const d = 0.35;
+          const box = along === 'x'
+            ? { x0: counter.x0, x1: counter.x1, y0: counter.wall === 'N' ? counter.y0 : counter.y1 - d, y1: counter.wall === 'N' ? counter.y0 + d : counter.y1 }
+            : { x0: counter.wall === 'W' ? counter.x0 : counter.x1 - d, x1: counter.wall === 'W' ? counter.x0 + d : counter.x1, y0: counter.y0, y1: counter.y1 };
+          add(Object.assign({ k: 'upper', h0: 1.45, h1: 2.25 }, box));
+        }
+        /* art on the wall the bed or the sofa faces away from */
+        const face = anchor && anchor.wall;
+        if (face && (bed || sofa)) {
+          const opp = { N: 'S', S: 'N', E: 'W', W: 'E' }[face];
+          const cw = Math.min(1.2, (opp === 'N' || opp === 'S' ? w : h) - 1.2);
+          if (cw > 0.5) {
+            const mid = opp === 'N' || opp === 'S' ? (anchor.x0 + anchor.x1) / 2 : (anchor.y0 + anchor.y1) / 2;
+            const box = opp === 'N' ? { x0: mid - cw / 2, x1: mid + cw / 2, y0: r.y0 + 0.02, y1: r.y0 + 0.08 }
+              : opp === 'S' ? { x0: mid - cw / 2, x1: mid + cw / 2, y0: r.y1 - 0.08, y1: r.y1 - 0.02 }
+              : opp === 'W' ? { x0: r.x0 + 0.02, x1: r.x0 + 0.08, y0: mid - cw / 2, y1: mid + cw / 2 }
+              : { x0: r.x1 - 0.08, x1: r.x1 - 0.02, y0: mid - cw / 2, y1: mid + cw / 2 };
+            add(Object.assign({ k: 'art', h0: 1.35, h1: 1.95 }, box));
+          }
+        }
+        /* curtains: a full-height run either side of every window in this room */
+        F.openings.filter(o => o.ext && (o.type === 'win' || o.type === 'slider')).forEach(o => {
+          const on = o.o === 'h'
+            ? ((Math.abs(o.c - r.y0) < 0.06 || Math.abs(o.c - r.y1) < 0.06) && o.p - o.w / 2 >= r.x0 - 0.01 && o.p + o.w / 2 <= r.x1 + 0.01)
+            : ((Math.abs(o.c - r.x0) < 0.06 || Math.abs(o.c - r.x1) < 0.06) && o.p - o.w / 2 >= r.y0 - 0.01 && o.p + o.w / 2 <= r.y1 + 0.01);
+          if (!on) return;
+          const half = o.w / 2 + 0.28, t = 0.07;
+          const box = o.o === 'h' ? { x0: o.p - half, x1: o.p + half, y0: o.c - t, y1: o.c + t } : { x0: o.c - t, x1: o.c + t, y0: o.p - half, y1: o.p + half };
+          add(Object.assign({ k: 'curtain', h0: 0.03, h1: 2.45, o: o.o, sill: o.sill }, box));
+        });
+      });
+    });
+    return out;
+  }
+
   const P = pack();
-  return { plot: PLOT, floors: FLOORS, rooms: ROOMS, ext: EXT, roof: ROOF, pack: () => P, qa: qaRows, fmt, layout: layoutAll };
+  return { plot: PLOT, floors: FLOORS, rooms: ROOMS, ext: EXT, roof: ROOF, pack: () => P, qa: qaRows, fmt, layout: layoutAll, soft: softGoods };
 })();
 
 /* ===== sheet drawing (A3 landscape, 1:150) ===== */
@@ -962,6 +1051,7 @@ const VILLA_SHEETS = (() => {
 
     if (opt && opt.mode) { out.push(modePanel(fi, F, P, opt.mode)); return out.join(''); }
     if (opt && opt.interior) {
+      out.push(soft2d(c, F, fi));
       out.push(intPanel(fi, F, P));
       return out.join('');
     }
@@ -1772,6 +1862,45 @@ const VILLA_SHEETS = (() => {
     });
     return o.join('');
   }
+  /* soft goods on the interior sheets: same list the 3D model builds */
+  function soft2d(c, F, fi) {
+    const o = [];
+    const dash = `stroke="${GOLD}" stroke-width="0.2" stroke-dasharray="1.6 1" fill="none"`;
+    const soft = `stroke="${SOFT}" stroke-width="0.13" fill="none"`;
+    VILLA.soft().filter(it => it.f === fi).forEach(it => {
+      const box = extra => `<rect x="${f2(c.sx(it.x0))}" y="${f2(c.sy(it.y1))}" width="${f2((it.x1 - it.x0) * K)}" height="${f2((it.y1 - it.y0) * K)}" ${extra}/>`;
+      if (it.k === 'rug') o.push(box(dash));
+      else if (it.k === 'bedding') {
+        o.push(box(`stroke="${SOFT}" stroke-width="0.12" fill="none"`));
+        const vert = it.wall === 'N' || it.wall === 'S';
+        for (let i = 0; i < 2; i++) {
+          const t0 = i / 2 + 0.06, t1 = (i + 1) / 2 - 0.06;
+          const p = vert
+            ? { x0: it.x0 + (it.x1 - it.x0) * t0, x1: it.x0 + (it.x1 - it.x0) * t1, y0: it.wall === 'N' ? it.y0 + 0.08 : it.y1 - 0.5, y1: it.wall === 'N' ? it.y0 + 0.5 : it.y1 - 0.08 }
+            : { x0: it.wall === 'W' ? it.x0 + 0.08 : it.x1 - 0.5, x1: it.wall === 'W' ? it.x0 + 0.5 : it.x1 - 0.08, y0: it.y0 + (it.y1 - it.y0) * t0, y1: it.y0 + (it.y1 - it.y0) * t1 };
+          o.push(`<rect x="${f2(c.sx(p.x0))}" y="${f2(c.sy(p.y1))}" width="${f2((p.x1 - p.x0) * K)}" height="${f2((p.y1 - p.y0) * K)}" ${soft}/>`);
+        }
+      }
+      else if (it.k === 'cushion') o.push(box(`stroke="${SOFT}" stroke-width="0.11" fill="none"`));
+      else if (it.k === 'curtain') {
+        if (it.o === 'h') o.push(c.line(it.x0, it.y0, it.x1, it.y0, `stroke="${GOLD}" stroke-width="0.55"`));
+        else o.push(c.line(it.x0, it.y0, it.x0, it.y1, `stroke="${GOLD}" stroke-width="0.55"`));
+      }
+      else if (it.k === 'art') {
+        if (it.x1 - it.x0 > it.y1 - it.y0) o.push(c.line(it.x0, (it.y0 + it.y1) / 2, it.x1, (it.y0 + it.y1) / 2, `stroke="${INK}" stroke-width="0.5"`));
+        else o.push(c.line((it.x0 + it.x1) / 2, it.y0, (it.x0 + it.x1) / 2, it.y1, `stroke="${INK}" stroke-width="0.5"`));
+      }
+      else if (it.k === 'upper') o.push(box(`stroke="${SOFT}" stroke-width="0.12" stroke-dasharray="0.8 0.6" fill="none"`));
+      else if (it.k === 'lamp' || it.k === 'pendant') {
+        const cx = (it.x0 + it.x1) / 2, cy = (it.y0 + it.y1) / 2, rr = Math.max(it.x1 - it.x0, it.y1 - it.y0) / 2;
+        o.push(`<circle cx="${f2(c.sx(cx))}" cy="${f2(c.sy(cy))}" r="${f2(rr * K)}" ${it.k === 'pendant' ? dash : soft}/>`);
+        o.push(c.line(cx - rr, cy, cx + rr, cy, `stroke="${SOFT}" stroke-width="0.1"`));
+        o.push(c.line(cx, cy - rr, cx, cy + rr, `stroke="${SOFT}" stroke-width="0.1"`));
+      }
+    });
+    return o.join('');
+  }
+
   const MODE_TITLE = {
     ceiling: ['REFLECTED CEILING PLAN', 'مخطط الأسقف والإضاءة'],
     floor: ['FLOORING PLAN', 'مخطط الأرضيات'],
@@ -2161,6 +2290,13 @@ const Villa3D = (() => {
     MAT.stone = new THREE.MeshStandardMaterial({ color: 0xC8BCA4, map: rep('stone', 4, 1), roughness: 0.93, metalness: 0, envMapIntensity: 0.3 });
     MAT.leaf = M(0x5F7F4E, { roughness: 1 });
     MAT.leaf2 = M(0x77935C, { roughness: 1 });
+    MAT.linen = M(0xF4EFE5, { roughness: 0.96 });
+    MAT.linen2 = M(0xE7DFD1, { roughness: 0.98 });
+    MAT.cushion = M(0xC8B49B, { roughness: 1 });
+    MAT.rug2 = M(0xA39684, { roughness: 1 });
+    MAT.curtain = new THREE.MeshStandardMaterial({ color: 0xEBE4D5, roughness: 1, metalness: 0, transparent: true, opacity: 0.95 });
+    MAT.art = M(0x3A3630, { roughness: 0.72 });
+    MAT.shade = new THREE.MeshStandardMaterial({ color: 0xFFEFD6, emissive: 0xFFD9A0, emissiveIntensity: 0.75, roughness: 0.85 });
     return MAT;
   }
 
@@ -2237,6 +2373,50 @@ const Villa3D = (() => {
     const spec = { F1:[0xDACEB6,0.4], F2:[0x9A6E45,0.52], F3:[0xE8E3D8,0.34], F4:[0xD5CFC2,0.62], F5:[0xDFD8C9,0.45], F6:[0xC9BFA9,0.9] }[code] || [0xE4DFD4, 0.5];
     FLOOR_MAT[code] = new THREE.MeshStandardMaterial({ color: spec[0], roughness: spec[1], metalness: 0.02 });
     return FLOOR_MAT[code];
+  }
+
+  /* interior soft goods in 3D: rugs, bedding, cushions, curtains, lamps, art, kitchen uppers */
+  function soft3d(F, fi, parent) {
+    const M = mats();
+    const lvl = F.F.level;
+    const put = (it, mat, h0, h1) => box(parent, it.x1 - it.x0, h1 - h0, it.y1 - it.y0,
+      PX((it.x0 + it.x1) / 2), lvl + h0, PZ((it.y0 + it.y1) / 2), mat);
+    VILLA.soft().filter(it => it.f === fi).forEach(it => {
+      if (it.k === 'rug') put(it, M.rug2, 0.018, 0.034);
+      else if (it.k === 'bedding') {
+        put(it, M.linen, 0.44, 0.57);
+        const vert = it.wall === 'N' || it.wall === 'S';
+        for (let i = 0; i < 2; i++) {
+          const t0 = i / 2 + 0.08, t1 = (i + 1) / 2 - 0.08;
+          const p = vert
+            ? { x0: it.x0 + (it.x1 - it.x0) * t0, x1: it.x0 + (it.x1 - it.x0) * t1, y0: it.wall === 'N' ? it.y0 + 0.1 : it.y1 - 0.52, y1: it.wall === 'N' ? it.y0 + 0.52 : it.y1 - 0.1 }
+            : { x0: it.wall === 'W' ? it.x0 + 0.1 : it.x1 - 0.52, x1: it.wall === 'W' ? it.x0 + 0.52 : it.x1 - 0.1, y0: it.y0 + (it.y1 - it.y0) * t0, y1: it.y0 + (it.y1 - it.y0) * t1 };
+          box(parent, p.x1 - p.x0, 0.12, p.y1 - p.y0, PX((p.x0 + p.x1) / 2), lvl + 0.57, PZ((p.y0 + p.y1) / 2), M.linen2);
+        }
+      }
+      else if (it.k === 'cushion') put(it, M.cushion, 0.44, 0.70);
+      else if (it.k === 'curtain') put(it, M.curtain, it.h0, it.h1);
+      else if (it.k === 'art') put(it, M.art, it.h0, it.h1);
+      else if (it.k === 'upper') put(it, M.wood2, it.h0, it.h1);
+      else if (it.k === 'lamp') {
+        const cx = PX((it.x0 + it.x1) / 2), cz = PZ((it.y0 + it.y1) / 2);
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.34, 10), M.metal);
+        base.position.set(cx, lvl + 0.62, cz); parent.add(base);
+        const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 0.18, 14, 1, true), M.shade);
+        shade.position.set(cx, lvl + 0.88, cz); parent.add(shade);
+        const glow = new THREE.PointLight(0xFFDCA8, 0.5, 3.2, 1.8);
+        glow.position.set(cx, lvl + 0.9, cz); parent.add(glow);
+      }
+      else if (it.k === 'pendant') {
+        const cx = PX((it.x0 + it.x1) / 2), cz = PZ((it.y0 + it.y1) / 2);
+        const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 6), M.metal);
+        cord.position.set(cx, lvl + 2.6, cz); parent.add(cord);
+        const shade = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.24, 18, 1, true), M.shade);
+        shade.position.set(cx, lvl + 2.28, cz); parent.add(shade);
+        const glow = new THREE.PointLight(0xFFD79C, 0.55, 4.0, 1.8);
+        glow.position.set(cx, lvl + 2.18, cz); parent.add(glow);
+      }
+    });
   }
 
   function furniture(F, fi, parent) {
@@ -2373,6 +2553,7 @@ const Villa3D = (() => {
     box(groups.gf, 14, 0.18, 13, PX(10), -0.18, PZ(9.5), M.slab);
     buildFloor(P.gf, 0, groups.gf);
     furniture(P.gf, 0, groups.gf);
+    soft3d(P.gf, 0, groups.gf);
     stair(groups.gf, P.gf);
 
     /* first floor slab + terrace slab */
@@ -2389,10 +2570,11 @@ const Villa3D = (() => {
     box(groups.ff, 14, 0.15, 3, PX(10), 3.45, PZ(4.5), M.slab);
     buildFloor(P.ff, 1, groups.ff);
     furniture(P.ff, 1, groups.ff);
+    soft3d(P.ff, 1, groups.ff);
 
     /* warm interior fill so inside views read like real rooms, not empty boxes */
     [[-3.3, 2.85, 1.7, 1.5], [-4.0, 6.4, 6.7, 1.4], [2.1, 2.85, 1.7, 1.1], [-5.5, 6.4, 13.3, 0.9]].forEach(L => {
-      const pl = new THREE.PointLight(0xFFE6C2, L[3], 10, 1.6);
+      const pl = new THREE.PointLight(0xFFDFB8, L[3] * 1.15, 11, 1.7);
       pl.position.set(L[0], L[1], L[2]);
       scene.add(pl);
     });
@@ -2608,7 +2790,7 @@ const Villa3D = (() => {
       if ('outputEncoding' in renderer && window.THREE.sRGBEncoding) renderer.outputEncoding = window.THREE.sRGBEncoding;
       if ('toneMapping' in renderer && window.THREE.ACESFilmicToneMapping) {
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 0.95;
+        renderer.toneMappingExposure = 1.02;
       }
       renderer.shadowMap.enabled = true;
       if (window.THREE.PCFSoftShadowMap) renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -2638,9 +2820,9 @@ const Villa3D = (() => {
       tmp = new THREE.Vector3();
       ray = new THREE.Raycaster();
 
-      hemiLight = new THREE.HemisphereLight(0xDCEBF7, 0xB9AC93, 0.42);
+      hemiLight = new THREE.HemisphereLight(0xE4EEF8, 0xC2B49B, 0.40);
       scene.add(hemiLight);
-      sunLight = new THREE.DirectionalLight(0xFFF6E8, 2.1);
+      sunLight = new THREE.DirectionalLight(0xFFEFD6, 2.0);
       sunLight.castShadow = true;
       const sm = small ? 1024 : 2048;
       sunLight.shadow.mapSize.width = sunLight.shadow.mapSize.height = sm;
