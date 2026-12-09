@@ -4904,7 +4904,7 @@ function openSheet(id) {
   holder.innerHTML = s.svg;
   openModal({
     title: s.id + ' — ' + (lang() === 'en' ? s.en : s.ar),
-    subtitle: t('لوحة معمارية A3 بمقياس 1:150', 'A3 architectural sheet at 1:150'),
+    subtitle: t('لوحة معمارية A3 بمقياس ' + s.scale, 'A3 architectural sheet at ' + s.scale),
     width: 'min(1200px, 96vw)',
     body: h('div', { class:'sheet-scroll' }, holder),
     footer: [
