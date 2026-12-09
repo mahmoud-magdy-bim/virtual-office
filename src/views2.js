@@ -11,7 +11,12 @@ function openProjectForm(id) {
       { key:'client', label: t('العميل', 'Client'), required:true },
       { key:'location', label: t('موقع المشروع', 'Location') },
       { key:'type', label: t('نوع المشروع', 'Project type'), type:'select', options: optEnum('projectType'), required:true },
-      { key:'managerId', label: t('مدير المشروع', 'Project manager'), type:'select', options: () => optEmps(), required:true },
+      { key:'managerId', label: t('مدير المشروع', 'Project manager'), type:'select', required:true,
+        options: () => {
+          const o = optEmps();
+          if (!o.length && S.session) o.push({ value: S.session.employeeId || S.session.id, label: (S.session.name || '') + ' — ' + t('مالك الشركة', 'Owner') });
+          return o;
+        } },
       { key:'status', label: t('الحالة', 'Status'), type:'select', options: optEnum('projectStatus'), required:true },
       { key:'start', label: t('تاريخ البداية', 'Start date'), type:'date', required:true },
       { key:'end', label: t('تاريخ التسليم', 'Delivery date'), type:'date', required:true },
