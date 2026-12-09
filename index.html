@@ -452,6 +452,12 @@ select.input{background-image:none}
 .pipe-lead{background:var(--panel-2);border:1px solid var(--line-2);border-radius:9px;padding:7px 9px;cursor:pointer;transition:border-color .14s ease,background .14s ease}
 .pipe-lead:hover{border-color:rgba(198,161,91,.55);background:var(--panel-3)}
 .pipe-empty{font-size:11px;color:var(--txt-4);padding:14px 4px;text-align:center;border:1px dashed var(--line);border-radius:9px}
+/* mobile: the off-canvas sidebar must not create page-level horizontal scroll */
+@media (max-width:820px){
+  html,body{overflow-x:hidden;max-width:100%}
+  .project-grid{grid-template-columns:1fr!important}
+  .view{padding:14px 14px 32px}
+}
 
 </style>
 </head>
