@@ -19,7 +19,7 @@ P.floors.forEach((F, fi) => {
       nDoor++;
       const req = rs.length ? Math.min.apply(null, rs.map(r => need(r.kind))) : 1.00;
       if (o.w < req - 0.001) bad.push(lvl + ' door ' + i + ': ' + o.w.toFixed(2) + ' m clear, needs ' + req.toFixed(2) + ' (' + (rs.map(r => r.en).join(' / ') || 'exterior') + ')');
-      if (!rs.length) bad.push(lvl + ' door ' + i + ': no room link, cannot check swing or clearance');
+      if (!rs.length && !o.ext) bad.push(lvl + ' door ' + i + ': no room link, cannot check swing or clearance');
       if (h < 2.10) bad.push(lvl + ' door ' + i + ': head ' + h.toFixed(2) + ' m below 2.10');
     } else {
       nWin++;
