@@ -472,6 +472,45 @@ select.input{background-image:none}
   .g4 .kpi .n,.g4 .n{font-size:23px}
 }
 
+/* ---------- villa model + architectural sheets ---------- */
+.villa-tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+.vtab{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--txt-2);font-size:13px;font-weight:600;cursor:pointer}
+.vtab.on{background:var(--navy);border-color:var(--navy);color:#F2F6F8}
+html[data-theme="dark"] .vtab.on{background:var(--gold);border-color:var(--gold);color:#141C24}
+.villa-stage{position:relative;border-radius:var(--r-lg);overflow:hidden;border:1px solid var(--line);background:#DCE6EE;height:clamp(340px,56vh,600px)}
+.vstage-canvas{position:absolute;inset:0}
+.vstage-canvas canvas{display:block;width:100%;height:100%}
+.vlabels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.vlabel{position:absolute;left:0;top:0;background:rgba(12,22,30,.8);color:#F2F6F8;padding:3px 8px;border-radius:8px;font-size:11px;line-height:1.25;text-align:center;white-space:nowrap}
+.vlabel b{display:block;font-weight:600;font-size:11.5px}
+.vlabel span{opacity:.72;font-size:10px;font-family:var(--font-num)}
+.vtools{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.vseg{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.92);border:1px solid rgba(20,32,42,.14);border-radius:12px;padding:4px}
+.vseg-l{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:#5A6B78;padding:0 6px}
+.vseg-b{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:8px;border:0;background:transparent;color:#243441;font-size:12px;font-weight:600;cursor:pointer}
+.vseg-b:hover{background:rgba(20,32,42,.07)}
+.vseg-b.on{background:#14202B;color:#F4F7F9}
+.vlegend{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+.vlegend-h{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:6px;border-bottom:1px solid var(--line);margin-bottom:6px;font-size:12.5px}
+.vlegend-r{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:3px 0;color:var(--txt-2)}
+.vlegend-r b{font-family:var(--font-num);color:var(--txt);font-weight:600}
+.vsheets{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.vsheet{border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;background:var(--panel);cursor:pointer;transition:box-shadow .18s,border-color .18s}
+.vsheet:hover{border-color:var(--gold);box-shadow:var(--sh-2)}
+.vsheet-thumb{background:#fff;aspect-ratio:420/297;overflow:hidden;border-bottom:1px solid var(--line)}
+.vsheet-thumb svg{width:100%;height:100%;display:block}
+.vsheet-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px}
+.vsheet-meta b{display:block;font-size:13px}
+.vsheet-meta span{font-size:11.5px}
+.sheet-scroll{max-height:76vh;overflow:auto;background:#fff;border-radius:10px}
+.sheet-holder svg{width:100%;height:auto;display:block}
+@media (max-width:820px){
+  .vtools{left:8px;right:8px;bottom:8px;gap:6px}
+  .vseg-l{display:none}
+  .villa-stage{height:clamp(280px,44vh,400px)}
+  .vsheets{grid-template-columns:1fr}
+}
+
 </style>
 </head>
 <body>
@@ -609,7 +648,8 @@ const ENUM = {
     pdf:{ ar:'رسومات PDF', en:'PDF Drawings' }, dwg:{ ar:'رسومات DWG', en:'DWG Drawings' },
     boq:{ ar:'BOQ Excel', en:'Excel BOQ' }, specs:{ ar:'مواصفات فنية', en:'Technical Specs' },
     render:{ ar:'ريندر', en:'Renderings' }, pres:{ ar:'عرض تقديمي', en:'Presentations' },
-    contract:{ ar:'عقد / عرض', en:'Contracts & Proposals' }
+    contract:{ ar:'عقد / عرض', en:'Contracts & Proposals' },
+    sheet:{ ar:'لوحات معمارية', en:'Architectural Sheets' }
   },
   integrations: [
     { id:'revit', ar:'Autodesk Revit', en:'Autodesk Revit', vendor:'Autodesk' },
@@ -643,6 +683,61 @@ function todayISO(offsetDays) {
   const d = new Date();
   d.setDate(d.getDate() + (offsetDays || 0));
   return d.toISOString().slice(0, 10);
+}
+
+
+/* ---------- Villa Al-Nakheel: the one real (non-demo) project in the app ---------- */
+function villaSeedRecords() {
+  const D = todayISO;
+  const phases = [
+    { key:'concept',   status:'done',   progress:100 },
+    { key:'schematic', status:'done',   progress:100 },
+    { key:'dd',        status:'done',   progress:100 },
+    { key:'detailed',  status:'active', progress:45 },
+    { key:'shop',      status:'pending', progress:0 },
+    { key:'bim',       status:'pending', progress:0 },
+    { key:'coord',     status:'pending', progress:0 },
+    { key:'docs',      status:'pending', progress:0 },
+    { key:'delivery',  status:'pending', progress:0 }
+  ];
+  const project = {
+    id:'prj-villa', name:'فيلا النخيل — الشيخ زايد', client:'عميل خاص — عائلة النخيل', location:'الشيخ زايد، الجيزة',
+    type:'villa', managerId:'emp-2', teamIds:['emp-3','emp-4','emp-11'],
+    start: D(-21), end: D(48), status:'design', progress:38, phases:phases, isDemo:false,
+    notes:'أرض 600 م² (20×30 م) — دورين — 322 م² صافي. باكدج التصميم المبدئي والتطوير كامل: مخططات الدورين والسطح، واجهتين، قطاع، وجدول مساحات (6 لوحات A3). الموديل ثلاثي الأبعاد مبني من نفس بيانات اللوحات. تصميم أصلي مستوحى من مشروعين منشورين (Bundle House — NOMO STUDIO، House Z — Closer Architects) بدون نسخ أي رسمة أو صورة.',
+    refs:'archdaily.com/1029478/bundle-house-nomo-studio · archdaily.com/796951/house-z-closer-architects'
+  };
+  const sheetDefs = [
+    ['A-101', 'مخطط الدور الأرضي', 'Ground Floor Plan', 'dep-arch', 'emp-3', 'arch_plans'],
+    ['A-102', 'مخطط الدور الأول', 'First Floor Plan', 'dep-arch', 'emp-3', 'arch_plans'],
+    ['A-103', 'مخطط السطح', 'Roof Plan', 'dep-arch', 'emp-3', 'arch_plans'],
+    ['A-201', 'الواجهات', 'Elevations', 'dep-arch', 'emp-4', 'facade'],
+    ['A-301', 'قطاع أ - أ', 'Section A-A', 'dep-tech', 'emp-5', 'sections'],
+    ['A-401', 'جدول المساحات', 'Area Schedule', 'dep-tech', 'emp-4', 'arch_plans']
+  ];
+  const drawings = sheetDefs.map((d, i) => ({
+    id:'drw-villa-' + (i + 1), number:d[0], titleAr:d[1], titleEn:d[2], projectId:'prj-villa',
+    deptId:d[3], engineerId:d[4], discipline:d[5], rev:'A', submission: D(-1), status:'internal',
+    approvedBy:'', file:d[0] + '-RA.svg', comments:'', isDemo:false, sheetId:d[0],
+    revisions:[{ rev:'A', date: D(-1), status:'internal', by:d[4], note:'إصدار أول للمراجعة الداخلية' }]
+  }));
+  const files = sheetDefs.map((d, i) => ({
+    id:'fl-villa-' + (i + 1), name:d[0] + '-RA-' + d[2].replace(/[^A-Za-z]+/g, '-') + '.svg',
+    type:'sheet', projectId:'prj-villa', deptId:d[3], discipline:d[5], rev:'A',
+    link:'sheet:' + d[0], date: D(-1), isDemo:false
+  }));
+  const tasks = [
+    { id:'tsk-villa-1', title:'مراجعة جدول المساحات A-401 قبل تسليم العميل', projectId:'prj-villa', deptId:'dep-qs',
+      assigneeId:'emp-11', reviewerId:'emp-2', start: D(-3), deadline: D(2), priority:'high', status:'review',
+      deliverable:'A-401 rev A', notes:'مطابقة المساحات مع اللوحات', isDemo:false, handovers:[] },
+    { id:'tsk-villa-2', title:'تفاصيل الواجهة الجنوبية — الحجر والفتحات', projectId:'prj-villa', deptId:'dep-arch',
+      assigneeId:'emp-3', reviewerId:'emp-5', start: D(-2), deadline: D(6), priority:'normal', status:'inprogress',
+      deliverable:'A-202 تفاصيل', notes:'', isDemo:false, handovers:[] },
+    { id:'tsk-villa-3', title:'اعتماد مخطط الدور الأرضي A-101 من العميل', projectId:'prj-villa', deptId:'dep-pmc',
+      assigneeId:'emp-2', reviewerId:'emp-1', start: D(-1), deadline: D(4), priority:'normal', status:'new',
+      deliverable:'محضر اعتماد', notes:'', isDemo:false, handovers:[] }
+  ];
+  return { project: project, drawings: drawings, files: files, tasks: tasks };
 }
 
 function seedDB() {
@@ -788,8 +883,14 @@ function seedDB() {
     { id:'dc-2', title:'تعديل مدة التسليم النهائي لمول داون تاون', projectId:'prj-2', requestedBy:'emp-2', date:D(0), status:'pending', isDemo:true },
     { id:'dc-3', title:'اعتماد عرض مالي جديد — مجموعة رمضان', projectId:'', requestedBy:'emp-12', date:D(0), status:'pending', isDemo:true }
   ];
+  const villa = villaSeedRecords();
+  projects.push(villa.project);
+  drawings.push.apply(drawings, villa.drawings);
+  files.push.apply(files, villa.files);
+  tasks.push.apply(tasks, villa.tasks);
+
   return {
-    meta: { version: APP_VERSION, companyName: '', lang: 'ar', theme: 'light', createdAt: new Date().toISOString(), demo: true },
+    meta: { version: APP_VERSION, villaSeeded: true, companyName: '', lang: 'ar', theme: 'light', createdAt: new Date().toISOString(), demo: true },
     departments, employees, projects, tasks, drawings, bim, meetings, crm, files, decisions,
     accounts: [
       { id:'acc-owner', name:'Mahmoud (Owner)', role:'owner', pin:'1234', employeeId:'' },
@@ -835,6 +936,14 @@ function migrate(db) {
   db.bim = db.bim || { models:[], clashes:[], reviews:[], deliverables:[], issues:[] };
   ['models','clashes','reviews','deliverables','issues'].forEach(k => { if (!Array.isArray(db.bim[k])) db.bim[k] = []; });
   if (!Array.isArray(db.integrations) || !db.integrations.length) db.integrations = ENUM.integrations.map(i => ({ id:i.id, connected:false, note:'' }));
+  if (!db.meta.villaSeeded && typeof villaSeedRecords === 'function') {
+    const v = villaSeedRecords();
+    if (!db.projects.some(x => x.id === v.project.id)) db.projects.push(v.project);
+    if (!db.tasks.some(x => x.id === v.tasks[0].id)) db.tasks.push.apply(db.tasks, v.tasks);
+    if (!db.drawings.some(x => x.id === v.drawings[0].id)) db.drawings.push.apply(db.drawings, v.drawings);
+    if (!db.files.some(x => x.id === v.files[0].id)) db.files.push.apply(db.files, v.files);
+    db.meta.villaSeeded = true;
+  }
   if (!db.meta.lang) db.meta.lang = 'ar';
   if (!db.meta.theme) db.meta.theme = 'light';
   return db;
@@ -1070,6 +1179,7 @@ const ICONS = {
   chevron: '<path d="m9 5 7 7-7 7"/>',
   pin: '<path d="M12 21s6.5-6.2 6.5-11A6.5 6.5 0 0 0 5.5 10c0 4.8 6.5 11 6.5 11Z"/><circle cx="12" cy="10" r="2.4"/>',
   spark: '<path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.8L12 18.2 10.2 12.6 4.5 10.8 10.2 9 12 3.5Z"/>',
+  download: '<path d="M12 4v10"/><path d="m8 11 4 4 4-4"/><path d="M5 19h14"/>',
   upload: '<path d="M12 16V4.5"/><path d="m7.5 9 4.5-4.5L16.5 9"/><path d="M4.5 15v3.5A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5V15"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/>'
 };
@@ -1783,6 +1893,15 @@ function viewProjectDetail(params) {
       enumBadge('projectStatus', p.status),
       can('projects') ? h('button', { class:'btn ghost', onclick: () => openProjectForm(p.id) }, t('تعديل', 'Edit')) : null)));
 
+  if (p.id === 'prj-villa') {
+    wrap.appendChild(h('div', { class:'card', style:{ marginBottom:'14px', borderColor:'var(--gold)' } },
+      h('div', { class:'bd' }, h('div', { class:'row', style:{ justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:'10px' } },
+        h('div', { style:{ minWidth:0 } },
+          h('b', { text: t('موديل الفيلا واللوحات المعمارية', 'Villa model and architectural sheets') }),
+          h('div', { class:'muted', text: t('موديل تفاعلي ثلاثي الأبعاد (الدور الأرضي والأول) + 6 لوحات A3 تفتح وتتحمل.', 'Interactive 3D model (ground and first floor) plus six A3 sheets to open and download.') })),
+        h('button', { class:'btn', onclick: () => go('villa', { id: p.id }) }, ic('cube', 16), t('افتح الموديل واللوحات', 'Open model and sheets'))))));
+  }
+
   wrap.appendChild(h('div', { class:'grid g4', style:{ marginBottom:'14px' } },
     kpiCard(projectProgress(p) + '%', t('التقدم الكلي', 'Overall progress'), null, t('محسوب من المراحل', 'From phases')),
     kpiCard(tasks.length, t('مهام', 'Tasks'), null, tasks.filter(x => x.status !== 'done').length + ' ' + t('مفتوحة', 'open')),
@@ -2459,7 +2578,9 @@ function viewFiles() {
       { label: t('التخصص', 'Discipline'), render: f => f.discipline ? label('discipline', f.discipline) : '—' },
       { label: 'Rev', render: f => f.rev || '—' },
       { label: t('التاريخ', 'Date'), render: f => fmtDate(f.date) },
-      { label: '', render: f => f.link ? h('a', { class:'badge info', href:f.link, target:'_blank', rel:'noopener' }, t('فتح', 'Open')) : h('span', { class:'muted' }, '—') }
+      { label: '', render: f => f.link ? (String(f.link).indexOf('sheet:') === 0
+        ? h('button', { class:'badge info', style:{ border:0, cursor:'pointer' }, onclick: (e) => { e.stopPropagation(); openSheet(String(f.link).slice(6)); } }, t('فتح اللوحة', 'Open sheet'))
+        : h('a', { class:'badge info', href:f.link, target:'_blank', rel:'noopener' }, t('فتح', 'Open'))) : h('span', { class:'muted' }, '—') }
     ]
   }));
   return wrap;
@@ -3419,6 +3540,1392 @@ function viewOffice() {
   return wrap;
 }
 
+/* ==== villa.js ==== */
+/* ===== Villa Al-Nakheel — design data, architectural sheets, 3D model =====
+   One geometric model drives both the 2D sheets and the three.js model, so the
+   plans, the areas and the 3D never disagree. Original design informed by two
+   published references (cited in the app and in the project notes). */
+const VILLA = (() => {
+  const PLOT = { w: 20, d: 30 };
+  const T = { ext: 0.25, int: 0.15 };
+  const FLOORS = [
+    { key:'gf', ar:'الدور الأرضي', en:'Ground floor', level:0, ceil:3.6, foot:{ x0:3, y0:3, x1:17, y1:16 } },
+    { key:'ff', ar:'الدور الأول', en:'First floor', level:3.6, ceil:6.9, foot:{ x0:3, y0:6, x1:17, y1:16 } }
+  ];
+  const ROOF = { level: 6.9, slab: 7.15, parapet: 8.15 };
+
+  /* rooms tile each floor exactly; areas are computed from these rectangles */
+  const ROOMS = [
+    { id:'gf-maid',    f:0, ar:'غرفة الخدمة',      en:'Maid room',        x0:3.0,  y0:3.0,  x1:5.4,  y1:5.2,  kind:'service' },
+    { id:'gf-maidbath',f:0, ar:'حمام الخدمة',      en:'Maid bath',        x0:3.0,  y0:5.2,  x1:5.4,  y1:6.8,  kind:'bath' },
+    { id:'gf-laundry', f:0, ar:'غرفة الغسيل',      en:'Laundry',          x0:3.0,  y0:6.8,  x1:5.4,  y1:8.6,  kind:'service' },
+    { id:'gf-store',   f:0, ar:'مخزن',             en:'Store',            x0:3.0,  y0:8.6,  x1:5.4,  y1:10.6, kind:'store' },
+    { id:'gf-scorr',   f:0, ar:'ممر الخدمة',       en:'Service corridor', x0:5.4,  y0:3.0,  x1:7.2,  y1:8.6,  kind:'circ' },
+    { id:'gf-foyer',   f:0, ar:'المدخل',           en:'Entrance foyer',   x0:7.2,  y0:3.0,  x1:11.0, y1:6.2,  kind:'circ' },
+    { id:'gf-wc',      f:0, ar:'حمام ضيوف',        en:'Guest WC',         x0:7.2,  y0:6.2,  x1:8.8,  y1:8.6,  kind:'bath' },
+    { id:'gf-closet',  f:0, ar:'خزانة',            en:'Cloakroom',        x0:8.8,  y0:6.2,  x1:11.0, y1:8.6,  kind:'store' },
+    { id:'gf-stair',   f:0, ar:'بئر السلم',        en:'Stair hall',       x0:11.0, y0:3.0,  x1:13.4, y1:8.6,  kind:'circ' },
+    { id:'gf-guest',   f:0, ar:'غرفة ضيوف',        en:'Guest bedroom',    x0:13.4, y0:3.0,  x1:17.0, y1:6.4,  kind:'bed' },
+    { id:'gf-guestbath',f:0,ar:'حمام غرفة الضيوف', en:'Guest bath',       x0:13.4, y0:6.4,  x1:17.0, y1:8.6,  kind:'bath' },
+    { id:'gf-hall',    f:0, ar:'الردهة',           en:'Hall',             x0:5.4,  y0:8.6,  x1:17.0, y1:10.6, kind:'circ' },
+    { id:'gf-living',  f:0, ar:'المعيشة',          en:'Living room',      x0:3.0,  y0:10.6, x1:10.4, y1:16.0, kind:'living' },
+    { id:'gf-dining',  f:0, ar:'السفرة',           en:'Dining',           x0:10.4, y0:10.6, x1:13.8, y1:16.0, kind:'living' },
+    { id:'gf-kitchen', f:0, ar:'المطبخ',           en:'Kitchen',          x0:13.8, y0:12.6, x1:17.0, y1:16.0, kind:'kitchen' },
+    { id:'gf-pantry',  f:0, ar:'المؤن',            en:'Pantry',           x0:13.8, y0:10.6, x1:17.0, y1:12.6, kind:'store' },
+
+    { id:'ff-master',  f:1, ar:'غرفة النوم الرئيسية', en:'Master bedroom', x0:3.0, y0:6.0,  x1:9.0,  y1:10.6, kind:'bed' },
+    { id:'ff-mbath',   f:1, ar:'الحمام الرئيسي',   en:'Master bath',      x0:9.0,  y0:6.0,  x1:11.0, y1:8.2,  kind:'bath' },
+    { id:'ff-dress',   f:1, ar:'غرفة الملابس',     en:'Dressing room',    x0:9.0,  y0:8.2,  x1:11.0, y1:10.6, kind:'store' },
+    { id:'ff-stair',   f:1, ar:'بئر السلم',        en:'Stair',            x0:11.0, y0:6.0,  x1:13.4, y1:9.4,  kind:'circ' },
+    { id:'ff-land',    f:1, ar:'بسطة السلم',       en:'Landing',          x0:11.0, y0:9.4,  x1:13.4, y1:10.6, kind:'circ' },
+    { id:'ff-bed2',    f:1, ar:'غرفة 2',           en:'Bedroom 2',        x0:13.4, y0:6.0,  x1:17.0, y1:10.6, kind:'bed' },
+    { id:'ff-family',  f:1, ar:'المعيشة العلوية',  en:'Family living',    x0:3.0,  y0:10.6, x1:8.0,  y1:16.0, kind:'living' },
+    { id:'ff-bed3',    f:1, ar:'غرفة 3',           en:'Bedroom 3',        x0:8.0,  y0:10.6, x1:12.0, y1:14.4, kind:'bed' },
+    { id:'ff-bath3',   f:1, ar:'حمام مشترك',       en:'Shared bath',      x0:8.0,  y0:14.4, x1:10.2, y1:16.0, kind:'bath' },
+    { id:'ff-store3',  f:1, ar:'خزانة بيضاء',      en:'Linen store',      x0:10.2, y0:14.4, x1:12.0, y1:16.0, kind:'store' },
+    { id:'ff-bed4',    f:1, ar:'غرفة 4',           en:'Bedroom 4',        x0:12.0, y0:10.6, x1:17.0, y1:14.4, kind:'bed' },
+    { id:'ff-bath4',   f:1, ar:'حمام غرفة 4',      en:'Ensuite 4',        x0:12.0, y0:14.4, x1:14.2, y1:16.0, kind:'bath' },
+    { id:'ff-dress4',  f:1, ar:'ملابس غرفة 4',     en:'Dressing 4',       x0:14.2, y0:14.4, x1:17.0, y1:16.0, kind:'store' }
+  ];
+
+  /* exterior openings, metres, dir 'h' = wall runs along x, 'v' = along y */
+  const EXT = [
+    { f:0, dir:'h', x:9.1,  y:3,    w:1.8, type:'door',   sill:0,   head:2.6 },
+    { f:0, dir:'h', x:6.3,  y:3,    w:0.9, type:'win',    sill:1.4, head:2.4 },
+    { f:0, dir:'h', x:12.2, y:3,    w:1.4, type:'win',    sill:0.9, head:2.4 },
+    { f:0, dir:'h', x:15.2, y:3,    w:2.4, type:'win',    sill:0.9, head:2.4 },
+    { f:0, dir:'h', x:6.7,  y:16,   w:5.4, type:'slider', sill:0,   head:2.6 },
+    { f:0, dir:'h', x:12.1, y:16,   w:2.4, type:'slider', sill:0,   head:2.6 },
+    { f:0, dir:'h', x:15.4, y:16,   w:1.8, type:'win',    sill:0.9, head:2.4 },
+    { f:0, dir:'v', x:3,    y:4.1,  w:1.2, type:'win',    sill:1.4, head:2.4 },
+    { f:0, dir:'v', x:3,    y:7.7,  w:1.0, type:'win',    sill:1.2, head:2.4 },
+    { f:0, dir:'v', x:3,    y:9.6,  w:0.9, type:'win',    sill:1.6, head:2.4 },
+    { f:0, dir:'v', x:3,    y:13.3, w:3.6, type:'win',    sill:0.6, head:2.6 },
+    { f:0, dir:'v', x:17,   y:4.7,  w:1.8, type:'win',    sill:0.9, head:2.4 },
+    { f:0, dir:'v', x:17,   y:7.5,  w:0.9, type:'win',    sill:1.6, head:2.4 },
+    { f:0, dir:'v', x:17,   y:11.6, w:0.9, type:'win',    sill:1.2, head:2.4 },
+    { f:0, dir:'v', x:17,   y:14.3, w:1.6, type:'win',    sill:0.9, head:2.4 },
+    { f:1, dir:'h', x:6.0,  y:6,    w:3.0, type:'slider', sill:0,   head:2.4 },
+    { f:1, dir:'h', x:12.2, y:6,    w:1.2, type:'win',    sill:0.9, head:2.4 },
+    { f:1, dir:'h', x:15.2, y:6,    w:2.4, type:'win',    sill:0.9, head:2.4 },
+    { f:1, dir:'h', x:5.5,  y:16,   w:3.0, type:'win',    sill:0.9, head:2.4 },
+    { f:1, dir:'h', x:10.4, y:16,   w:1.6, type:'win',    sill:0.9, head:2.4 },
+    { f:1, dir:'h', x:9.1,  y:16,   w:0.7, type:'win',    sill:1.5, head:2.3 },
+    { f:1, dir:'h', x:13.1, y:16,   w:0.7, type:'win',    sill:1.5, head:2.3 },
+    { f:1, dir:'h', x:15.6, y:16,   w:1.0, type:'win',    sill:1.5, head:2.3 },
+    { f:1, dir:'v', x:3,    y:8.3,  w:2.4, type:'win',    sill:0.9, head:2.4 },
+    { f:1, dir:'v', x:3,    y:13.3, w:3.0, type:'win',    sill:0.6, head:2.4 },
+    { f:1, dir:'v', x:17,   y:8.3,  w:2.0, type:'win',    sill:0.9, head:2.4 },
+    { f:1, dir:'v', x:17,   y:12.5, w:2.0, type:'win',    sill:0.9, head:2.4 },
+    { f:1, dir:'v', x:17,   y:15.2, w:0.8, type:'win',    sill:1.5, head:2.3 }
+  ];
+
+  const WIDE = {
+    'gf-foyer|gf-stair': 2.2, 'gf-hall|gf-living': 2.6, 'gf-living|gf-dining': 2.4,
+    'gf-hall|gf-dining': 2.4, 'ff-land|ff-stair': 2.0, 'ff-land|ff-bed2': 1.2
+  };
+
+  const area = r => (r.x1 - r.x0) * (r.y1 - r.y0);
+  const cx = r => (r.x0 + r.x1) / 2;
+  const cy = r => (r.y0 + r.y1) / 2;
+  const fmt = n => (Math.round(n * 10) / 10).toFixed(1);
+
+  /* ---- walls: atomic segments derived from the room rectangles ---- */
+  function wallsOf(fi) {
+    const rooms = ROOMS.filter(r => r.f === fi);
+    const out = [];
+    const eps = 1e-6;
+    const lines = (axis) => {
+      const set = new Set();
+      rooms.forEach(r => { set.add(axis === 'h' ? r.y0 : r.x0); set.add(axis === 'h' ? r.y1 : r.x1); });
+      return [...set].sort((a, b) => a - b);
+    };
+    lines('h').forEach(c => {
+      const cuts = new Set();
+      rooms.forEach(r => { if (Math.abs(r.y0 - c) < eps || Math.abs(r.y1 - c) < eps) { cuts.add(r.x0); cuts.add(r.x1); } });
+      const list = [...cuts].sort((a, b) => a - b);
+      for (let i = 0; i < list.length - 1; i++) {
+        const a = list[i], b = list[i + 1], m = (a + b) / 2;
+        if (b - a < eps) continue;
+        let south = null, north = null;
+        rooms.forEach(r => {
+          if (m > r.x0 + eps && m < r.x1 - eps) {
+            if (Math.abs(r.y1 - c) < eps) south = r;
+            if (Math.abs(r.y0 - c) < eps) north = r;
+          }
+        });
+        if (!south && !north) continue;
+        const ext = !(south && north);
+        out.push({ o:'h', c, a, b, t: ext ? T.ext : T.int, ext, r1: south ? south.id : '', r2: north ? north.id : '' });
+      }
+    });
+    lines('v').forEach(c => {
+      const cuts = new Set();
+      rooms.forEach(r => { if (Math.abs(r.x0 - c) < eps || Math.abs(r.x1 - c) < eps) { cuts.add(r.y0); cuts.add(r.y1); } });
+      const list = [...cuts].sort((a, b) => a - b);
+      for (let i = 0; i < list.length - 1; i++) {
+        const a = list[i], b = list[i + 1], m = (a + b) / 2;
+        if (b - a < eps) continue;
+        let west = null, east = null;
+        rooms.forEach(r => {
+          if (m > r.y0 + eps && m < r.y1 - eps) {
+            if (Math.abs(r.x1 - c) < eps) west = r;
+            if (Math.abs(r.x0 - c) < eps) east = r;
+          }
+        });
+        if (!west && !east) continue;
+        const ext = !(west && east);
+        out.push({ o:'v', c, a, b, t: ext ? T.ext : T.int, ext, r1: west ? west.id : '', r2: east ? east.id : '' });
+      }
+    });
+    return out;
+  }
+
+  /* ---- openings: one per shared room pair (doors) + the exterior list ---- */
+  function openingsOf(fi) {
+    const rooms = ROOMS.filter(r => r.f === fi);
+    const eps = 1e-6;
+    const out = [];
+    for (let i = 0; i < rooms.length; i++) {
+      for (let j = i + 1; j < rooms.length; j++) {
+        const A = rooms[i], B = rooms[j];
+        const key = [A.id, B.id].sort().join('|');
+        const want = WIDE[key] || (A.kind === 'bath' || B.kind === 'bath' ? 0.8 : 1.0);
+        const pairs = [];
+        if (Math.abs(A.y1 - B.y0) < eps) pairs.push(['h', A.y1]);
+        if (Math.abs(A.y0 - B.y1) < eps) pairs.push(['h', A.y0]);
+        if (Math.abs(A.x1 - B.x0) < eps) pairs.push(['v', A.x1]);
+        if (Math.abs(A.x0 - B.x1) < eps) pairs.push(['v', A.x0]);
+        pairs.forEach(([o, c]) => {
+          const a = o === 'h' ? Math.max(A.x0, B.x0) : Math.max(A.y0, B.y0);
+          const b = o === 'h' ? Math.min(A.x1, B.x1) : Math.min(A.y1, B.y1);
+          if (b - a < 1.6) return;
+          const w = Math.min(want, b - a - 0.5);
+          out.push({ f: fi, o, c, p: (a + b) / 2, w, type: want >= 1.2 ? 'open' : 'door', sill: 0, head: 2.2, pair: key });
+        });
+      }
+    }
+    EXT.filter(e => e.f === fi).forEach(e => {
+      out.push({ f: fi, o: e.dir, c: e.dir === 'h' ? e.y : e.x, p: e.dir === 'h' ? e.x : e.y, w: e.w, type: e.type, sill: e.sill, head: e.head, ext: true });
+    });
+    return out;
+  }
+
+  /* ---- sheet 1: geometry pack used by every renderer ---- */
+  function pack() {
+    const floors = FLOORS.map((F, fi) => {
+      const rooms = ROOMS.filter(r => r.f === fi).map(r => Object.assign({}, r, { area: area(r), cxx: cx(r), cyy: cy(r) }));
+      return { F, fi, rooms, walls: wallsOf(fi), openings: openingsOf(fi), net: rooms.reduce((s, r) => s + r.area, 0) };
+    });
+    const gf = floors[0], ff = floors[1];
+    const terrace = { x0:3, y0:3, x1:17, y1:6 };          // open terrace over GF, first floor level
+    const pergola = { x0:3, y0:16, x1:10.4, y1:19 };       // covered terrace at garden
+    const pool = { x0:5, y0:19, x1:12, y1:24 };
+    const drive = { x0:7.6, y0:0, x1:12, y1:3 };
+    return {
+      plot: PLOT, floors, gf, ff, terrace, pergola, pool, drive, T,
+      terraceArea: (terrace.x1 - terrace.x0) * (terrace.y1 - terrace.y0),
+      pergolaArea: (pergola.x1 - pergola.x0) * (pergola.y1 - pergola.y0),
+      poolArea: (pool.x1 - pool.x0) * (pool.y1 - pool.y0),
+      netTotal: gf.net + ff.net,
+      roomById: id => ROOMS.find(r => r.id === id),
+      floorsMeta: FLOORS, roof: ROOF, fmt
+    };
+  }
+
+  const P = pack();
+  return { plot: PLOT, floors: FLOORS, rooms: ROOMS, ext: EXT, roof: ROOF, pack: () => P, fmt };
+})();
+
+/* ===== sheet drawing (A3 landscape, 1:150) ===== */
+const VILLA_SHEETS = (() => {
+  const K = 1000 / 150;               // sheet mm per metre
+  const INK = '#16222E', WALL = '#2B3A48', GOLD = '#A6813F', SOFT = '#8A9AA6', FILL = '#F3EFE6', PAPER = '#FFFFFF';
+  const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const f2 = n => (Math.round(n * 100) / 100).toFixed(2);
+  const f1 = n => (Math.round(n * 10) / 10).toFixed(1);
+
+  function frame(o) {
+    const t = [];
+    t.push(`<rect x="0" y="0" width="420" height="297" fill="${PAPER}"/>`);
+    t.push(`<rect x="8" y="8" width="404" height="281" fill="none" stroke="${INK}" stroke-width="0.7"/>`);
+    t.push(`<rect x="10" y="10" width="400" height="277" fill="none" stroke="${INK}" stroke-width="0.25"/>`);
+    /* title block */
+    const y0 = 252, y1 = 289, yMid = 269;
+    t.push(`<rect x="8" y="${y0}" width="404" height="${y1 - y0}" fill="none" stroke="${INK}" stroke-width="0.5"/>`);
+    t.push(`<line x1="8" y1="${yMid}" x2="412" y2="${yMid}" stroke="${INK}" stroke-width="0.4"/>`);
+    [126, 244, 322].forEach(x => t.push(`<line x1="${x}" y1="${y0}" x2="${x}" y2="${y1}" stroke="${INK}" stroke-width="0.35"/>`));
+    t.push(`<text x="14" y="${y0 + 9}" font-size="7" font-weight="700" fill="${INK}" font-family="Inter,sans-serif" letter-spacing="0.5">VO</text>`);
+    t.push(`<text x="26" y="${y0 + 6.5}" font-size="3.1" font-weight="600" fill="${INK}">${esc(o.company)}</text>`);
+    t.push(`<text x="26" y="${y0 + 10.4}" font-size="2.2" fill="${SOFT}" font-family="Inter,sans-serif" letter-spacing="0.35">ARCHITECTURE &amp; ENGINEERING</text>`);
+    t.push(`<text x="26" y="${y0 + 14.2}" font-size="2.2" fill="${SOFT}" direction="rtl">استشارات هندسية ومعمارية</text>`);
+    /* project */
+    t.push(`<text x="130" y="${y0 + 6.5}" font-size="3.1" font-weight="600" fill="${INK}">${esc(o.projectEn)}</text>`);
+    t.push(`<text x="240" y="${y0 + 6.5}" font-size="3.1" font-weight="600" fill="${INK}" text-anchor="end" direction="rtl">${esc(o.projectAr)}</text>`);
+    t.push(`<text x="130" y="${y0 + 11}" font-size="2.3" fill="${SOFT}" font-family="Inter,sans-serif">Plot 20.0 × 30.0 m · 600 m² · G+1 · 322 m² net</text>`);
+    t.push(`<text x="240" y="${y0 + 11}" font-size="2.3" fill="${SOFT}" text-anchor="end" direction="rtl">قطعة 20.0 × 30.0 م · 600 م² · دورين · 322 م² صافي</text>`);
+    /* sheet title */
+    t.push(`<text x="326" y="${y0 + 8}" font-size="3.6" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">${esc(o.titleEn)}</text>`);
+    t.push(`<text x="408" y="${y0 + 8}" font-size="3.6" font-weight="700" fill="${INK}" text-anchor="end" direction="rtl">${esc(o.titleAr)}</text>`);
+    /* bottom strip */
+    t.push(`<text x="14" y="${yMid + 6}" font-size="2.2" fill="${SOFT}" font-family="Inter,sans-serif">DRAWN</text>`);
+    t.push(`<text x="14" y="${yMid + 10.5}" font-size="2.6" fill="${INK}">${esc(o.drawn)}</text>`);
+    t.push(`<text x="70" y="${yMid + 6}" font-size="2.2" fill="${SOFT}" font-family="Inter,sans-serif">CHECKED</text>`);
+    t.push(`<text x="70" y="${yMid + 10.5}" font-size="2.6" fill="${INK}">${esc(o.checked)}</text>`);
+    t.push(`<text x="130" y="${yMid + 6}" font-size="2.2" fill="${SOFT}" font-family="Inter,sans-serif">DATE</text>`);
+    t.push(`<text x="130" y="${yMid + 10.5}" font-size="2.6" fill="${INK}">${esc(o.date)}</text>`);
+    t.push(`<text x="180" y="${yMid + 6}" font-size="2.2" fill="${SOFT}" font-family="Inter,sans-serif">SCALE</text>`);
+    t.push(`<text x="180" y="${yMid + 10.5}" font-size="2.6" fill="${INK}">${esc(o.scale)}</text>`);
+    t.push(`<text x="248" y="${yMid + 6}" font-size="2.2" fill="${SOFT}" font-family="Inter,sans-serif">STATUS</text>`);
+    t.push(`<text x="248" y="${yMid + 10.5}" font-size="2.6" fill="${INK}">${esc(o.status || 'Issued for internal review')}</text>`);
+    t.push(`<text x="326" y="${yMid + 6}" font-size="2.2" fill="${SOFT}" font-family="Inter,sans-serif">SHEET</text>`);
+    t.push(`<text x="330" y="${yMid + 13}" font-size="8.4" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">${esc(o.num)}</text>`);
+    t.push(`<text x="404" y="${yMid + 13}" font-size="5" font-weight="700" fill="${GOLD}" text-anchor="end" font-family="Inter,sans-serif">REV ${esc(o.rev || 'A')}</text>`);
+    /* north arrow + scale bar in the right margin */
+    t.push(`<g transform="translate(392,28)"><circle cx="0" cy="0" r="7" fill="none" stroke="${INK}" stroke-width="0.4"/><path d="M0 -6 L2.6 4 L0 2 L-2.6 4 Z" fill="${INK}"/><text x="0" y="-9" font-size="2.4" text-anchor="middle" fill="${INK}">N</text></g>`);
+    const bar = 10; // 10 m
+    t.push(`<g transform="translate(330,32)"><rect x="0" y="0" width="${bar * K / 2}" height="1.6" fill="${INK}"/><rect x="${bar * K / 2}" y="0" width="${bar * K / 2}" height="1.6" fill="none" stroke="${INK}" stroke-width="0.3"/>`);
+    t.push(`<text x="0" y="-1.2" font-size="2.1" fill="${SOFT}">0</text><text x="${bar * K}" y="-1.2" font-size="2.1" text-anchor="middle" fill="${SOFT}">10 m</text>`);
+    t.push(`<text x="${bar * K + 3}" y="1.4" font-size="2" fill="${SOFT}" font-family="Inter,sans-serif">1:150</text></g>`);
+    return t.join('');
+  }
+
+  function svg(o, body) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" width="100%" style="display:block;background:${PAPER}">` +
+      `<rect x="0" y="0" width="420" height="297" fill="${PAPER}"/>` + frame(o) + body + `</svg>`;
+  }
+
+  /* ---------- shared plan helpers ---------- */
+  function planCtx(ox, oy) {
+    return {
+      ox, oy,
+      sx: x => ox + x * K,
+      sy: y => oy - y * K,
+      rect(x0, y0, x1, y1, fill, extra) {
+        const X = Math.min(ox + x0 * K, ox + x1 * K), Y = Math.min(oy - y0 * K, oy - y1 * K);
+        return `<rect x="${f2(X)}" y="${f2(Y)}" width="${f2(Math.abs(x1 - x0) * K)}" height="${f2(Math.abs(y1 - y0) * K)}" fill="${fill}" ${extra || ''}/>`;
+      },
+      line(x0, y0, x1, y1, extra) {
+        return `<line x1="${f2(ox + x0 * K)}" y1="${f2(oy - y0 * K)}" x2="${f2(ox + x1 * K)}" y2="${f2(oy - y1 * K)}" ${extra || ''}/>`;
+      },
+      text(x, y, s, size, extra) {
+        return `<text x="${f2(ox + x * K)}" y="${f2(oy - y * K)}" font-size="${size}" ${extra || ''}>${esc(s)}</text>`;
+      }
+    };
+  }
+
+  function openingSymbol(c, o, kind) {
+    /* o: {o:'h'|'v', c, p, w, type, sill, head} */
+    const t = 0.25;
+    const p0 = o.p - o.w / 2, p1 = o.p + o.w / 2;
+    const out = [];
+    const white = o.o === 'h'
+      ? c.rect(p0, o.c - t / 2 - 0.01, p1, o.c + t / 2 + 0.01, PAPER, '')
+      : c.rect(o.c - t / 2 - 0.01, p0, o.c + t / 2 + 0.01, p1, PAPER, '');
+    out.push(white);
+    const stroke = `stroke="${INK}" stroke-width="0.22" fill="none"`;
+    if (o.type === 'win') {
+      if (o.o === 'h') {
+        out.push(c.line(p0, o.c - 0.06, p1, o.c - 0.06, stroke));
+        out.push(c.line(p0, o.c + 0.06, p1, o.c + 0.06, stroke));
+        out.push(c.line(p0, o.c - t / 2, p0, o.c + t / 2, stroke));
+        out.push(c.line(p1, o.c - t / 2, p1, o.c + t / 2, stroke));
+      } else {
+        out.push(c.line(o.c - 0.06, p0, o.c - 0.06, p1, stroke));
+        out.push(c.line(o.c + 0.06, p0, o.c + 0.06, p1, stroke));
+        out.push(c.line(o.c - t / 2, p0, o.c + t / 2, p0, stroke));
+        out.push(c.line(o.c - t / 2, p1, o.c + t / 2, p1, stroke));
+      }
+    } else if (o.type === 'slider') {
+      if (o.o === 'h') {
+        out.push(c.line(p0, o.c - 0.07, p1 - 0.12, o.c - 0.07, stroke));
+        out.push(c.line(p0 + 0.12, o.c + 0.07, p1, o.c + 0.07, stroke));
+      } else {
+        out.push(c.line(o.c - 0.07, p0, o.c - 0.07, p1 - 0.12, stroke));
+        out.push(c.line(o.c + 0.07, p0 + 0.12, o.c + 0.07, p1, stroke));
+      }
+    } else {
+      /* hinged door: leaf + swing arc */
+      const r = o.w;
+      if (o.o === 'h') {
+        out.push(c.line(p0, o.c, p0, o.c + r, stroke));
+        out.push(`<path d="M ${f2(c.sx(p0 + r))} ${f2(c.sy(o.c))} A ${f2(r * K)} ${f2(r * K)} 0 0 0 ${f2(c.sx(p0))} ${f2(c.sy(o.c + r))}" ${stroke}/>`);
+      } else {
+        out.push(c.line(o.c, p0, o.c + r, p0, stroke));
+        out.push(`<path d="M ${f2(c.sx(o.c))} ${f2(c.sy(p0 + r))} A ${f2(r * K)} ${f2(r * K)} 0 0 0 ${f2(c.sx(o.c + r))} ${f2(c.sy(p0))}" ${stroke}/>`);
+      }
+    }
+    return out.join('');
+  }
+
+  function dimChainH(c, y, parts, label, off) {
+    const out = [];
+    const yy = y;
+    out.push(c.line(parts[0][0], yy, parts[parts.length - 1][1], yy, `stroke="${SOFT}" stroke-width="0.2"`));
+    parts.forEach(p => {
+      out.push(c.line(p[0], yy - 0.35, p[0], yy + 0.35, `stroke="${SOFT}" stroke-width="0.2"`));
+      out.push(c.line(p[1], yy - 0.35, p[1], yy + 0.35, `stroke="${SOFT}" stroke-width="0.2"`));
+      const mid = (p[0] + p[1]) / 2;
+      out.push(c.text(mid, yy + 0.15, f2(p[1] - p[0]), 2.2, `text-anchor="middle" fill="${INK}" font-family="Inter,sans-serif"`));
+    });
+    if (label) out.push(c.text((parts[0][0] + parts[parts.length - 1][1]) / 2, yy + 1.4, label, 2.4, `text-anchor="middle" fill="${GOLD}" font-family="Inter,sans-serif" font-weight="600"`));
+    return out.join('');
+  }
+
+  function dimChainV(c, x, parts, label) {
+    const out = [];
+    out.push(c.line(x, parts[0][0], x, parts[parts.length - 1][1], `stroke="${SOFT}" stroke-width="0.2"`));
+    parts.forEach(p => {
+      out.push(c.line(x - 0.35, p[0], x + 0.35, p[0], `stroke="${SOFT}" stroke-width="0.2"`));
+      out.push(c.line(x - 0.35, p[1], x + 0.35, p[1], `stroke="${SOFT}" stroke-width="0.2"`));
+      const mid = (p[0] + p[1]) / 2;
+      out.push(`<text x="${f2(c.sx(x) - 1.6)}" y="${f2(c.sy(mid) + 0.8)}" font-size="2.2" text-anchor="middle" fill="${INK}" font-family="Inter,sans-serif" transform="rotate(-90 ${f2(c.sx(x) - 1.6)} ${f2(c.sy(mid) + 0.8)})">${f2(p[1] - p[0])}</text>`);
+    });
+    if (label) out.push(`<text x="${f2(c.sx(x) - 5)}" y="${f2((c.sy(parts[0][0]) + c.sy(parts[parts.length - 1][1])) / 2)}" font-size="2.4" text-anchor="middle" fill="${GOLD}" font-family="Inter,sans-serif" font-weight="600" transform="rotate(-90 ${f2(c.sx(x) - 5)} ${f2((c.sy(parts[0][0]) + c.sy(parts[parts.length - 1][1])) / 2)})">${label}</text>`);
+    return out.join('');
+  }
+
+  /* ---------- site + plan ---------- */
+  function tree(c, x, y, r) {
+    const s = [];
+    s.push(c.rect(x - 0.08, y - 0.08, x + 0.08, y + 0.08, '#9AA7A0', ''));
+    s.push(`<circle cx="${f2(c.sx(x))}" cy="${f2(c.sy(y))}" r="${f2(r * K)}" fill="#E4EADF" stroke="#A9B8A2" stroke-width="0.25"/>`);
+    s.push(`<circle cx="${f2(c.sx(x) - r * K * 0.35)}" cy="${f2(c.sy(y) + r * K * 0.2)}" r="${f2(r * K * 0.55)}" fill="#EDF2E8" stroke="#B7C4B0" stroke-width="0.2"/>`);
+    return s.join('');
+  }
+
+  function site(c, P, withGarden) {
+    const s = [];
+    s.push(c.rect(0, 0, 20, 30, '#FCFAF5', ''));
+    s.push(`<rect x="${f2(c.sx(0))}" y="${f2(c.sy(30))}" width="${f2(20 * K)}" height="${f2(30 * K)}" fill="none" stroke="${SOFT}" stroke-width="0.35" stroke-dasharray="2.4 1.6"/>`);
+    /* street */
+    s.push(c.rect(-2.2, -3.4, 22.2, -0.1, '#F0F0EB', `stroke="${SOFT}" stroke-width="0.2"`));
+    s.push(c.text(10, -1.9, 'STREET  /  الشارع', 2.6, `text-anchor="middle" fill="${SOFT}" letter-spacing="0.4"`));
+    /* driveway */
+    s.push(c.rect(7.6, 0, 12, 3, '#EAE8E0', `stroke="${SOFT}" stroke-width="0.2"`));
+    for (let i = 0; i < 8; i++) s.push(c.line(7.6 + i * 0.55, 0.1, 7.6 + i * 0.55, 2.9, `stroke="#D8D6CC" stroke-width="0.18"`));
+    if (withGarden) {
+      /* pool */
+      s.push(c.rect(5, 19, 12, 24, '#D9E8F0', `stroke="#7FA3B8" stroke-width="0.3"`));
+      for (let i = 0; i < 4; i++) s.push(c.line(5.4, 19.5 + i * 1.1, 11.6, 19.5 + i * 1.1, `stroke="#A9C8D8" stroke-width="0.18"`));
+      s.push(c.text(8.5, 18.2, 'POOL  35.0 m²', 2.2, `text-anchor="middle" fill="#6C8EA3"`));
+      /* pergola */
+      s.push(c.rect(3, 16, 10.4, 19, 'none', `stroke="${GOLD}" stroke-width="0.3" stroke-dasharray="2 1.4"`));
+      [[3.4, 16.4], [9.9, 16.4], [3.4, 18.6], [9.9, 18.6]].forEach(p => s.push(`<circle cx="${f2(c.sx(p[0]))}" cy="${f2(c.sy(p[1]))}" r="0.9" fill="${GOLD}"/>`));
+      s.push(c.text(6.7, 15.4, 'PERGOLA / برجولا', 2.2, `text-anchor="middle" fill="${GOLD}"`));
+      /* garden */
+      s.push(tree(c, 15.6, 19.4, 1.5)); s.push(tree(c, 16.4, 27.2, 1.7));
+      s.push(tree(c, 2.6, 27.4, 1.6)); s.push(tree(c, 12.2, 27.4, 1.4));
+      s.push(c.rect(13.6, 21.4, 18.4, 25.4, '#EDF1E6', `stroke="#C3CDBB" stroke-width="0.25" stroke-dasharray="1.6 1.2"`));
+      s.push(c.text(16, 20.6, 'LAWN / نجيلة', 2.2, `text-anchor="middle" fill="#8C9A84"`));
+    }
+    return s.join('');
+  }
+
+  function planBody(fi, opt) {
+    const P = VILLA.pack();
+    const F = P.floors[fi];
+    const c = planCtx(38, 230);
+    const out = [];
+    out.push(site(c, P, fi === 0));
+
+    /* ghost of the other floor */
+    const other = P.floors[fi === 0 ? 1 : 0];
+    out.push(`<rect x="${f2(c.sx(other.F.foot.x0))}" y="${f2(c.sy(other.F.foot.y1))}" width="${f2((other.F.foot.x1 - other.F.foot.x0) * K)}" height="${f2((other.F.foot.y1 - other.F.foot.y0) * K)}" fill="none" stroke="${SOFT}" stroke-width="0.3" stroke-dasharray="3 2"/>`);
+    out.push(c.text((other.F.foot.x0 + other.F.foot.x1) / 2, other.F.foot.y0 + 0.6, fi === 0 ? 'FIRST FLOOR OVER / الدور الأول أعلاه' : 'GF ROOF BELOW / سطح الأرضي أسفله', 2.1, `text-anchor="middle" fill="${SOFT}"`));
+
+    /* room fills + numbers */
+    F.rooms.forEach((r, i) => {
+      out.push(c.rect(r.x0, r.y0, r.x1, r.y1, r.kind === 'circ' ? '#F7F4EC' : r.kind === 'bath' ? '#F1F4F5' : '#F8F6F0', ''));
+    });
+    /* walls */
+    F.walls.forEach(w => {
+      if (w.o === 'h') out.push(c.rect(w.a, w.c - w.t / 2, w.b, w.c + w.t / 2, WALL, ''));
+      else out.push(c.rect(w.c - w.t / 2, w.a, w.c + w.t / 2, w.b, WALL, ''));
+    });
+    /* openings */
+    F.openings.forEach(o => { out.push(openingSymbol(c, o)); });
+
+    /* room labels */
+    F.rooms.forEach((r, i) => {
+      const ar = lang() !== 'en';
+      const name = ar ? r.ar : r.en;
+      const big = r.area >= 9;
+      out.push(c.text(r.cxx, r.cyy + (big ? 0.28 : 0.1), name, big ? 2.7 : 2.2, `text-anchor="middle" fill="${INK}" font-weight="${big ? 600 : 500}"`));
+      out.push(c.text(r.cxx, r.cyy - (big ? 0.75 : 0.7), f1(r.area) + ' m²', 2.2, `text-anchor="middle" fill="${SOFT}" font-family="Inter,sans-serif"`));
+      out.push(c.text(r.x0 + 0.42, r.y1 - 0.42, String(i + 1).padStart(2, '0'), 1.9, `text-anchor="middle" fill="${GOLD}" font-family="Inter,sans-serif" font-weight="700"`));
+    });
+
+    /* grid axes */
+    const xs = [3, 7.2, 11, 13.4, 17], ys = [3, 6, 8.6, 10.6, 16];
+    xs.forEach(x => out.push(c.line(x, 0.6, x, 30.4, `stroke="#C9D2D8" stroke-width="0.18" stroke-dasharray="3 2"`)));
+    ys.forEach(y => out.push(c.line(2.6, y, 18.2, y, `stroke="#C9D2D8" stroke-width="0.18" stroke-dasharray="3 2"`)));
+    xs.forEach((x, i) => {
+      out.push(`<circle cx="${f2(c.sx(x))}" cy="${f2(c.sy(30.4) - 4)}" r="3" fill="${PAPER}" stroke="${SOFT}" stroke-width="0.3"/>`);
+      out.push(`<text x="${f2(c.sx(x))}" y="${f2(c.sy(30.4) - 3)}" font-size="2.6" text-anchor="middle" fill="${INK}" font-family="Inter,sans-serif">${i + 1}</text>`);
+    });
+    ys.forEach((y, i) => {
+      out.push(`<circle cx="${f2(c.sx(18.2) + 4)}" cy="${f2(c.sy(y))}" r="3" fill="${PAPER}" stroke="${SOFT}" stroke-width="0.3"/>`);
+      out.push(`<text x="${f2(c.sx(18.2) + 4)}" y="${f2(c.sy(y) + 1)}" font-size="2.6" text-anchor="middle" fill="${INK}" font-family="Inter,sans-serif">${'ABCDE'[i]}</text>`);
+    });
+
+    /* dimensions */
+    out.push(dimChainH(c, -1.1, [[3, 17]], '14.00'));
+    out.push(dimChainH(c, -2.4, [[0, 20]], '20.00'));
+    out.push(dimChainV(c, -1.1, [[3, 16]], '13.00'));
+    out.push(dimChainV(c, -2.4, [[0, 30]], '30.00'));
+
+    /* right-hand panel */
+    const px = 182;
+    out.push(`<text x="${px}" y="30" font-size="5.4" font-weight="700" fill="${INK}">${esc(fi === 0 ? 'GROUND FLOOR PLAN' : 'FIRST FLOOR PLAN')}</text>`);
+    out.push(`<text x="406" y="30" font-size="5.4" font-weight="700" fill="${INK}" text-anchor="end" direction="rtl">${esc(fi === 0 ? 'مخطط الدور الأرضي' : 'مخطط الدور الأول')}</text>`);
+    out.push(`<line x1="${px}" y1="34" x2="406" y2="34" stroke="${GOLD}" stroke-width="0.6"/>`);
+    out.push(`<text x="${px}" y="39.4" font-size="2.5" fill="${SOFT}" font-family="Inter,sans-serif">Scale 1:150 · dimensions in metres · levels to finished floor</text>`);
+
+    const rows = [
+      ['Plot area / مساحة الأرض', '600.0 m²'],
+      ['Ground floor net / صافي الأرضي', f1(P.gf.net) + ' m²'],
+      ['First floor net / صافي الأول', f1(P.ff.net) + ' m²'],
+      ['Total net internal / الإجمالي', f1(P.netTotal) + ' m²'],
+      ['Terrace (FF) / تراس علوي', f1(P.terraceArea) + ' m²'],
+      ['Pergola (GF) / برجولا', f1(P.pergolaArea) + ' m²'],
+      ['Pool / حمام السباحة', f1(P.poolArea) + ' m²']
+    ];
+    let ry = 48;
+    rows.forEach((r, i) => {
+      out.push(`<text x="${px}" y="${ry}" font-size="2.6" fill="${INK}" font-family="Inter,sans-serif">${esc(r[0])}</text>`);
+      out.push(`<text x="406" y="${ry}" font-size="2.6" fill="${INK}" text-anchor="end" font-family="Inter,sans-serif" font-weight="600">${esc(r[1])}</text>`);
+      out.push(`<line x1="${px}" y1="${ry + 1.6}" x2="406" y2="${ry + 1.6}" stroke="#DDE3E7" stroke-width="0.2"/>`);
+      ry += 6.2;
+    });
+
+    /* legend */
+    ry += 4;
+    out.push(`<text x="${px}" y="${ry}" font-size="3" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">LEGEND / المفتاح</text>`);
+    ry += 3.4;
+    const lc = planCtx(px + 8, ry + 2);
+    const legend = [
+      ['wall', () => `<rect x="${px}" y="${ry - 1.6}" width="6" height="2.4" fill="${WALL}"/>`],
+      ['interior wall 0.15', () => `<rect x="${px}" y="${ry - 1.6}" width="6" height="1.4" fill="${WALL}"/>`],
+      ['door', () => { const cc = planCtx(px, ry); return cc.line(0, 0, 0, 1.6, `stroke="${INK}" stroke-width="0.25"`) + `<path d="M ${f2(cc.sx(1.6))} ${f2(cc.sy(0))} A ${f2(1.6 * K)} ${f2(1.6 * K)} 0 0 0 ${f2(cc.sx(0))} ${f2(cc.sy(1.6))}" fill="none" stroke="${INK}" stroke-width="0.25"/>`; }],
+      ['window', () => `<g stroke="${INK}" stroke-width="0.25"><line x1="${px}" y1="${ry - 1.4}" x2="${px + 6}" y2="${ry - 1.4}"/><line x1="${px}" y1="${ry - 0.4}" x2="${px + 6}" y2="${ry - 0.4}"/></g>`],
+      ['sliding door', () => `<g stroke="${INK}" stroke-width="0.25"><line x1="${px}" y1="${ry - 1.4}" x2="${px + 4.6}" y2="${ry - 1.4}"/><line x1="${px + 1.4}" y1="${ry - 0.4}" x2="${px + 6}" y2="${ry - 0.4}"/></g>`]
+    ];
+    legend.forEach(l => {
+      out.push(l[1]());
+      out.push(`<text x="${px + 9}" y="${ry + 0.4}" font-size="2.3" fill="${INK}" font-family="Inter,sans-serif">${esc(l[0])}</text>`);
+      ry += 5.2;
+    });
+
+    /* notes */
+    ry += 3;
+    out.push(`<text x="${px}" y="${ry}" font-size="3" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">NOTES / ملاحظات</text>`);
+    const notes = [
+      '1. All dimensions in metres to wall centre lines.',
+      '2. Level ±0.00 = ground floor finished floor level.',
+      '3. Structure: reinforced concrete frames, 250 mm ext. walls.',
+      '4. Original design informed by two published references;',
+      '    no drawings or images of them are reproduced here.'
+    ];
+    ry += 4.4;
+    notes.forEach(n => { out.push(`<text x="${px}" y="${ry}" font-size="2.2" fill="${SOFT}" font-family="Inter,sans-serif">${esc(n)}</text>`); ry += 3.6; });
+    return out.join('');
+  }
+
+  /* ---------- roof plan ---------- */
+  function roofBody() {
+    const P = VILLA.pack();
+    const c = planCtx(38, 230);
+    const out = [];
+    out.push(c.rect(0, 0, 20, 30, '#FCFAF5', ''));
+    out.push(`<rect x="${f2(c.sx(0))}" y="${f2(c.sy(30))}" width="${f2(20 * K)}" height="${f2(30 * K)}" fill="none" stroke="${SOFT}" stroke-width="0.35" stroke-dasharray="2.4 1.6"/>`);
+    /* first floor roof */
+    out.push(c.rect(3, 6, 17, 16, '#F1EEE6', `stroke="${INK}" stroke-width="0.3"`));
+    /* GF roof / terrace */
+    out.push(c.rect(3, 3, 17, 6, '#F8F5EC', `stroke="${INK}" stroke-width="0.3"`));
+    for (let x = 3.5; x < 17; x += 0.9) out.push(c.line(x, 3.2, x, 5.8, `stroke="#E4DFD2" stroke-width="0.2"`));
+    out.push(c.text(10, 4.6, 'ROOF TERRACE / تراس السطح', 2.3, `text-anchor="middle" fill="${SOFT}"`));
+    /* parapets */
+    const par = 0.35;
+    [[3, 6, 17, 6], [3, 16, 17, 16], [3, 6, 3, 16], [17, 6, 17, 16], [3, 3, 3, 6], [17, 3, 17, 6], [3, 3, 17, 3]].forEach(s => {
+      out.push(`<line x1="${f2(c.sx(s[0]))}" y1="${f2(c.sy(s[1]))}" x2="${f2(c.sx(s[2]))}" y2="${f2(c.sy(s[3]))}" stroke="${WALL}" stroke-width="${f2(par * K)}" stroke-linecap="butt"/>`);
+    });
+    /* stair head + skylight */
+    out.push(c.rect(11, 6, 13.4, 9.4, '#EDE9DF', `stroke="${INK}" stroke-width="0.3"`));
+    out.push(c.rect(11.4, 6.4, 13.0, 8.9, '#D9E6EE', `stroke="#7FA3B8" stroke-width="0.3"`));
+    out.push(c.text(12.2, 7.8, 'SKYLIGHT', 2.0, `text-anchor="middle" fill="#5C7F94" font-family="Inter,sans-serif"`));
+    /* AC units + tank */
+    [[14.2, 7.0], [15.6, 7.0], [14.2, 9.0]].forEach(p => {
+      out.push(c.rect(p[0], p[1], p[0] + 1.0, p[1] + 0.9, '#FFFFFF', `stroke="${SOFT}" stroke-width="0.25"`));
+      out.push(c.text(p[0] + 0.5, p[1] + 0.55, 'AC', 1.8, `text-anchor="middle" fill="${SOFT}" font-family="Inter,sans-serif"`));
+    });
+    out.push(`<circle cx="${f2(c.sx(15.2))}" cy="${f2(c.sy(12.4))}" r="${f2(0.75 * K)}" fill="#FFFFFF" stroke="${SOFT}" stroke-width="0.3"/>`);
+    out.push(c.text(15.2, 12.4, 'TANK', 1.8, `text-anchor="middle" fill="${SOFT}" font-family="Inter,sans-serif"`));
+    /* slopes */
+    out.push(`<g stroke="#B9C3C9" stroke-width="0.2" fill="none"><path d="M ${f2(c.sx(3))} ${f2(c.sy(16))} L ${f2(c.sx(10))} ${f2(c.sy(12.6))} L ${f2(c.sx(17))} ${f2(c.sy(16))}"/></g>`);
+    out.push(c.text(10, 14.6, 'SLOPE 2% TO DRAINS', 2.0, `text-anchor="middle" fill="#8FA0AA" font-family="Inter,sans-serif"`));
+    /* dims */
+    out.push(dimChainH(c, -1.1, [[3, 17]], '14.00'));
+    out.push(dimChainV(c, -1.1, [[3, 16]], '13.00'));
+    /* panel */
+    const px = 182;
+    out.push(`<text x="${px}" y="30" font-size="5.4" font-weight="700" fill="${INK}">ROOF PLAN</text>`);
+    out.push(`<text x="406" y="30" font-size="5.4" font-weight="700" fill="${INK}" text-anchor="end" direction="rtl">مخطط السطح</text>`);
+    out.push(`<line x1="${px}" y1="34" x2="406" y2="34" stroke="${GOLD}" stroke-width="0.6"/>`);
+    const rr = [
+      ['Roof area over first floor / سطح الأول', '140.0 m²'],
+      ['Roof terrace over ground floor / تراس', '42.0 m²'],
+      ['Parapet height / ارتفاع السور', '1.00 m'],
+      ['Roof slab / بلاطة السطح', '250 mm RC'],
+      ['Finished roof level / منسوب السطح', '+7.15'],
+      ['Parapet top / أعلى السور', '+8.15']
+    ];
+    let ry = 48;
+    rr.forEach(r => {
+      out.push(`<text x="${px}" y="${ry}" font-size="2.6" fill="${INK}" font-family="Inter,sans-serif">${esc(r[0])}</text>`);
+      out.push(`<text x="406" y="${ry}" font-size="2.6" fill="${INK}" text-anchor="end" font-family="Inter,sans-serif" font-weight="600">${esc(r[1])}</text>`);
+      out.push(`<line x1="${px}" y1="${ry + 1.6}" x2="406" y2="${ry + 1.6}" stroke="#DDE3E7" stroke-width="0.2"/>`);
+      ry += 6.2;
+    });
+    return out.join('');
+  }
+
+  /* ---------- elevations ---------- */
+  function elevCtx(ox, oy, xStart) {
+    const c = planCtx(ox, oy);
+    return {
+      ox, oy,
+      X: x => ox + (x - xStart) * K,
+      Y: h => oy - h * K,
+      box(x0, x1, h0, h1, fill, extra) {
+        return `<rect x="${f2(this.X(x0))}" y="${f2(this.Y(h1))}" width="${f2((x1 - x0) * K)}" height="${f2((h1 - h0) * K)}" fill="${fill}" ${extra || ''}/>`;
+      },
+      ln(x0, x1, h0, h1, extra) {
+        return `<line x1="${f2(this.X(x0))}" y1="${f2(this.Y(h0))}" x2="${f2(this.X(x1))}" y2="${f2(this.Y(h1))}" ${extra || ''}/>`;
+      },
+      txt(x, h, s, size, extra) {
+        return `<text x="${f2(this.X(x))}" y="${f2(this.Y(h))}" font-size="${size}" ${extra || ''}>${esc(s)}</text>`;
+      }
+    };
+  }
+
+  function openingsOn(fi, dir, coord) {
+    return VILLA.ext.filter(e => e.f === fi && e.dir === dir && Math.abs((dir === 'h' ? e.y : e.x) - coord) < 1e-6);
+  }
+
+  function elevation(fi, dir, coord, e, o) {
+    const P = VILLA.pack();
+    const F = P.floors[fi];
+    const lvl = F.F.level, ceil = F.F.ceil;
+    const out = [];
+    const x0 = F.F.foot.x0, x1 = F.F.foot.x1;
+    const faceFill = '#F6F2E9', edge = `stroke="${INK}" stroke-width="0.35" fill="none"`;
+    /* body */
+    out.push(e.box(x0, x1, lvl, ceil, faceFill, `stroke="${INK}" stroke-width="0.4"`));
+    /* sandstone joints on the ground floor */
+    for (let h = lvl + 0.5; h < ceil; h += 0.5) out.push(e.ln(x0, x1, h, h, `stroke="#E7E1D2" stroke-width="0.18"`));
+    /* openings */
+    openingsOn(fi, dir, coord).forEach(op => {
+      const a = op.x - op.w / 2, b = op.x + op.w / 2;
+      out.push(e.box(a, b, lvl + op.sill, lvl + op.head, '#FFFFFF', `stroke="${INK}" stroke-width="0.3"`));
+      if (op.type === 'win') {
+        out.push(e.ln((a + b) / 2, (a + b) / 2, lvl + op.sill, lvl + op.head, `stroke="${INK}" stroke-width="0.22"`));
+        out.push(e.ln(a, b, lvl + op.sill + 0.05, lvl + op.sill + 0.05, `stroke="${SOFT}" stroke-width="0.2"`));
+      } else if (op.type === 'slider') {
+        for (let k2 = 1; k2 < 4; k2++) out.push(e.ln(a + (b - a) * k2 / 4, a + (b - a) * k2 / 4, lvl + op.sill, lvl + op.head, `stroke="${INK}" stroke-width="0.2"`));
+      } else {
+        out.push(e.box(a + 0.05, b - 0.05, lvl + 0.02, lvl + op.head - 0.04, '#EFE7D8', `stroke="${INK}" stroke-width="0.25"`));
+        out.push(e.ln((a + b) / 2, (a + b) / 2, lvl, lvl + op.head, `stroke="${INK}" stroke-width="0.2"`));
+      }
+    });
+    /* roof slab + parapet on the top floor */
+    if (fi === 1) {
+      out.push(e.box(x0 - 0.15, x1 + 0.15, ceil, VILLA.roof.slab, '#E9E4D6', `stroke="${INK}" stroke-width="0.35"`));
+      out.push(e.box(x0 - 0.15, x1 + 0.15, VILLA.roof.slab, VILLA.roof.parapet, '#F2EEE3', `stroke="${INK}" stroke-width="0.35"`));
+      out.push(e.ln(x0 - 0.15, x1 + 0.15, VILLA.roof.slab + 0.35, VILLA.roof.slab + 0.35, `stroke="#DDD6C6" stroke-width="0.2"`));
+    }
+    /* ground line */
+    out.push(e.ln(-2.5, 22.5, 0, 0, `stroke="${INK}" stroke-width="0.6"`));
+    for (let x = -2.2; x < 22; x += 0.55) out.push(e.ln(x, x + 0.35, -0.28, 0, `stroke="${SOFT}" stroke-width="0.16"`));
+    return out.join('');
+  }
+
+  function southBody() {
+    const e = elevCtx(38, 118, 3);
+    const P = VILLA.pack();
+    const out = [];
+    out.push(elevation(0, 'h', 3, e));
+    /* terrace balustrade over the ground floor */
+    const bx0 = 3, bx1 = 17, bh = 4.6;
+    out.push(`<rect x="${f2(e.X(bx0))}" y="${f2(e.Y(bh))}" width="${f2((bx1 - bx0) * K)}" height="${f2(1.0 * K)}" fill="#EAF0F2" fill-opacity="0.55" stroke="${INK}" stroke-width="0.3"/>`);
+    for (let x = bx0 + 0.35; x < bx1; x += 0.6) out.push(e.ln(x, x, 3.6, 4.6, `stroke="#9FB3BC" stroke-width="0.18"`));
+    out.push(e.ln(bx0, bx1, bh, bh, `stroke="${INK}" stroke-width="0.4"`));
+    /* first floor volume behind the terrace */
+    out.push(elevation(1, 'h', 6, e));
+    /* level annotations */
+    const levels = [[0, '±0.00'], [3.6, '+3.60'], [6.9, '+6.90'], [7.15, '+7.15'], [8.15, '+8.15']];
+    levels.forEach(l => {
+      out.push(e.ln(-0.6, 18.4, l[0], l[0], `stroke="${GOLD}" stroke-width="0.2" stroke-dasharray="2.5 1.5"`));
+      out.push(`<text x="${f2(e.X(18.6))}" y="${f2(e.Y(l[0]) + 0.9)}" font-size="2.3" fill="${GOLD}" font-family="Inter,sans-serif">${l[1]}</text>`);
+    });
+    /* title + notes */
+    out.push(`<text x="38" y="52" font-size="4.6" font-weight="700" fill="${INK}">SOUTH ELEVATION (STREET)</text>`);
+    out.push(`<text x="242" y="52" font-size="4.6" font-weight="700" fill="${INK}" text-anchor="end" direction="rtl">الواجهة الجنوبية (الشارع)</text>`);
+    out.push(`<text x="38" y="57" font-size="2.3" fill="${SOFT}" font-family="Inter,sans-serif">sandstone base, render upper volume, 1 m glass balustrade to the first floor terrace</text>`);
+    out.push(dimChainH(planCtx(38, 118, 3), -2.2, [[3, 17]], '14.00'));
+    return out.join('');
+  }
+
+  function northBody() {
+    const e = elevCtx(38, 205, 3);
+    const out = [];
+    out.push(elevation(0, 'h', 16, e));
+    out.push(elevation(1, 'h', 16, e));
+    /* pergola in front of the living room */
+    const pg = VILLA.pack().pergola;
+    out.push(e.ln(pg.x0, pg.x1, 2.9, 2.9, `stroke="${GOLD}" stroke-width="0.6"`));
+    out.push(e.ln(pg.x0, pg.x0, 0, 2.9, `stroke="${GOLD}" stroke-width="0.5"`));
+    out.push(e.ln(pg.x1, pg.x1, 0, 2.9, `stroke="${GOLD}" stroke-width="0.5"`));
+    for (let x = pg.x0 + 0.4; x < pg.x1; x += 0.45) out.push(e.ln(x, x, 2.9, 2.72, `stroke="${GOLD}" stroke-width="0.22"`));
+    const levels = [[0, '±0.00'], [3.6, '+3.60'], [6.9, '+6.90'], [8.15, '+8.15']];
+    levels.forEach(l => {
+      out.push(e.ln(-0.6, 18.4, l[0], l[0], `stroke="${GOLD}" stroke-width="0.2" stroke-dasharray="2.5 1.5"`));
+      out.push(`<text x="${f2(e.X(18.6))}" y="${f2(e.Y(l[0]) + 0.9)}" font-size="2.3" fill="${GOLD}" font-family="Inter,sans-serif">${l[1]}</text>`);
+    });
+    out.push(`<text x="38" y="140" font-size="4.6" font-weight="700" fill="${INK}">NORTH ELEVATION (GARDEN)</text>`);
+    out.push(`<text x="242" y="140" font-size="4.6" font-weight="700" fill="${INK}" text-anchor="end" direction="rtl">الواجهة الشمالية (الحديقة)</text>`);
+    out.push(`<text x="38" y="145" font-size="2.3" fill="${SOFT}" font-family="Inter,sans-serif">5.4 m sliding wall to the living room, 2.4 m dining slider, timber pergola over the covered terrace</text>`);
+    out.push(dimChainH(planCtx(38, 205, 3), -2.2, [[3, 17]], '14.00'));
+    return out.join('');
+  }
+
+  /* ---------- section ---------- */
+  function sectionBody() {
+    const e = elevCtx(42, 200, 0);
+    const out = [];
+    const wallBand = (y, h0, h1, t) => e.box(y - t / 2, y + t / 2, h0, h1, WALL, '');
+    /* ground */
+    out.push(e.ln(-2, 22.5, 0, 0, `stroke="${INK}" stroke-width="0.6"`));
+    for (let y = -1.7; y < 22; y += 0.55) out.push(e.ln(y, y + 0.35, -0.28, 0, `stroke="${SOFT}" stroke-width="0.16"`));
+    /* slabs */
+    out.push(e.box(3, 16, -0.15, 0, '#E4DFD2', `stroke="${INK}" stroke-width="0.3"`));
+    out.push(e.box(3, 16, 3.45, 3.6, '#E4DFD2', `stroke="${INK}" stroke-width="0.35"`));
+    out.push(e.box(6, 16, 6.9, 7.15, '#E4DFD2', `stroke="${INK}" stroke-width="0.35"`));
+    /* walls cut by the section plane */
+    wallBand(3, 0, 3.6, 0.25);
+    wallBand(6, 3.6, 6.9, 0.25);
+    wallBand(8.6, 0, 3.6, 0.15);
+    wallBand(10.6, 3.6, 6.9, 0.15);
+    wallBand(16, 0, 6.9, 0.25);
+    /* parapet */
+    out.push(e.box(15.85, 16.15, 7.15, 8.15, WALL, ''));
+    /* window in the north wall (ground floor) */
+    out.push(e.box(15.8, 16.2, 0.9, 2.4, '#FFFFFF', `stroke="${INK}" stroke-width="0.3"`));
+    out.push(e.ln(15.8, 16.2, 1.65, 1.65, `stroke="${SOFT}" stroke-width="0.2"`));
+    /* window in the first floor south wall */
+    out.push(e.box(5.85, 6.15, 4.5, 6.0, '#FFFFFF', `stroke="${INK}" stroke-width="0.3"`));
+    /* stair flights */
+    const stepW = 0.28, riser = 3.6 / 22;
+    let h = 0;
+    for (let i = 0; i < 11; i++) {
+      const y0 = 8.2 - i * stepW, y1 = y0 - stepW;
+      out.push(`<rect x="${f2(e.X(y1))}" y="${f2(e.Y(h + riser))}" width="${f2(stepW * K)}" height="${f2(riser * K)}" fill="#DCD6C6" stroke="${INK}" stroke-width="0.22"/>`);
+      h += riser;
+    }
+    out.push(e.box(3.5, 5.1, h, h + 0.18, '#DCD6C6', `stroke="${INK}" stroke-width="0.25"`));
+    let h2 = h + 0.18;
+    for (let i = 0; i < 11; i++) {
+      const y0 = 5.1 + i * stepW, y1 = y0 + stepW;
+      out.push(`<rect x="${f2(e.X(y0))}" y="${f2(e.Y(h2 + riser))}" width="${f2(stepW * K)}" height="${f2(riser * K)}" fill="#DCD6C6" stroke="${INK}" stroke-width="0.22"/>`);
+      h2 += riser;
+    }
+    /* pergola beyond the garden wall */
+    out.push(e.ln(16, 19, 2.9, 2.9, `stroke="${GOLD}" stroke-width="0.5"`));
+    out.push(e.ln(18.9, 18.9, 0, 2.9, `stroke="${GOLD}" stroke-width="0.4"`));
+    /* room labels */
+    const lab = [['STAIR HALL', 12.2, 1.4], ['HALL', 12.2, 2.4], ['DINING', 12.2, 5.0], ['GARDEN', 18, 1.0]];
+    lab.forEach(l => {
+      const yy = l[2];
+      out.push(`<text x="${f2(e.X(l[1]))}" y="${f2(e.Y(yy))}" font-size="2.3" fill="${SOFT}" text-anchor="middle" font-family="Inter,sans-serif">${l[0]}</text>`);
+    });
+    /* levels */
+    [[0, '±0.00'], [3.6, '+3.60'], [6.9, '+6.90'], [7.15, '+7.15'], [8.15, '+8.15']].forEach(l => {
+      out.push(e.ln(2.2, 20.2, l[0], l[0], `stroke="${GOLD}" stroke-width="0.2" stroke-dasharray="2.5 1.5"`));
+      out.push(`<text x="${f2(e.X(-1.6))}" y="${f2(e.Y(l[0]) + 0.9)}" font-size="2.3" fill="${GOLD}" font-family="Inter,sans-serif" text-anchor="end">${l[1]}</text>`);
+    });
+    /* section tag */
+    out.push(`<text x="42" y="128" font-size="4.6" font-weight="700" fill="${INK}">SECTION A-A</text>`);
+    out.push(`<text x="240" y="128" font-size="4.6" font-weight="700" fill="${INK}" text-anchor="end" direction="rtl">قطاع أ - أ</text>`);
+    out.push(`<text x="42" y="133" font-size="2.3" fill="${SOFT}" font-family="Inter,sans-serif">cut through the stair hall, looking east · floor-to-floor 3.60 m · 22 risers at 164 mm</text>`);
+    return out.join('');
+  }
+
+  /* ---------- area schedule ---------- */
+  function scheduleBody() {
+    const P = VILLA.pack();
+    const out = [];
+    out.push(`<text x="24" y="30" font-size="5.4" font-weight="700" fill="${INK}">AREA SCHEDULE</text>`);
+    out.push(`<text x="406" y="30" font-size="5.4" font-weight="700" fill="${INK}" text-anchor="end" direction="rtl">جدول المساحات</text>`);
+    out.push(`<line x1="24" y1="34" x2="406" y2="34" stroke="${GOLD}" stroke-width="0.6"/>`);
+    const cols = [[24, 'NO.'], [40, 'ROOM'], [150, 'الغرفة'], [232, 'FLOOR'], [276, 'AREA m²']];
+    let y = 44;
+    out.push(`<rect x="24" y="${y - 6}" width="382" height="8" fill="#EFEBE1"/>`);
+    cols.forEach(c2 => out.push(`<text x="${c2[0]}" y="${y - 0.6}" font-size="2.6" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">${esc(c2[1])}</text>`));
+    out.push(`<text x="406" y="${y - 0.6}" font-size="2.6" font-weight="700" fill="${INK}" text-anchor="end">%</text>`);
+    y += 3;
+    const rows = [];
+    P.floors.forEach(F => F.rooms.forEach(r => rows.push({ n: r.id, en: r.en, ar: r.ar, fl: F.F.en, a: r.area })));
+    rows.forEach((r, i) => {
+      if (i % 2 === 0) out.push(`<rect x="24" y="${y - 4.6}" width="382" height="6" fill="#FAF8F2"/>`);
+      out.push(`<text x="24" y="${y}" font-size="2.5" fill="${SOFT}" font-family="Inter,sans-serif">${String(i + 1).padStart(2, '0')}</text>`);
+      out.push(`<text x="40" y="${y}" font-size="2.5" fill="${INK}" font-family="Inter,sans-serif">${esc(r.en)}</text>`);
+      out.push(`<text x="228" y="${y}" font-size="2.5" fill="${INK}" text-anchor="end">${esc(r.ar)}</text>`);
+      out.push(`<text x="232" y="${y}" font-size="2.5" fill="${SOFT}" font-family="Inter,sans-serif">${esc(r.fl)}</text>`);
+      out.push(`<text x="330" y="${y}" font-size="2.5" fill="${INK}" text-anchor="end" font-family="Inter,sans-serif">${f1(r.a)}</text>`);
+      out.push(`<text x="406" y="${y}" font-size="2.3" fill="${SOFT}" text-anchor="end" font-family="Inter,sans-serif">${f1(r.a / P.netTotal * 100)}%</text>`);
+      y += 6;
+    });
+    /* totals */
+    y += 2;
+    const totals = [
+      ['Ground floor net internal', 'صافي الدور الأرضي', P.gf.net],
+      ['First floor net internal', 'صافي الدور الأول', P.ff.net],
+      ['Total net internal', 'إجمالي الصافي', P.netTotal],
+      ['Roof terrace (open, not counted)', 'تراس سطح مكشوف', P.terraceArea],
+      ['Covered pergola (open)', 'برجولا مكشوفة', P.pergolaArea],
+      ['Plot area', 'مساحة الأرض', 600]
+    ];
+    totals.forEach((t, i) => {
+      const strong = i === 2;
+      out.push(`<line x1="24" y1="${y - 4.4}" x2="406" y2="${y - 4.4}" stroke="${strong ? INK : '#DDE3E7'}" stroke-width="${strong ? 0.5 : 0.2}"/>`);
+      out.push(`<text x="40" y="${y}" font-size="${strong ? 3 : 2.6}" font-weight="${strong ? 700 : 500}" fill="${INK}" font-family="Inter,sans-serif">${esc(t[0])}</text>`);
+      out.push(`<text x="228" y="${y}" font-size="${strong ? 3 : 2.6}" font-weight="${strong ? 700 : 500}" fill="${INK}" text-anchor="end">${esc(t[1])}</text>`);
+      out.push(`<text x="330" y="${y}" font-size="${strong ? 3 : 2.6}" font-weight="${strong ? 700 : 500}" fill="${INK}" text-anchor="end" font-family="Inter,sans-serif">${f1(t[2])}</text>`);
+      y += strong ? 8 : 6;
+    });
+    /* references */
+    y += 4;
+    out.push(`<text x="24" y="${y}" font-size="3" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">DESIGN REFERENCES / مراجع التصميم</text>`);
+    y += 4.6;
+    const refs = [
+      'Bundle House, NOMO STUDIO, Menorca 2024 — 350 m², courtyard house, stepped volumes, deep shaded porch.',
+      '   archdaily.com/1029478/bundle-house-nomo-studio',
+      'House Z, Closer Architects, Prague — 650 m² plot, 350 m² living area, four bedrooms plus garage and spa.',
+      '   archdaily.com/796951/house-z-closer-architects',
+      'This villa is an original design informed by the two references above; no drawing or image of theirs is reproduced.'
+    ];
+    refs.forEach(r => { out.push(`<text x="24" y="${y}" font-size="2.3" fill="${SOFT}" font-family="Inter,sans-serif">${esc(r)}</text>`); y += 3.6; });
+    return out.join('');
+  }
+
+  function list() {
+    const base = {
+      company: (typeof companyName === 'function' ? companyName() : 'VO'),
+      projectAr: 'فيلا النخيل — الشيخ زايد', projectEn: 'VILLA AL-NAKHEEL',
+      date: new Date().toISOString().slice(0, 10), scale: '1:150', drawn: 'K. FATHY', checked: 'M. ABDALLAH', rev: 'A',
+      status: 'Issued for internal review'
+    };
+    const mk = (num, titleAr, titleEn, body) => ({ id: num, num, ar: titleAr, en: titleEn, svg: svg(Object.assign({}, base, { num, titleAr, titleEn }), body) });
+    return [
+      mk('A-101', 'مخطط الدور الأرضي', 'Ground Floor Plan', planBody(0)),
+      mk('A-102', 'مخطط الدور الأول', 'First Floor Plan', planBody(1)),
+      mk('A-103', 'مخطط السطح', 'Roof Plan', roofBody()),
+      mk('A-201', 'الواجهات', 'Elevations', southBody() + northBody()),
+      mk('A-301', 'قطاع أ - أ', 'Section A-A', sectionBody()),
+      mk('A-401', 'جدول المساحات', 'Area Schedule', scheduleBody())
+    ];
+  }
+  return { list };
+})();
+
+VILLA.sheets = () => VILLA_SHEETS.list();
+
+/* ===== three.js model of the villa ===== */
+const Villa3D = (() => {
+  let renderer = null, scene = null, camera = null, container = null, raf = 0, disposed = false;
+  let groups = { gf: null, ff: null, roof: null, site: null };
+  let floorMode = 'both', showLabels = true;
+  let labels = [], labelEl = null;
+  let target = null, dist = 46, theta = 0.9, phi = 0.95;
+  let tween = null, tmp = null;
+  const PX = x => x - 10;
+  const PZ = y => -(y - 15);
+
+  const MAT = {};
+  function mats() {
+    if (MAT.wall) return MAT;
+    const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.85, metalness: 0.02 }, o || {}));
+    MAT.wall = M(0xF0EADD);
+    MAT.ext = M(0xDCD1BC);
+    MAT.slab = M(0xCFC7B6);
+    MAT.roof = M(0xE2DACA);
+    MAT.wood = M(0xA9784B, { roughness: 0.7 });
+    MAT.wood2 = M(0x8C6039, { roughness: 0.65 });
+    MAT.fabric = M(0x6E7C86, { roughness: 0.95 });
+    MAT.fabric2 = M(0x9AA6AE, { roughness: 0.95 });
+    MAT.metal = M(0x8C959B, { metalness: 0.55, roughness: 0.4 });
+    MAT.white = M(0xF7F5F0);
+    MAT.dark = M(0x2C3A44);
+    MAT.glass = new THREE.MeshStandardMaterial({ color: 0xA9CBDC, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.34, side: THREE.DoubleSide });
+    MAT.water = new THREE.MeshStandardMaterial({ color: 0x4E8FA8, roughness: 0.15, metalness: 0.35, transparent: true, opacity: 0.9 });
+    MAT.grass = M(0xA9B89B, { roughness: 1 });
+    MAT.paving = M(0xD9D2C4, { roughness: 1 });
+    MAT.stone = M(0xC9BFA8, { roughness: 0.95 });
+    MAT.leaf = M(0x6F8A5E, { roughness: 1 });
+    return MAT;
+  }
+
+  function box(parent, w, h, d, x, y, z, mat, shadow) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y + h / 2, z);
+    if (shadow !== false) { m.castShadow = true; m.receiveShadow = true; }
+    parent.add(m);
+    return m;
+  }
+
+  function clip(seg, opens) {
+    /* subtract opening intervals from [a,b] */
+    let parts = [[seg.a, seg.b]];
+    opens.forEach(o => {
+      const o0 = o.p - o.w / 2, o1 = o.p + o.w / 2;
+      const next = [];
+      parts.forEach(p => {
+        if (o1 <= p[0] || o0 >= p[1]) { next.push(p); return; }
+        if (o0 > p[0]) next.push([p[0], o0]);
+        if (o1 < p[1]) next.push([o1, p[1]]);
+      });
+      parts = next;
+    });
+    return parts.filter(p => p[1] - p[0] > 0.02);
+  }
+
+  function buildFloor(F, fi, parent) {
+    const level = F.F.level, top = F.F.ceil, hgt = top - level;
+    const M = mats();
+    F.walls.forEach(w => {
+      const opens = F.openings.filter(o => o.o === w.o && Math.abs(o.c - w.c) < 0.01);
+      const solids = clip(w, opens);
+      const put = (s0, s1, y0, y1, mat) => {
+        const len = s1 - s0, mid = (s0 + s1) / 2;
+        if (w.o === 'h') box(parent, len, y1 - y0, w.t, PX(mid), y0, PZ(w.c), mat);
+        else box(parent, w.t, y1 - y0, len, PX(w.c), y0, PZ(mid), mat);
+      };
+      solids.forEach(s => put(s[0], s[1], level, top, w.ext ? M.ext : M.wall));
+      opens.forEach(o => {
+        const o0 = o.p - o.w / 2, o1 = o.p + o.w / 2;
+        if (o.sill > 0.02) put(o0, o1, level, level + o.sill, w.ext ? M.ext : M.wall);
+        if (o.head < hgt - 0.02) put(o0, o1, level + o.head, top, w.ext ? M.ext : M.wall);
+        /* glazing */
+        const gl = o.type === 'win' || o.type === 'slider';
+        const gw = o.w, gh = o.head - o.sill;
+        if (gl) {
+          const pane = new THREE.Mesh(new THREE.BoxGeometry(w.o === 'h' ? gw : 0.05, gh, w.o === 'h' ? 0.05 : gw), M.glass);
+          pane.position.set(w.o === 'h' ? PX(o.p) : PX(w.c), level + o.sill + gh / 2, w.o === 'h' ? PZ(w.c) : PZ(o.p));
+          parent.add(pane);
+          /* frame */
+          const fr = new THREE.Mesh(new THREE.BoxGeometry(w.o === 'h' ? gw : 0.09, 0.06, w.o === 'h' ? 0.09 : gw), M.metal);
+          fr.position.set(pane.position.x, level + o.sill + gh, pane.position.z);
+          parent.add(fr);
+        }
+      });
+    });
+  }
+
+  function furniture(F, fi, parent) {
+    const M = mats();
+    F.rooms.forEach(r => {
+      const w = r.x1 - r.x0, d = r.y1 - r.y0;
+      const cx2 = PX(r.cxx), cz2 = PZ(r.cyy), lvl = F.F.level;
+      const along = w >= d ? 'x' : 'z';
+      if (r.kind === 'living') {
+        box(parent, Math.min(w * 0.55, 3.2), 0.42, 0.9, cx2 + (along === 'x' ? 0 : 0), lvl, cz2 + 0.9, M.fabric);
+        box(parent, Math.min(w * 0.55, 3.2), 0.75, 0.22, cx2, lvl, cz2 + 1.32, M.fabric);
+        box(parent, 1.2, 0.34, 0.7, cx2, lvl, cz2 - 0.1, M.wood);
+        const rug = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w * 0.7, 4), Math.min(d * 0.6, 3)), M.paving);
+        rug.rotation.x = -Math.PI / 2; rug.position.set(cx2, lvl + 0.01, cz2 - 0.1); parent.add(rug);
+        box(parent, 0.35, 1.1, 2.2, PX(r.x0 + 0.35), lvl, cz2, M.dark);
+      } else if (r.kind === 'bed') {
+        box(parent, 1.9, 0.45, 2.1, cx2, lvl, cz2, M.white);
+        box(parent, 2.0, 0.9, 0.14, cx2, lvl, cz2 - 1.02, M.wood2);
+        box(parent, 0.45, 0.45, 0.45, cx2 - 1.15, lvl, cz2 - 0.85, M.wood);
+        box(parent, 0.45, 0.45, 0.45, cx2 + 1.15, lvl, cz2 - 0.85, M.wood);
+        box(parent, 0.6, 2.1, Math.min(d * 0.6, 2.4), PX(r.x1 - 0.35), lvl, cz2, M.wood2);
+      } else if (r.kind === 'kitchen') {
+        box(parent, Math.min(w - 0.6, 3.6), 0.9, 0.62, cx2, lvl, PZ(r.y1 - 0.35), M.white);
+        box(parent, Math.min(w - 0.6, 3.6), 0.05, 0.64, cx2, lvl + 0.9, PZ(r.y1 - 0.35), M.stone);
+        box(parent, 1.8, 0.9, 0.9, cx2, lvl, cz2 - 0.4, M.wood2);
+      } else if (r.kind === 'bath') {
+        box(parent, 1.2, 0.85, 0.55, PX(r.x0 + 0.9), lvl, PZ(r.y1 - 0.35), M.white);
+        box(parent, 0.42, 0.42, 0.6, PX(r.x1 - 0.6), lvl, PZ(r.y1 - 0.5), M.white);
+        const tray = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.06, 0.95), M.glass);
+        tray.position.set(PX(r.x1 - 0.8), lvl + 0.03, PZ(r.y0 + 0.8)); parent.add(tray);
+      } else if (r.kind === 'store') {
+        box(parent, Math.min(w - 0.5, 2.6), 2.0, 0.5, cx2, lvl, PZ(r.y1 - 0.3), M.wood);
+      } else if (r.kind === 'service') {
+        box(parent, Math.min(w - 0.5, 1.8), 0.9, 0.6, cx2, lvl, PZ(r.y1 - 0.35), M.white);
+      }
+      if (r.id === 'gf-dining') {
+        box(parent, 2.2, 0.74, 1.1, cx2, lvl, cz2, M.wood);
+        [-0.75, 0, 0.75].forEach(o => {
+          box(parent, 0.42, 0.45, 0.42, cx2 + o, lvl, cz2 + 0.85, M.fabric2);
+          box(parent, 0.42, 0.45, 0.42, cx2 + o, lvl, cz2 - 0.85, M.fabric2);
+        });
+      }
+    });
+  }
+
+  function stair(parent, F) {
+    const M = mats();
+    const lvl = 0, riser = 3.6 / 22;
+    let h = 0;
+    for (let i = 0; i < 11; i++) {
+      const y0 = 8.2 - i * 0.28;
+      box(parent, 1.2, riser, 0.28, PX(11.6), h, PZ(y0 - 0.14), M.slab);
+      h += riser;
+    }
+    box(parent, 1.2, 0.16, 1.6, PX(11.6), h, PZ(4.3), M.slab);
+    let h2 = h + 0.16;
+    for (let i = 0; i < 11; i++) {
+      const y0 = 5.1 + i * 0.28;
+      box(parent, 1.2, riser, 0.28, PX(12.8), h2, PZ(y0 + 0.14), M.slab);
+      h2 += riser;
+    }
+    /* stair head enclosure on the roof is handled by the roof group */
+  }
+
+  function site(parent) {
+    const M = mats();
+    const P = VILLA.pack();
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 30), M.grass);
+    ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.02, 0); ground.receiveShadow = true; parent.add(ground);
+    /* plot boundary wall */
+    [[0, 0, 20, 0.2], [0, 30, 20, 0.2], [0, 0, 0.2, 30], [20, 0, 0.2, 30]].forEach(s => {
+      box(parent, s[2], 1.4, s[3], PX(s[0] + s[2] / 2), 0, PZ(s[1] + s[3] / 2), M.stone);
+    });
+    /* street + driveway */
+    const street = new THREE.Mesh(new THREE.PlaneGeometry(44, 6), M.paving);
+    street.rotation.x = -Math.PI / 2; street.position.set(0, -0.01, PZ(-3)); street.receiveShadow = true; parent.add(street);
+    box(parent, 4.4, 0.04, 3, PX(9.8), 0, PZ(1.5), M.paving, false);
+    /* pool */
+    box(parent, P.pool.x1 - P.pool.x0, 0.12, P.pool.y1 - P.pool.y0, PX((P.pool.x0 + P.pool.x1) / 2), -0.1, PZ((P.pool.y0 + P.pool.y1) / 2), M.white, false);
+    const water = new THREE.Mesh(new THREE.BoxGeometry(P.pool.x1 - P.pool.x0 - 0.2, 0.06, P.pool.y1 - P.pool.y0 - 0.2), M.water);
+    water.position.set(PX((P.pool.x0 + P.pool.x1) / 2), 0.02, PZ((P.pool.y0 + P.pool.y1) / 2)); parent.add(water);
+    /* trees */
+    [[15.6, 19.4], [16.4, 27.2], [2.6, 27.4], [12.2, 27.4], [3.2, 12.6]].forEach(t => {
+      box(parent, 0.22, 1.6, 0.22, PX(t[0]), 0, PZ(t[1]), M.wood2);
+      const c1 = new THREE.Mesh(new THREE.SphereGeometry(1.25, 12, 10), M.leaf);
+      c1.position.set(PX(t[0]), 2.2, PZ(t[1])); c1.castShadow = true; parent.add(c1);
+      const c2 = new THREE.Mesh(new THREE.SphereGeometry(0.85, 10, 8), M.leaf);
+      c2.position.set(PX(t[0]) + 0.5, 2.8, PZ(t[1]) - 0.3); c2.castShadow = true; parent.add(c2);
+    });
+  }
+
+  function pergola(parent) {
+    const M = mats();
+    const P = VILLA.pack();
+    [[3.4, 16.4], [9.9, 16.4], [3.4, 18.6], [9.9, 18.6]].forEach(p => box(parent, 0.16, 2.9, 0.16, PX(p[0]), 0, PZ(p[1]), M.wood2));
+    box(parent, 7.0, 0.14, 0.18, PX(6.65), 2.9, PZ(16.4), M.wood);
+    box(parent, 7.0, 0.14, 0.18, PX(6.65), 2.9, PZ(18.6), M.wood);
+    for (let x = 3.4; x < 10.4; x += 0.42) box(parent, 0.08, 0.08, 3.0, PX(x), 3.04, PZ(17.5), M.wood);
+  }
+
+  function build() {
+    const P = VILLA.pack();
+    const M = mats();
+    groups.site = new THREE.Group(); scene.add(groups.site);
+    groups.gf = new THREE.Group(); scene.add(groups.gf);
+    groups.ff = new THREE.Group(); scene.add(groups.ff);
+    groups.roof = new THREE.Group(); scene.add(groups.roof);
+
+    site(groups.site);
+    pergola(groups.site);
+
+    /* ground floor slab */
+    box(groups.gf, 14, 0.18, 13, PX(10), -0.18, PZ(9.5), M.slab);
+    buildFloor(P.gf, 0, groups.gf);
+    furniture(P.gf, 0, groups.gf);
+    stair(groups.gf, P.gf);
+
+    /* first floor slab + terrace slab */
+    box(groups.ff, 14, 0.15, 10, PX(10), 3.45, PZ(11), M.slab);
+    box(groups.ff, 14, 0.15, 3, PX(10), 3.45, PZ(4.5), M.slab);
+    buildFloor(P.ff, 1, groups.ff);
+    furniture(P.ff, 1, groups.ff);
+    /* glass balustrade at the terrace edge */
+    const bal = new THREE.Mesh(new THREE.BoxGeometry(14, 1.0, 0.04), M.glass);
+    bal.position.set(PX(10), 4.1, PZ(3)); groups.ff.add(bal);
+
+    /* roof */
+    box(groups.roof, 14, 0.25, 10, PX(10), 6.9, PZ(11), M.roof);
+    const pr = 0.22;
+    box(groups.roof, 14, 1.0, pr, PX(10), 7.15, PZ(6.1), M.ext);
+    box(groups.roof, 14, 1.0, pr, PX(10), 7.15, PZ(15.9), M.ext);
+    box(groups.roof, pr, 1.0, 10, PX(3.1), 7.15, PZ(11), M.ext);
+    box(groups.roof, pr, 1.0, 10, PX(16.9), 7.15, PZ(11), M.ext);
+    /* stair head + skylight */
+    box(groups.roof, 2.4, 1.6, 3.4, PX(12.2), 7.15, PZ(7.7), M.ext);
+    const sky = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.08, 2.4), M.glass);
+    sky.position.set(PX(12.2), 8.8, PZ(7.7)); groups.roof.add(sky);
+    /* AC units */
+    [[14.7, 7.4], [16.1, 7.4], [14.7, 9.4]].forEach(p => box(groups.roof, 0.9, 0.8, 0.9, PX(p[0]), 7.15, PZ(p[1]), M.metal));
+
+    applyFloor();
+  }
+
+  function applyFloor() {
+    if (!groups.gf) return;
+    const g = floorMode;
+    groups.gf.visible = g !== 'ff';
+    groups.ff.visible = g !== 'gf';
+    groups.roof.visible = g !== 'gf';
+    labels.forEach(l => {
+      const isGF = l.floor === 0;
+      l.visible = showLabels && (g === 'both' || (g === 'gf' && isGF) || (g === 'ff' && !isGF));
+    });
+  }
+
+  function makeLabels() {
+    const P = VILLA.pack();
+    labelEl.innerHTML = '';
+    labels = [];
+    P.floors.forEach(F => {
+      F.rooms.forEach(r => {
+        const el = document.createElement('div');
+        el.className = 'vlabel';
+        el.innerHTML = `<b>${r.ar}</b><span>${r.area.toFixed(1)} m²</span>`;
+        labelEl.appendChild(el);
+        labels.push({ el, floor: F.fi, x: PX(r.cxx), y: F.F.level + 1.35, z: PZ(r.cyy), visible: true });
+      });
+    });
+  }
+
+  function resize() {
+    if (!renderer || !container) return;
+    const w = container.clientWidth, h = container.clientHeight;
+    if (!w || !h) return;
+    camera.aspect = w / h;
+    camera.fov = camera.aspect < 1 ? 62 : 46;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+  }
+
+  function placeCamera() {
+    if (!camera || !target) return;
+    const st = Math.sin(phi) * dist, sy = Math.cos(phi) * dist;
+    camera.position.set(target.x + Math.sin(theta) * st, target.y + sy, target.z + Math.cos(theta) * st);
+    camera.lookAt(target);
+  }
+
+  const VIEWS = {
+    aerial: { theta: 0.85, phi: 0.92, dist: 44, target: [0, 1.5, 0] },
+    aerial2: { theta: 3.9, phi: 0.85, dist: 40, target: [0, 1.5, 0] },
+    street: { theta: Math.PI, phi: 1.42, dist: 26, target: [0, 3.2, 0] },
+    garden: { theta: 0, phi: 1.40, dist: 26, target: [0, 3.0, 0] },
+    interior: { theta: 2.55, phi: 1.52, dist: 12, target: [-3.2, 1.5, -2] }
+  };
+
+  function setView(name, instant) {
+    const v = VIEWS[name] || VIEWS.aerial;
+    const to = { theta: v.theta, phi: v.phi, dist: v.dist, tx: v.target[0], ty: v.target[1], tz: v.target[2] };
+    if (instant) {
+      theta = to.theta; phi = to.phi; dist = to.dist; target.set(to.tx, to.ty, to.tz); placeCamera(); return;
+    }
+    tween = {
+      t0: performance.now(), dur: 760,
+      from: { theta, phi, dist, tx: target.x, ty: target.y, tz: target.z }, to
+    };
+  }
+
+  function bindInput() {
+    const el = renderer.domElement;
+    let drag = null;
+    const down = ev => {
+      drag = { x: ev.clientX, y: ev.clientY, btn: ev.button, shift: ev.shiftKey, touch: ev.pointerType === 'touch' };
+      el.setPointerCapture && el.setPointerCapture(ev.pointerId);
+    };
+    const move = ev => {
+      if (!drag) return;
+      const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+      drag.x = ev.clientX; drag.y = ev.clientY;
+      if (drag.btn === 2 || drag.shift || drag.touch && ev.buttons === 2) {
+        const k = dist * 0.0016;
+        const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0).multiplyScalar(-dx * k);
+        const up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1).multiplyScalar(dy * k);
+        target.add(right).add(up);
+      } else {
+        theta -= dx * 0.006;
+        phi = Math.max(0.18, Math.min(1.52, phi - dy * 0.005));
+      }
+      placeCamera();
+    };
+    const up = () => { drag = null; };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointerleave', up);
+    el.addEventListener('contextmenu', e => e.preventDefault());
+    el.addEventListener('wheel', ev => {
+      ev.preventDefault();
+      dist = Math.max(7, Math.min(80, dist + ev.deltaY * 0.03));
+      placeCamera();
+    }, { passive: false });
+    el.addEventListener('dblclick', () => setView('aerial'));
+  }
+
+  function loop() {
+    if (disposed) return;
+    raf = requestAnimationFrame(loop);
+    if (tween) {
+      const k = Math.min(1, (performance.now() - tween.t0) / tween.dur);
+      const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      theta = tween.from.theta + (tween.to.theta - tween.from.theta) * e;
+      phi = tween.from.phi + (tween.to.phi - tween.from.phi) * e;
+      dist = tween.from.dist + (tween.to.dist - tween.from.dist) * e;
+      target.set(
+        tween.from.tx + (tween.to.tx - tween.from.tx) * e,
+        tween.from.ty + (tween.to.ty - tween.from.ty) * e,
+        tween.from.tz + (tween.to.tz - tween.from.tz) * e
+      );
+      placeCamera();
+      if (k >= 1) tween = null;
+    }
+    /* labels */
+    const w = container.clientWidth, h = container.clientHeight;
+    labels.forEach(l => {
+      if (!l.visible) { l.el.style.display = 'none'; return; }
+      tmp.set(l.x, l.y, l.z).project(camera);
+      if (tmp.z > 1) { l.el.style.display = 'none'; return; }
+      const sx = (tmp.x * 0.5 + 0.5) * w, sy = (-tmp.y * 0.5 + 0.5) * h;
+      if (sx < -60 || sx > w + 60 || sy < -40 || sy > h + 40) { l.el.style.display = 'none'; return; }
+      l.el.style.display = 'block';
+      l.el.style.transform = `translate(-50%,-50%) translate(${sx}px,${sy}px)`;
+    });
+    renderer.render(scene, camera);
+  }
+
+  return {
+    mount(el, opts) {
+      if (!window.THREE) throw new Error('THREE_UNAVAILABLE');
+      container = el; disposed = false;
+      floorMode = (opts && opts.floor) || 'both';
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      if ('outputEncoding' in renderer && window.THREE.sRGBEncoding) renderer.outputEncoding = window.THREE.sRGBEncoding;
+      if ('toneMapping' in renderer && window.THREE.ACESFilmicToneMapping) {
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.02;
+      }
+      renderer.shadowMap.enabled = true;
+      if (window.THREE.PCFSoftShadowMap) renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.setSize(el.clientWidth, el.clientHeight, false);
+      el.appendChild(renderer.domElement);
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xDCE6EE);
+      scene.fog = new THREE.Fog(0xDCE6EE, 70, 150);
+      camera = new THREE.PerspectiveCamera(46, el.clientWidth / el.clientHeight, 0.1, 400);
+      target = new THREE.Vector3(0, 1.5, 0);
+      tmp = new THREE.Vector3();
+
+      const hemi = new THREE.HemisphereLight(0xE8F0F6, 0xC4B79E, 0.75);
+      scene.add(hemi);
+      const sun = new THREE.DirectionalLight(0xFFF3E2, 1.15);
+      sun.position.set(18, 26, 20);
+      sun.castShadow = true;
+      sun.shadow.mapSize.width = sun.shadow.mapSize.height = 2048;
+      const s = 26;
+      sun.shadow.camera.left = -s; sun.shadow.camera.right = s;
+      sun.shadow.camera.top = s; sun.shadow.camera.bottom = -s;
+      sun.shadow.camera.far = 90;
+      sun.shadow.bias = -0.0007;
+      scene.add(sun);
+      const fill = new THREE.DirectionalLight(0xDCE8F2, 0.35);
+      fill.position.set(-16, 12, -18);
+      scene.add(fill);
+
+      labelEl = document.createElement('div');
+      labelEl.className = 'vlabels';
+      el.appendChild(labelEl);
+      makeLabels();
+      build();
+      bindInput();
+      setView((opts && opts.view) || 'aerial', true);
+      resize();
+      window.addEventListener('resize', resize);
+      loop();
+    },
+    setFloor(mode) { floorMode = mode; applyFloor(); },
+    setView(name) { setView(name); },
+    setLabels(on) { showLabels = !!on; applyFloor(); },
+    resize,
+    dispose() {
+      disposed = true;
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+      labels = [];
+      if (renderer) {
+        renderer.dispose();
+        if (renderer.domElement && renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement);
+      }
+      if (labelEl && labelEl.parentNode) labelEl.parentNode.removeChild(labelEl);
+      scene = null; renderer = null; camera = null; container = null; tween = null; groups = { gf: null, ff: null, roof: null, site: null };
+    }
+  };
+})();
+
+/* ===== views ===== */
+function villaSheets() { return VILLA.sheets(); }
+
+function downloadSheet(s) {
+  try {
+    const blob = new Blob([s.svg], { type: 'image/svg+xml;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'AlNakheel-' + s.id + '-RevA.svg';
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1200);
+    toast(t('تم تحميل اللوحة', 'Sheet downloaded'));
+  } catch (e) { toast(t('تعذر التحميل', 'Download failed'), 'bad'); }
+}
+
+function openSheet(id) {
+  const s = villaSheets().find(x => x.id === id);
+  if (!s) return;
+  const holder = h('div', { class:'sheet-holder' });
+  holder.innerHTML = s.svg;
+  openModal({
+    title: s.id + ' — ' + (lang() === 'en' ? s.en : s.ar),
+    subtitle: t('لوحة معمارية A3 بمقياس 1:150', 'A3 architectural sheet at 1:150'),
+    width: 'min(1200px, 96vw)',
+    body: h('div', { class:'sheet-scroll' }, holder),
+    footer: [
+      h('button', { class:'btn ghost', onclick: closeOverlays }, t('إغلاق', 'Close')),
+      h('button', { class:'btn', onclick: () => downloadSheet(s) }, ic('download', 16), t('تحميل SVG', 'Download SVG'))
+    ]
+  });
+}
+
+function viewVilla() {
+  const P = VILLA.pack();
+  const prjId = (S.params && S.params.id) || 'prj-villa';
+  const prj = get('projects', prjId) || get('projects', 'prj-villa');
+  const tab = S.villaTab || 'model';
+  const en = lang() === 'en';
+  const wrap = h('div', {});
+
+  wrap.appendChild(pageHead(
+    t('فيلا النخيل — الموديل واللوحات', 'Villa Al-Nakheel — model & sheets'),
+    t('تصميم أصلي مستوحى من مرجعين منشورين · 322 م² صافي على أرض 600 م²', 'Original design informed by two published references · 322 m² net on a 600 m² plot'),
+    [prj ? h('button', { class:'btn ghost', onclick: () => go('project', { id: prj.id }) }, ic('folder', 16), t('ملف المشروع', 'Project file')) : null]
+  ));
+
+  wrap.appendChild(h('div', { class:'grid g4', style:{ marginBottom:'14px' } },
+    kpiCard('600', t('مساحة الأرض م²', 'Plot area m²'), 'info', t('20.0 × 30.0 م', '20.0 × 30.0 m'), 'layers'),
+    kpiCard(VILLA.fmt(P.gf.net), t('صافي الأرضي م²', 'Ground floor m²'), 'gold', t('12 غرفة', '12 rooms'), 'folder'),
+    kpiCard(VILLA.fmt(P.ff.net), t('صافي الأول م²', 'First floor m²'), 'gold', t('13 غرفة', '13 rooms'), 'folder'),
+    kpiCard(VILLA.fmt(P.netTotal), t('الإجمالي الصافي م²', 'Total net m²'), 'ok', t('+ تراس 42 وبرجولا 22', '+ 42 terrace, 22 pergola'), 'cube')
+  ));
+
+  /* tabs */
+  const tabs = h('div', { class:'villa-tabs' });
+  [['model', t('الموديل ثلاثي الأبعاد', '3D model'), 'cube'], ['sheets', t('اللوحات المعمارية', 'Architectural sheets'), 'file']].forEach(x => {
+    tabs.appendChild(h('button', {
+      class: 'vtab' + (tab === x[0] ? ' on' : ''),
+      onclick: () => { S.villaTab = x[0]; Villa3D.dispose(); render(); }
+    }, ic(x[2], 16), h('span', {}, x[1])));
+  });
+  wrap.appendChild(tabs);
+
+  if (tab === 'model') {
+    const host = h('div', { class:'vstage-canvas' });
+    const toolbar = h('div', { class:'vtools' });
+    const legend = h('div', { class:'vlegend' });
+    const floorBtns = [];
+    const viewBtns = [];
+    const seg = (label, items, onPick) => {
+      const g = h('div', { class:'vseg' }, h('span', { class:'vseg-l', text: label }));
+      items.forEach(it => {
+        const b = h('button', { class:'vseg-b' + (it.on ? ' on' : ''), onclick: () => {
+          it.list.forEach(x => x.classList.remove('on'));
+          b.classList.add('on');
+          onPick(it.key);
+        } }, it.label);
+        it.list.push(b);
+        g.appendChild(b);
+      });
+      return g;
+    };
+    toolbar.appendChild(seg(t('الدور', 'Floor'), [
+      { key:'both', label: t('الدورين', 'Both'), on: true, list: floorBtns },
+      { key:'gf', label: t('الأرضي', 'Ground'), list: floorBtns },
+      { key:'ff', label: t('الأول', 'First'), list: floorBtns }
+    ], k => Villa3D.setFloor(k)));
+    toolbar.appendChild(seg(t('الزوايا', 'Views'), [
+      { key:'aerial', label: t('جوّي', 'Aerial'), on: true, list: viewBtns },
+      { key:'aerial2', label: t('جوّي 2', 'Aerial 2'), list: viewBtns },
+      { key:'street', label: t('الشارع', 'Street'), list: viewBtns },
+      { key:'garden', label: t('الحديقة', 'Garden'), list: viewBtns },
+      { key:'interior', label: t('من الداخل', 'Interior'), list: viewBtns }
+    ], k => Villa3D.setView(k)));
+    const lblBtn = h('button', { class:'vseg-b on', onclick: () => {
+      const on = !lblBtn.classList.contains('on');
+      lblBtn.classList.toggle('on', on);
+      Villa3D.setLabels(on);
+    } }, ic('pin', 14), t('أسماء الغرف', 'Room names'));
+    toolbar.appendChild(h('div', { class:'vseg' }, lblBtn));
+
+    const stage = h('div', { class:'villa-stage' }, host, toolbar);
+    wrap.appendChild(stage);
+
+    /* room legend */
+    P.floors.forEach(F => {
+      const box2 = h('div', { class:'vlegend-col' },
+        h('div', { class:'vlegend-h' }, h('b', { text: F.F.key === 'gf' ? t('الدور الأرضي', 'Ground floor') : t('الدور الأول', 'First floor') }),
+          h('span', { class:'muted', text: VILLA.fmt(F.net) + ' m²' })));
+      F.rooms.forEach(r => {
+        box2.appendChild(h('div', { class:'vlegend-r' },
+          h('span', { text: en ? r.en : r.ar }),
+          h('b', { text: VILLA.fmt(r.area) })));
+      });
+      legend.appendChild(box2);
+    });
+    wrap.appendChild(h('div', { class:'card', style:{ marginTop:'14px' } },
+      h('div', { class:'hd' }, h('h2', {}, t('برنامج المساحات', 'Room schedule')), h('div', { style:{ flex:'1' } }),
+        h('span', { class:'muted', text: t('مطابق لجدول المساحات في اللوحة A-401', 'Same figures as sheet A-401') })),
+      h('div', { class:'bd' }, legend)));
+
+    const refAr = 'التصميم مبني على مراجعة مشروعين منشورين: Bundle House لمكتب NOMO STUDIO في مينوركا (350 م²، فناء داخلي وأحجام متدرجة)، وHouse Z لمكتب Closer Architects في براغ (أرض 650 م² ومساحة معيشة حتى 350 م²). التصميم واللوحات والموديل هنا أصلية، ولم ننسخ أي رسمة أو صورة من المشروعين.';
+    const refEn = 'The design follows a review of two published projects: Bundle House by NOMO STUDIO in Menorca (350 m², courtyard and stepped volumes) and House Z by Closer Architects in Prague (650 m² plot, up to 350 m² living area). The design, sheets and model here are original; no drawing or image from either project is reproduced.';
+    const refBody = h('div', {},
+      h('div', { style:{ fontWeight:'600', marginBottom:'4px' }, text: t('المراجع', 'References') }),
+      h('div', { class:'muted', text: en ? refEn : refAr }),
+      h('div', { class:'muted', style:{ marginTop:'6px', fontFamily:'var(--font-num)', fontSize:'12px' }, text: 'archdaily.com/1029478/bundle-house-nomo-studio  ·  archdaily.com/796951/house-z-closer-architects' })
+    );
+    wrap.appendChild(h('div', { class:'card', style:{ marginTop:'14px' } },
+      h('div', { class:'bd' },
+        h('div', { class:'row', style:{ gap:'10px', alignItems:'flex-start' } }, ic('info', 16), refBody))));
+  } else {
+    const grid = h('div', { class:'vsheets' });
+    villaSheets().forEach(s => {
+      const thumb = h('div', { class:'vsheet-thumb' });
+      thumb.innerHTML = s.svg;
+      grid.appendChild(h('div', { class:'vsheet', onclick: () => openSheet(s.id) },
+        thumb,
+        h('div', { class:'vsheet-meta' },
+          h('div', { style:{ minWidth:0 } },
+            h('b', { text: s.id + ' · ' + (en ? s.en : s.ar) }),
+            h('span', { class:'muted', text: t('A3 · 1:150 · مراجعة A', 'A3 · 1:150 · Rev A') })),
+          h('div', { class:'row', style:{ gap:'6px' } },
+            h('button', { class:'btn sm ghost', onclick: (e) => { e.stopPropagation(); openSheet(s.id); } }, t('فتح', 'Open')),
+            h('button', { class:'btn sm ghost', onclick: (e) => { e.stopPropagation(); downloadSheet(s); } }, ic('download', 14))))));
+    });
+    wrap.appendChild(grid);
+    wrap.appendChild(h('div', { class:'card', style:{ marginTop:'14px' } }, h('div', { class:'bd' },
+      h('div', { class:'muted', text: t('اللوحات مولّدة من نفس بيانات التصميم اللي بتبني الموديل ثلاثي الأبعاد، فالمساحات والأبعاد متطابقة. كل لوحة تنزل SVG بجودة متجهية تنفع للطباعة A3.', 'The sheets are generated from the same design data that builds the 3D model, so areas and dimensions match. Each sheet downloads as vector SVG, printable at A3.') }))))
+  }
+  return wrap;
+}
+
 /* ==== app.js ==== */
 /* ===== App shell, routing, auth ===== */
 const NAV = [
@@ -3432,6 +4939,7 @@ const NAV = [
   ]},
   { grp:'work', items:[
     { id:'projects', ar:'المشروعات', en:'Projects', ic:'folder' },
+    { id:'villa', ar:'موديل الفيلا 3D', en:'Villa 3D model', ic:'cube' },
     { id:'tasks', ar:'المهام', en:'Tasks', ic:'tasks' },
     { id:'drawings', ar:'الرسومات التنفيذية', en:'Shop drawings', ic:'file' },
     { id:'bim', ar:'لوحة BIM', en:'BIM board', ic:'cube' }
@@ -3571,6 +5079,7 @@ function render() {
   if (!S.session) { renderLogin(); return; }
   closeOverlays();
   if (S.route === 'office') { /* keep */ } else { Office3D.dispose(); }
+  if (S.route !== 'villa' && typeof Villa3D !== 'undefined') Villa3D.dispose();
 
   const root = document.getElementById('app');
   root.innerHTML = '';
@@ -3606,6 +5115,7 @@ function render() {
     departments: [t('الأقسام', 'Departments'), ''],
     projects: [t('المشروعات', 'Projects'), ''],
     project: [t('ملف المشروع', 'Project file'), ''],
+    villa: [t('موديل الفيلا ثلاثي الأبعاد', 'Villa 3D model'), t('موديل تفاعلي ولوحات معمارية', 'Interactive model and architectural sheets')],
     tasks: [t('المهام', 'Tasks'), ''],
     drawings: [t('الرسومات التنفيذية', 'Shop drawings'), ''],
     bim: [t('لوحة BIM', 'BIM board'), ''],
@@ -3633,6 +5143,7 @@ function render() {
       case 'departments': return viewDepartments();
       case 'projects': return viewProjects();
       case 'project': return viewProjectDetail(S.params);
+      case 'villa': return viewVilla();
       case 'tasks': return viewTasks();
       case 'drawings': return viewDrawings();
       case 'bim': return viewBim();
