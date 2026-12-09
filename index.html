@@ -2164,6 +2164,7 @@ const Office3D = (() => {
   let renderer, scene, camera, raf, container, opts, clock;
   let yaw = 0, pitch = 0, keys = {}, avatars = [], disposed = false;
   let pos = { x: 0, z: 11 };
+  const floorLabels = [];
   const EYE = 1.65;
 
   function roomOf(key) { return ROOMS.find(r => r.key === key); }
@@ -2225,6 +2226,7 @@ const Office3D = (() => {
     mesh.rotation.x = -Math.PI / 2;
     mesh.rotation.z = room.z > 0 ? Math.PI : 0;
     mesh.position.set(room.x + room.w / 2, 0.025, room.z + room.d / 2);
+    floorLabels.push(mesh);
     return mesh;
   }
 
@@ -2493,6 +2495,12 @@ const Office3D = (() => {
     updateCamera();
     const t = performance.now() / 1000;
     avatars.forEach(a => { a.position.y = Math.sin(t * 1.6 + a.userData.phase) * 0.02; });
+    for (let i = floorLabels.length - 1; i >= 0; i--) {
+      const m = floorLabels[i];
+      if (!m.parent) { floorLabels.splice(i, 1); continue; }
+      const dx = m.position.x - pos.x, dz = m.position.z - pos.z;
+      m.visible = (dx * dx + dz * dz) > 12;   // hide the floor label of the room you are standing in
+    }
     renderer.render(scene, camera);
     raf = requestAnimationFrame(animate);
   }
