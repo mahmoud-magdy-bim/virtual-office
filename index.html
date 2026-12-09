@@ -4453,34 +4453,95 @@ VILLA.sheets = () => VILLA_SHEETS.list();
 const Villa3D = (() => {
   let renderer = null, scene = null, camera = null, container = null, raf = 0, disposed = false;
   let groups = { gf: null, ff: null, roof: null, site: null };
-  let floorMode = 'both', showLabels = true;
-  let labels = [], labelEl = null;
+  let floorMode = 'both', showLabels = false;
+  let labels = [], labelEl = null, pickers = [], hoverIdx = -1, ray = null;
+  let sunLight = null, hemiLight = null, sunKey = 'noon';
+  const SUN = {
+    morning: { pos: [-26, 15, 15], color: 0xFFE6C4, i: 1.05, hemi: 0.5 },
+    noon: { pos: [5, 33, 11], color: 0xFFF9EF, i: 1.45, hemi: 0.45 },
+    afternoon: { pos: [26, 17, -13], color: 0xFFDDB4, i: 1.0, hemi: 0.42 }
+  };
   let target = null, dist = 46, theta = 0.9, phi = 0.95;
   let tween = null, tmp = null;
   const PX = x => x - 10;
   const PZ = y => -(y - 15);
 
-  const MAT = {};
+  const MAT = {}, TEX = {};
+  function canvasTex(kind) {
+    if (TEX[kind]) return TEX[kind];
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g = c.getContext('2d');
+    const rnd = (x, y) => x + Math.random() * (y - x);
+    if (kind === 'stone') {
+      g.fillStyle = '#E4DBC9'; g.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 42) {
+        g.fillStyle = 'rgba(122,108,88,.22)'; g.fillRect(0, y, 256, 1.4);
+        const off = (y / 42) % 2 ? 40 : 0;
+        for (let x = off; x < 256; x += 80) { g.fillStyle = 'rgba(122,108,88,.18)'; g.fillRect(x, y, 1.4, 42); }
+      }
+      for (let i = 0; i < 2400; i++) {
+        g.fillStyle = 'rgba(' + (rnd(150, 210) | 0) + ',' + (rnd(140, 195) | 0) + ',' + (rnd(118, 168) | 0) + ',' + rnd(0.04, 0.18).toFixed(2) + ')';
+        g.fillRect(rnd(0, 256), rnd(0, 256), rnd(1, 3), rnd(1, 3));
+      }
+    } else if (kind === 'paving') {
+      g.fillStyle = '#D6CFC0'; g.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 64) for (let x = 0; x < 256; x += 64) {
+        g.fillStyle = 'rgba(' + (rnd(200, 220) | 0) + ',' + (rnd(193, 212) | 0) + ',' + (rnd(178, 198) | 0) + ',.55)';
+        g.fillRect(x + 2, y + 2, 60, 60);
+      }
+      g.strokeStyle = 'rgba(120,112,98,.35)'; g.lineWidth = 2;
+      for (let y = 0; y <= 256; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke(); }
+      for (let x = 0; x <= 256; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke(); }
+    } else if (kind === 'lawn') {
+      g.fillStyle = '#7E9464'; g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 6000; i++) {
+        g.fillStyle = 'rgba(' + (rnd(88, 138) | 0) + ',' + (rnd(120, 168) | 0) + ',' + (rnd(70, 108) | 0) + ',' + rnd(0.15, 0.5).toFixed(2) + ')';
+        g.fillRect(rnd(0, 256), rnd(0, 256), rnd(1, 2), rnd(2, 5));
+      }
+    } else if (kind === 'wood') {
+      g.fillStyle = '#A9784B'; g.fillRect(0, 0, 256, 256);
+      for (let x = 0; x < 256; x += 6) {
+        g.fillStyle = 'rgba(' + (rnd(120, 160) | 0) + ',' + (rnd(80, 112) | 0) + ',' + (rnd(46, 70) | 0) + ',.35)';
+        g.fillRect(x, 0, rnd(1, 3), 256);
+      }
+    } else if (kind === 'plaster') {
+      g.fillStyle = '#F4EFE6'; g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 1800; i++) {
+        g.fillStyle = 'rgba(' + (rnd(220, 250) | 0) + ',' + (rnd(214, 244) | 0) + ',' + (rnd(204, 236) | 0) + ',.5)';
+        g.fillRect(rnd(0, 256), rnd(0, 256), rnd(1, 4), rnd(1, 4));
+      }
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    if (THREE.sRGBEncoding && 'encoding' in t) t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = 4;
+    TEX[kind] = t;
+    return t;
+  }
   function mats() {
     if (MAT.wall) return MAT;
-    const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.85, metalness: 0.02 }, o || {}));
-    MAT.wall = M(0xF0EADD);
-    MAT.ext = M(0xDCD1BC);
-    MAT.slab = M(0xCFC7B6);
-    MAT.roof = M(0xE2DACA);
-    MAT.wood = M(0xA9784B, { roughness: 0.7 });
-    MAT.wood2 = M(0x8C6039, { roughness: 0.65 });
-    MAT.fabric = M(0x6E7C86, { roughness: 0.95 });
-    MAT.fabric2 = M(0x9AA6AE, { roughness: 0.95 });
-    MAT.metal = M(0x8C959B, { metalness: 0.55, roughness: 0.4 });
-    MAT.white = M(0xF7F5F0);
-    MAT.dark = M(0x2C3A44);
-    MAT.glass = new THREE.MeshStandardMaterial({ color: 0xA9CBDC, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.34, side: THREE.DoubleSide });
-    MAT.water = new THREE.MeshStandardMaterial({ color: 0x4E8FA8, roughness: 0.15, metalness: 0.35, transparent: true, opacity: 0.9 });
-    MAT.grass = M(0xA9B89B, { roughness: 1 });
-    MAT.paving = M(0xD9D2C4, { roughness: 1 });
-    MAT.stone = M(0xC9BFA8, { roughness: 0.95 });
-    MAT.leaf = M(0x6F8A5E, { roughness: 1 });
+    const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.88, metalness: 0.02 }, o || {}));
+    const rep = (kind, rx, ry) => { const t = canvasTex(kind); const c = t.clone(); c.needsUpdate = true; c.repeat.set(rx, ry); c.wrapS = c.wrapT = THREE.RepeatWrapping; return c; };
+    MAT.wall = new THREE.MeshStandardMaterial({ color: 0xF7F2E9, map: rep('plaster', 3, 2), roughness: 0.95, metalness: 0 });
+    MAT.ext = new THREE.MeshStandardMaterial({ color: 0xEFE6D6, map: rep('stone', 3, 2), roughness: 0.9, metalness: 0 });
+    MAT.slab = M(0xD8D0BF, { roughness: 0.9 });
+    MAT.roof = new THREE.MeshStandardMaterial({ color: 0xE6DECD, map: rep('paving', 4, 3), roughness: 0.95, metalness: 0 });
+    MAT.wood = new THREE.MeshStandardMaterial({ color: 0xB58455, map: rep('wood', 2, 1), roughness: 0.62, metalness: 0.02 });
+    MAT.wood2 = new THREE.MeshStandardMaterial({ color: 0x8C6039, map: rep('wood', 1.5, 1), roughness: 0.58, metalness: 0.02 });
+    MAT.fabric = M(0x6E7C86, { roughness: 0.97 });
+    MAT.fabric2 = M(0x9AA6AE, { roughness: 0.97 });
+    MAT.rug = M(0x8E8676, { roughness: 1 });
+    MAT.metal = M(0x9AA2A8, { metalness: 0.75, roughness: 0.32 });
+    MAT.white = M(0xF8F6F1, { roughness: 0.75 });
+    MAT.dark = M(0x2C3A44, { roughness: 0.6 });
+    MAT.glass = new THREE.MeshPhysicalMaterial({ color: 0xCFE3EE, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.34, envMapIntensity: 1.7, side: THREE.DoubleSide, clearcoat: 1, clearcoatRoughness: 0.04 });
+    MAT.water = new THREE.MeshStandardMaterial({ color: 0x2E7FA0, roughness: 0.04, metalness: 0.4, transparent: true, opacity: 0.92, envMapIntensity: 1.9 });
+    MAT.grass = new THREE.MeshStandardMaterial({ color: 0x8FA37A, map: rep('lawn', 6, 9), roughness: 1, metalness: 0 });
+    MAT.paving = new THREE.MeshStandardMaterial({ color: 0xD6CFC0, map: rep('paving', 5, 4), roughness: 0.95, metalness: 0 });
+    MAT.stone = new THREE.MeshStandardMaterial({ color: 0xD3C9B4, map: rep('stone', 4, 1), roughness: 0.93, metalness: 0 });
+    MAT.leaf = M(0x5F7F4E, { roughness: 1 });
+    MAT.leaf2 = M(0x77935C, { roughness: 1 });
     return MAT;
   }
 
@@ -4550,7 +4611,7 @@ const Villa3D = (() => {
         box(parent, Math.min(w * 0.55, 3.2), 0.42, 0.9, cx2 + (along === 'x' ? 0 : 0), lvl, cz2 + 0.9, M.fabric);
         box(parent, Math.min(w * 0.55, 3.2), 0.75, 0.22, cx2, lvl, cz2 + 1.32, M.fabric);
         box(parent, 1.2, 0.34, 0.7, cx2, lvl, cz2 - 0.1, M.wood);
-        const rug = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w * 0.7, 4), Math.min(d * 0.6, 3)), M.paving);
+        const rug = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w * 0.7, 4), Math.min(d * 0.6, 3)), M.rug);
         rug.rotation.x = -Math.PI / 2; rug.position.set(cx2, lvl + 0.01, cz2 - 0.1); parent.add(rug);
         box(parent, 0.35, 1.1, 2.2, PX(r.x0 + 0.35), lvl, cz2, M.dark);
       } else if (r.kind === 'bed') {
@@ -4607,25 +4668,48 @@ const Villa3D = (() => {
     const P = VILLA.pack();
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 30), M.grass);
     ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.02, 0); ground.receiveShadow = true; parent.add(ground);
-    /* plot boundary wall */
-    [[0, 0, 20, 0.2], [0, 30, 20, 0.2], [0, 0, 0.2, 30], [20, 0, 0.2, 30]].forEach(s => {
-      box(parent, s[2], 1.4, s[3], PX(s[0] + s[2] / 2), 0, PZ(s[1] + s[3] / 2), M.stone);
+    /* paving: south path, driveway, garden path, pool deck */
+    const pave = (x0, x1, y0, y1, h) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), M.paving);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(PX((x0 + x1) / 2), h || 0.006, PZ((y0 + y1) / 2));
+      m.receiveShadow = true; parent.add(m);
+    };
+    pave(2.6, 17.4, 2.2, 3.05);
+    pave(7.6, 12.4, -0.2, 2.4);
+    pave(2.6, 17.4, 16.0, 17.0);
+    pave(P.pool.x0 - 1.6, P.pool.x1 + 1.6, P.pool.y0 - 1.2, P.pool.y1 + 1.2);
+    /* plot wall with coping */
+    [[0, 0, 20, 0.22], [0, 29.8, 20, 0.22], [0, 0, 0.22, 30], [19.78, 0, 0.22, 30]].forEach(s2 => {
+      box(parent, s2[2], 1.5, s2[3], PX(s2[0] + s2[2] / 2), 0, PZ(s2[1] + s2[3] / 2), M.stone);
+      box(parent, s2[2] + 0.08, 0.09, s2[3] + 0.08, PX(s2[0] + s2[2] / 2), 1.5, PZ(s2[1] + s2[3] / 2), M.ext);
     });
-    /* street + driveway */
+    /* street */
     const street = new THREE.Mesh(new THREE.PlaneGeometry(44, 6), M.paving);
-    street.rotation.x = -Math.PI / 2; street.position.set(0, -0.01, PZ(-3)); street.receiveShadow = true; parent.add(street);
-    box(parent, 4.4, 0.04, 3, PX(9.8), 0, PZ(1.5), M.paving, false);
-    /* pool */
-    box(parent, P.pool.x1 - P.pool.x0, 0.12, P.pool.y1 - P.pool.y0, PX((P.pool.x0 + P.pool.x1) / 2), -0.1, PZ((P.pool.y0 + P.pool.y1) / 2), M.white, false);
-    const water = new THREE.Mesh(new THREE.BoxGeometry(P.pool.x1 - P.pool.x0 - 0.2, 0.06, P.pool.y1 - P.pool.y0 - 0.2), M.water);
-    water.position.set(PX((P.pool.x0 + P.pool.x1) / 2), 0.02, PZ((P.pool.y0 + P.pool.y1) / 2)); parent.add(water);
+    street.rotation.x = -Math.PI / 2; street.position.set(0, -0.012, PZ(-3)); street.receiveShadow = true; parent.add(street);
+    /* pool: coping, basin, water */
+    const pw = P.pool.x1 - P.pool.x0, pd = P.pool.y1 - P.pool.y0;
+    const pcx = PX((P.pool.x0 + P.pool.x1) / 2), pcz = PZ((P.pool.y0 + P.pool.y1) / 2);
+    box(parent, pw + 0.7, 0.14, pd + 0.7, pcx, -0.14, pcz, M.ext, false);
+    box(parent, pw, 0.5, pd, pcx, -0.5, pcz, M.white, false);
+    const water = new THREE.Mesh(new THREE.BoxGeometry(pw - 0.12, 0.1, pd - 0.12), M.water);
+    water.position.set(pcx, -0.06, pcz); parent.add(water);
+    /* hedges and shrubs */
+    const shrub = (x, y, s2) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(s2, 10, 8), Math.random() > 0.5 ? M.leaf : M.leaf2);
+      m.position.set(PX(x), s2 * 0.72, PZ(y)); m.castShadow = true; m.receiveShadow = true; parent.add(m);
+    };
+    for (let x = 1.2; x < 19; x += 1.35) shrub(x, 28.9, 0.55 + Math.random() * 0.18);
+    for (let y = 18.2; y < 28; y += 1.6) { shrub(0.9, y, 0.5 + Math.random() * 0.15); shrub(19.1, y, 0.5 + Math.random() * 0.15); }
+    for (let x = 5.2; x < 16.6; x += 1.5) shrub(x, 16.6, 0.34 + Math.random() * 0.12);
     /* trees */
-    [[15.6, 19.4], [16.4, 27.2], [2.6, 27.4], [12.2, 27.4], [3.2, 12.6]].forEach(t => {
-      box(parent, 0.22, 1.6, 0.22, PX(t[0]), 0, PZ(t[1]), M.wood2);
-      const c1 = new THREE.Mesh(new THREE.SphereGeometry(1.25, 12, 10), M.leaf);
-      c1.position.set(PX(t[0]), 2.2, PZ(t[1])); c1.castShadow = true; parent.add(c1);
-      const c2 = new THREE.Mesh(new THREE.SphereGeometry(0.85, 10, 8), M.leaf);
-      c2.position.set(PX(t[0]) + 0.5, 2.8, PZ(t[1]) - 0.3); c2.castShadow = true; parent.add(c2);
+    [[15.6, 19.4], [16.4, 26.6], [2.6, 26.9], [12.2, 27.1], [3.1, 12.2], [17.4, 22.4]].forEach((tr, i) => {
+      const hgt = 1.5 + (i % 2) * 0.4;
+      box(parent, 0.24, hgt, 0.24, PX(tr[0]), 0, PZ(tr[1]), M.wood2);
+      const c1 = new THREE.Mesh(new THREE.SphereGeometry(1.25, 14, 12), i % 2 ? M.leaf2 : M.leaf);
+      c1.position.set(PX(tr[0]), hgt + 0.85, PZ(tr[1])); c1.castShadow = true; c1.receiveShadow = true; parent.add(c1);
+      const c2 = new THREE.Mesh(new THREE.SphereGeometry(0.85, 12, 10), i % 2 ? M.leaf : M.leaf2);
+      c2.position.set(PX(tr[0]) + 0.55, hgt + 1.45, PZ(tr[1]) - 0.3); c2.castShadow = true; parent.add(c2);
     });
   }
 
@@ -4687,9 +4771,13 @@ const Villa3D = (() => {
     groups.gf.visible = g !== 'ff';
     groups.ff.visible = g !== 'gf';
     groups.roof.visible = g !== 'gf';
+    const small = container && container.clientWidth && container.clientWidth < 520;
+    const minA = small ? 17 : 9;
     labels.forEach(l => {
       const isGF = l.floor === 0;
-      l.visible = showLabels && (g === 'both' || (g === 'gf' && isGF) || (g === 'ff' && !isGF));
+      const onFloor = (g === 'both' || (g === 'gf' && isGF) || (g === 'ff' && !isGF));
+      l.base = showLabels && onFloor && l.area >= minA;
+      if (!onFloor) l.hover = false;
     });
   }
 
@@ -4697,16 +4785,40 @@ const Villa3D = (() => {
     const P = VILLA.pack();
     labelEl.innerHTML = '';
     labels = [];
+    pickers = [];
+    const pickMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
     P.floors.forEach(F => {
-      const minA = (container && container.clientWidth && container.clientWidth < 520) ? 17 : 9;
-      F.rooms.filter(r => r.area >= minA).forEach(r => {
+      const grp = groups[F.fi === 0 ? 'gf' : 'ff'];
+      F.rooms.forEach(r => {
         const el = document.createElement('div');
         el.className = 'vlabel';
-        el.innerHTML = `<b>${t(r.ar, r.en)}</b><span>${r.area.toFixed(1)} m²</span>`;
+        el.innerHTML = '<b>' + t(r.ar, r.en) + '</b><span>' + r.area.toFixed(1) + ' m²</span>';
         labelEl.appendChild(el);
-        labels.push({ el, floor: F.fi, x: PX(r.cxx), y: F.F.level + 1.35, z: PZ(r.cyy), visible: true });
+        labels.push({ el, floor: F.fi, area: r.area, x: PX(r.cxx), y: F.F.level + 1.35, z: PZ(r.cyy), base: false, hover: false });
+        const pick = new THREE.Mesh(new THREE.BoxGeometry(Math.max(r.x1 - r.x0, 0.4), 2.4, Math.max(r.y1 - r.y0, 0.4)), pickMat);
+        pick.position.set(PX(r.cxx), F.F.level + 1.2, PZ(r.cyy));
+        pick.userData.li = labels.length - 1;
+        if (grp) grp.add(pick);
+        pickers.push(pick);
       });
     });
+  }
+
+  function pickAt(ev) {
+    if (!renderer || !camera || !ray) return -1;
+    const rect = renderer.domElement.getBoundingClientRect();
+    if (!rect.width || !rect.height) return -1;
+    const ndc = new THREE.Vector2(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const live = pickers.filter(p => p.parent && p.parent.visible);
+    const hits = ray.intersectObjects(live, false);
+    return hits.length ? hits[0].object.userData.li : -1;
+  }
+  function setHover(li) {
+    if (li === hoverIdx) return;
+    hoverIdx = li;
+    labels.forEach((l, i) => { l.hover = i === li; });
+    if (renderer) renderer.domElement.style.cursor = li >= 0 ? 'pointer' : 'grab';
   }
 
   function resize() {
@@ -4736,7 +4848,9 @@ const Villa3D = (() => {
 
   function setView(name, instant) {
     const v = VIEWS[name] || VIEWS.aerial;
-    const to = { theta: v.theta, phi: v.phi, dist: v.dist, tx: v.target[0], ty: v.target[1], tz: v.target[2] };
+    const ar = camera ? camera.aspect : 1.6;
+    const vd = v.dist * (ar < 1 ? 1.26 : ar > 2.6 ? 0.94 : 1);
+    const to = { theta: v.theta, phi: v.phi, dist: vd, tx: v.target[0], ty: v.target[1], tz: v.target[2] };
     if (instant) {
       theta = to.theta; phi = to.phi; dist = to.dist; target.set(to.tx, to.ty, to.tz); placeCamera(); return;
     }
@@ -4802,7 +4916,7 @@ const Villa3D = (() => {
     /* labels */
     const w = container.clientWidth, h = container.clientHeight;
     labels.forEach(l => {
-      if (!l.visible) { l.el.style.display = 'none'; return; }
+      if (!l.base && !l.hover) { l.el.style.display = 'none'; return; }
       tmp.set(l.x, l.y, l.z).project(camera);
       if (tmp.z > 1) { l.el.style.display = 'none'; return; }
       const sx = (tmp.x * 0.5 + 0.5) * w, sy = (-tmp.y * 0.5 + 0.5) * h;
@@ -4813,13 +4927,25 @@ const Villa3D = (() => {
     renderer.render(scene, camera);
   }
 
+  function applySun(k) {
+    const v = SUN[k] || SUN.noon;
+    sunKey = SUN[k] ? k : 'noon';
+    if (sunLight) {
+      sunLight.position.set(v.pos[0], v.pos[1], v.pos[2]);
+      sunLight.color.setHex(v.color);
+      sunLight.intensity = v.i;
+    }
+    if (hemiLight) hemiLight.intensity = v.hemi;
+  }
+
   return {
     mount(el, opts) {
       if (!window.THREE) throw new Error('THREE_UNAVAILABLE');
       container = el; disposed = false;
       floorMode = (opts && opts.floor) || 'both';
+      const small = el.clientWidth < 560;
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.6 : 2));
       if ('outputEncoding' in renderer && window.THREE.sRGBEncoding) renderer.outputEncoding = window.THREE.sRGBEncoding;
       if ('toneMapping' in renderer && window.THREE.ACESFilmicToneMapping) {
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -4831,34 +4957,58 @@ const Villa3D = (() => {
       el.appendChild(renderer.domElement);
 
       scene = new THREE.Scene();
-      scene.background = new THREE.Color(0xDCE6EE);
-      scene.fog = new THREE.Fog(0xDCE6EE, 70, 150);
-      camera = new THREE.PerspectiveCamera(46, el.clientWidth / el.clientHeight, 0.1, 400);
+      /* sky gradient used as both background and image-based lighting */
+      const skyC = document.createElement('canvas'); skyC.width = 32; skyC.height = 256;
+      const sg = skyC.getContext('2d');
+      const gr = sg.createLinearGradient(0, 0, 0, 256);
+      gr.addColorStop(0, '#6C9FC9'); gr.addColorStop(0.40, '#BCD8EA'); gr.addColorStop(0.49, '#E9F0F4');
+      gr.addColorStop(0.55, '#DBD5C7'); gr.addColorStop(1, '#8B8477');
+      sg.fillStyle = gr; sg.fillRect(0, 0, 32, 256);
+      const skyTex = new THREE.CanvasTexture(skyC);
+      skyTex.mapping = THREE.EquirectangularReflectionMapping;
+      if (THREE.sRGBEncoding && 'encoding' in skyTex) skyTex.encoding = THREE.sRGBEncoding;
+      scene.background = skyTex;
+      try {
+        const pm = new THREE.PMREMGenerator(renderer);
+        scene.environment = pm.fromEquirectangular(skyTex).texture;
+        pm.dispose();
+      } catch (e) { /* image-based lighting is optional */ }
+      scene.fog = new THREE.Fog(0xD7E1E9, 64, 180);
+      camera = new THREE.PerspectiveCamera(46, el.clientWidth / el.clientHeight, 0.1, 500);
       target = new THREE.Vector3(0, 1.5, 0);
       tmp = new THREE.Vector3();
+      ray = new THREE.Raycaster();
 
-      const hemi = new THREE.HemisphereLight(0xE8F0F6, 0xC4B79E, 0.75);
-      scene.add(hemi);
-      const sun = new THREE.DirectionalLight(0xFFF3E2, 1.15);
-      sun.position.set(18, 26, 20);
-      sun.castShadow = true;
-      sun.shadow.mapSize.width = sun.shadow.mapSize.height = 2048;
-      const s = 26;
-      sun.shadow.camera.left = -s; sun.shadow.camera.right = s;
-      sun.shadow.camera.top = s; sun.shadow.camera.bottom = -s;
-      sun.shadow.camera.far = 90;
-      sun.shadow.bias = -0.0007;
-      scene.add(sun);
-      const fill = new THREE.DirectionalLight(0xDCE8F2, 0.35);
+      hemiLight = new THREE.HemisphereLight(0xE8F2FA, 0xC9BDA4, 0.45);
+      scene.add(hemiLight);
+      sunLight = new THREE.DirectionalLight(0xFFF9EF, 1.45);
+      sunLight.castShadow = true;
+      const sm = small ? 1024 : 2048;
+      sunLight.shadow.mapSize.width = sunLight.shadow.mapSize.height = sm;
+      const sh = small ? 22 : 24;
+      sunLight.shadow.camera.left = -sh; sunLight.shadow.camera.right = sh;
+      sunLight.shadow.camera.top = sh; sunLight.shadow.camera.bottom = -sh;
+      sunLight.shadow.camera.far = 120;
+      sunLight.shadow.bias = -0.0005;
+      if ('normalBias' in sunLight.shadow) sunLight.shadow.normalBias = 0.02;
+      if ('radius' in sunLight.shadow) sunLight.shadow.radius = 3;
+      scene.add(sunLight);
+      const fill = new THREE.DirectionalLight(0xDCE8F2, 0.28);
       fill.position.set(-16, 12, -18);
       scene.add(fill);
+      applySun(sunKey);
 
       labelEl = document.createElement('div');
       labelEl.className = 'vlabels';
       el.appendChild(labelEl);
-      makeLabels();
       build();
+      makeLabels();
+      applyFloor();
       bindInput();
+      renderer.domElement.style.cursor = 'grab';
+      renderer.domElement.addEventListener('pointermove', ev => { if (ev.buttons) return; setHover(pickAt(ev)); });
+      renderer.domElement.addEventListener('pointerdown', ev => setHover(pickAt(ev)));
+      renderer.domElement.addEventListener('pointerleave', () => setHover(-1));
       setView((opts && opts.view) || 'aerial', true);
       resize();
       window.addEventListener('resize', resize);
@@ -4867,12 +5017,13 @@ const Villa3D = (() => {
     setFloor(mode) { floorMode = mode; applyFloor(); },
     setView(name) { setView(name); },
     setLabels(on) { showLabels = !!on; applyFloor(); },
+    setSun(k) { applySun(k); },
     resize,
     dispose() {
       disposed = true;
       if (raf) cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
-      labels = [];
+      labels = []; pickers = []; hoverIdx = -1;
       if (renderer) {
         renderer.dispose();
         if (renderer.domElement && renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement);
@@ -4977,7 +5128,13 @@ function viewVilla() {
       { key:'garden', label: t('الحديقة', 'Garden'), list: viewBtns },
       { key:'interior', label: t('من الداخل', 'Interior'), list: viewBtns }
     ], k => Villa3D.setView(k)));
-    const lblBtn = h('button', { class:'vseg-b on', onclick: () => {
+    const sunBtns = [];
+    toolbar.appendChild(seg(t('الشمس', 'Sun'), [
+      { key:'morning', label: t('صباح', 'Morning'), list: sunBtns },
+      { key:'noon', label: t('ظهر', 'Noon'), on: true, list: sunBtns },
+      { key:'afternoon', label: t('عصر', 'Afternoon'), list: sunBtns }
+    ], k => Villa3D.setSun(k)));
+    const lblBtn = h('button', { class:'vseg-b', onclick: () => {
       const on = !lblBtn.classList.contains('on');
       lblBtn.classList.toggle('on', on);
       Villa3D.setLabels(on);
