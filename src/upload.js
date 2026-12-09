@@ -78,7 +78,7 @@ function fileField(f, current) {
   wrap.__upload = null;
   const status = h('div', { class:'muted', style:{ fontSize:'11.5px', wordBreak:'break-word' } });
   if (current) status.textContent = t('الملف الحالي: ', 'Current file: ') + String(current).split('/').pop();
-  const input = h('input', { type:'file', style:{ display:'none' } });
+  const input = h('input', { type:'file', 'aria-label': (f.label || 'file'), style:{ position:'absolute', width:'1px', height:'1px', opacity:'0', overflow:'hidden', clip:'rect(0 0 0 0)' } });
   const btn = h('button', { class:'btn sm ghost', type:'button', onclick: (e) => { e.preventDefault(); input.click(); } }, '⭱ ' + t('ارفع ملف', 'Upload file'));
   input.addEventListener('change', async () => {
     const file = input.files && input.files[0];
