@@ -2499,7 +2499,11 @@ const Office3D = (() => {
       const m = floorLabels[i];
       if (!m.parent) { floorLabels.splice(i, 1); continue; }
       const dx = m.position.x - pos.x, dz = m.position.z - pos.z;
-      m.visible = (dx * dx + dz * dz) > 12;   // hide the floor label of the room you are standing in
+      const d = Math.sqrt(dx * dx + dz * dz);
+      // fade floor labels out as you walk up to them, so a nearby room name never fills the view
+      const o = Math.max(0, Math.min(0.85, (d - 7) / 4));
+      m.material.opacity = o;
+      m.visible = o > 0.02;
     }
     renderer.render(scene, camera);
     raf = requestAnimationFrame(animate);
