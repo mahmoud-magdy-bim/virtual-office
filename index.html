@@ -1209,10 +1209,15 @@ async function sbRemoveObject(path) {
 /* open an uploaded file in a new tab through a short-lived signed link */
 async function openStoredFile(meta) {
   if (!meta || !meta.path) return toast(t('مفيش ملف مرفوع', 'No uploaded file'), 'bad');
+  /* open the tab synchronously inside the click, then point it at the signed link,
+     otherwise the browser blocks the popup that arrives after the await */
+  let win = null;
+  try { win = window.open('about:blank', '_blank'); } catch (e) { win = null; }
   try {
     const url = await sbSignedUrl(meta.path, 3600);
-    window.open(url, '_blank', 'noopener');
+    if (win && !win.closed) win.location.href = url; else window.location.href = url;
   } catch (e) {
+    if (win && !win.closed) win.close();
     toast(t('تعذر فتح الملف: ', 'Could not open the file: ') + (e.message || ''), 'bad');
   }
 }
