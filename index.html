@@ -4006,7 +4006,7 @@ const VILLA = (() => {
       if (ratio - need < worst.ratio - worst.need) { worst = { ratio: ratio, name: r.en, need: need }; }
     }));
     R('Q-03', 'Daylight and ventilation (rooms with openings)', 'الإضاءة والتهوية (الغرف ذات الفتحات)', 'L119/08 ER art. 93(a)', '>= 8% rooms, 10% utilities', lightFails + ' of ' + tested + ' rooms below, tightest ' + worst.name + ' ' + (worst.ratio * 100).toFixed(1) + '% vs ' + (worst.need * 100) + '%', lightFails === 0, true);
-    R('Q-03b', 'Internal utility rooms: mechanical extract', 'غرف خدمة داخلية: شفط ميكانيكي', 'art. 93 / practice (allowance for mechanical ventilation not confirmed in the text read)', 'extract shaft drawn in every utility room with no external opening', shafted.length + ' rooms with a 0.30 x 0.30 m shaft: ' + shafted.join(', '), shafted.length > 0, false, 'drawn on A-101/A-102/I-101/I-102; the clause allowing this was not found in the sources read, so it stays approximate');
+    R('Q-03b', 'Internal utility rooms: mechanical extract', 'غرف خدمة داخلية: شفط ميكانيكي', 'art. 93 / practice (approx.)', 'shaft in internal utility rooms', shafted.length + ' rooms with a 0.30 x 0.30 m shaft: ' + shafted.join(', '), shafted.length > 0, false, 'drawn on A-101/A-102/I-101/I-102; the clause allowing this was not found in the sources read, so it stays approximate');
     let minDoor = 9, minDoorName = '';
     P.floors.forEach(F => F.openings.filter(o => o.type === 'door').forEach(o => {
       if (o.w < minDoor) { minDoor = o.w; minDoorName = String(o.pair || 'exterior').split('|')[0]; }
