@@ -2200,6 +2200,29 @@ const Office3D = (() => {
     ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
 
+  function floorLabel(room, text, sub) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 220;
+    const x = c.getContext('2d');
+    x.clearRect(0, 0, 512, 220);
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = '#2C3944';
+    x.font = '700 52px "Segoe UI",Tahoma,sans-serif';
+    x.fillText(text, 256, sub ? 88 : 110);
+    if (sub) {
+      x.fillStyle = '#9A7A34';
+      x.font = '600 34px "Segoe UI",Tahoma,sans-serif';
+      x.fillText(sub, 256, 148);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.minFilter = THREE.LinearFilter;
+    const w = Math.min(room.w - 2.4, 5.4);
+    const h = w * (220 / 512);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map:tex, transparent:true, opacity:0.85, depthWrite:false }));
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(room.x + room.w / 2, 0.025, room.z + room.d / 2);
+    return mesh;
+  }
+
   function wall(group, x1, z1, x2, z2, mat) {
     const len = Math.hypot(x2 - x1, z2 - z1);
     const h = OFFICE.wallH, th = 0.14;
@@ -2251,7 +2274,7 @@ const Office3D = (() => {
     head.position.y = 1.5; g.add(head);
     const cap = new THREE.Mesh(new THREE.SphereGeometry(0.168, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hair);
     cap.position.y = 1.515; g.add(cap);
-    const label = labelSprite(emp.name.split(' ').slice(0, 3).join(' '), '', 0.55);
+    const label = labelSprite(emp.name.split(' ').slice(0, 3).join(' '), '', 0.42);
     label.position.y = 2.05;
     g.add(label);
     g.userData = { empId: emp.id, baseY: 0, phase: Math.random() * Math.PI * 2 };
@@ -2353,9 +2376,7 @@ const Office3D = (() => {
       const matFloor = new THREE.MeshStandardMaterial({ color: col.clone().lerp(new THREE.Color(0xffffff), .82), roughness:.9 });
       buildRoom(wallGroup, room, matWall, matFloor);
 
-      const lbl = labelSprite(lang() === 'en' ? room.en : room.ar, dep ? nameOf(dep) : '', 0.62);
-      lbl.position.set(room.x + room.w / 2, 3.05, room.z + room.d / 2);
-      scene.add(lbl);
+      scene.add(floorLabel(room, lang() === 'en' ? room.en : room.ar, dep ? nameOf(dep) : ''));
 
       // furniture + people
       const emps = all('employees').filter(e => e.deptId === (dep ? dep.id : ''));
