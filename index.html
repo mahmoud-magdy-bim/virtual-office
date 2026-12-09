@@ -180,6 +180,10 @@ html[dir="rtl"] .toast{transform:translateX(50%)}
   .g2,.g3,.g4{grid-template-columns:1fr}
   .form-grid{grid-template-columns:1fr}
   .office-shell{height:62vh}
+  .office-hud{max-width:calc(100% - 24px);flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  .office-hud::-webkit-scrollbar{display:none}
+  .office-hud .chip{flex:0 0 auto;font-size:11px;padding:4px 10px}
+  .office-tip{font-size:10.5px;padding:6px 9px;max-width:calc(100% - 24px)}
   .office-side{display:none}
   .topbar{padding:9px 12px}
   .searchbox .input{min-width:0;width:100%}
