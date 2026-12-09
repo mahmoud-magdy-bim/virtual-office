@@ -4701,7 +4701,7 @@ const Villa3D = (() => {
       F.rooms.filter(r => r.area >= 9).forEach(r => {
         const el = document.createElement('div');
         el.className = 'vlabel';
-        el.innerHTML = `<b>${r.ar}</b><span>${r.area.toFixed(1)} m²</span>`;
+        el.innerHTML = `<b>${t(r.ar, r.en)}</b><span>${r.area.toFixed(1)} m²</span>`;
         labelEl.appendChild(el);
         labels.push({ el, floor: F.fi, x: PX(r.cxx), y: F.F.level + 1.35, z: PZ(r.cyy), visible: true });
       });
