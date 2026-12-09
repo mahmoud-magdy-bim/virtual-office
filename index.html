@@ -3182,7 +3182,16 @@ function viewFiles() {
           if (f.link && String(f.link).indexOf('sheet:') === 0) return openBtn(t('فتح اللوحة', 'Open sheet'), () => openSheet(String(f.link).slice(6)));
           if (f.link) return h('a', { class:'badge info', href:f.link, target:'_blank', rel:'noopener' }, t('فتح', 'Open'));
           return h('span', { class:'muted' }, '—');
-        } }
+        } },
+      { label: '', render: f => can('files') ? h('button', { class:'btn sm danger', onclick: (e) => {
+          e.stopPropagation();
+          confirmDialog(t('حذف الملف؟', 'Delete this document?'), async () => {
+            const path = f.fileMeta && f.fileMeta.path;
+            remove('files', f.id);
+            if (path && typeof sbRemoveObject === 'function') { try { await sbRemoveObject(path); } catch (err) {} }
+            render();
+          });
+        } }, '🗑') : null }
     ]
   }));
   return wrap;
