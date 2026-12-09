@@ -244,20 +244,8 @@ function viewSettings() {
   const wrap = h('div', {});
   wrap.appendChild(pageHead(t('الإعدادات', 'Settings'), t('الشركة، الحسابات والصلاحيات، البيانات، والتكاملات.', 'Company, accounts and permissions, data, integrations.')));
 
-  /* company */
-  const nameIn = h('input', { class:'input', value: (S.db.meta.companyName || ''), placeholder: t('اسم الشركة (يتم تحديده لاحقاً)', 'Company name (to be decided)') });
-  wrap.appendChild(h('div', { class:'card', style:{ marginBottom:'14px' } },
-    h('div', { class:'hd' }, h('h2', {}, t('هوية الشركة', 'Company identity'))),
-    h('div', { class:'bd' },
-      h('div', { class:'form-grid' },
-        h('div', { class:'field' }, h('label', {}, t('اسم الشركة', 'Company name')), nameIn,
-          h('div', { class:'muted', text: t('فاضي = يظهر "المقر الافتراضي".', 'Empty = shows "Virtual Office".') })),
-        h('div', { class:'field' }, h('label', {}, t('اللغة', 'Language')),
-          (() => { const s = h('select', { class:'input' }, h('option', { value:'ar' }, 'العربية'), h('option', { value:'en' }, 'English')); s.value = S.db.meta.lang; s.addEventListener('change', () => { S.db.meta.lang = s.value; saveDB(); render(); }); return s; })()),
-        h('div', { class:'field' }, h('label', {}, t('المظهر', 'Theme')),
-          (() => { const s = h('select', { class:'input' }, h('option', { value:'light' }, t('نهاري', 'Light')), h('option', { value:'dark' }, t('ليلي', 'Dark'))); s.value = S.db.meta.theme; s.addEventListener('change', () => { S.db.meta.theme = s.value; saveDB(); applyTheme(); }); return s; })())),
-      h('div', { class:'row', style:{ marginTop:'12px' } },
-        h('button', { class:'btn', onclick: () => { S.db.meta.companyName = nameIn.value.trim(); saveDB(); log('company', 'Name set'); render(); toast(t('تم الحفظ', 'Saved')); } }, t('حفظ', 'Save'))))));
+  /* company profile */
+  wrap.appendChild(companyCard());
 
   /* team & access (real accounts on the server) */
   wrap.appendChild(teamCard());
@@ -295,6 +283,45 @@ function viewSettings() {
               'Storage: the company database on the server — each user sees their own copy, changes save immediately and appear on any device. Export is an extra backup.')
           : t('التخزين: localStorage في نفس المتصفح (وضع تطوير محلي).', 'Storage: localStorage in this browser (local development mode).')))));
   return wrap;
+}
+
+function companyCard() {
+  const co = Object.assign({ activity:'', services:[], clients:'' }, (S.db.meta && S.db.meta.company) || {});
+  const nameIn = h('input', { class:'input', value: (S.db.meta.companyName || ''), placeholder: t('اسم الشركة', 'Company name') });
+  const actIn = h('input', { class:'input', value: co.activity || '', placeholder: t('نشاط الشركة — مثال: استشارات معمارية وهندسية', 'Activity — e.g. architecture and engineering consultancy') });
+  const cliIn = h('input', { class:'input', value: co.clients || '', placeholder: t('أنواع العملاء — أفراد، مطورون، شركات', 'Client types — individuals, developers, companies') });
+  const chosen = new Set(co.services || []);
+  const boxes = h('div', { class:'row', style:{ gap:'10px', flexWrap:'wrap', marginTop:'2px' } });
+  Object.keys(ENUM.services).forEach(k => {
+    const cb = h('input', { type:'checkbox' });
+    cb.checked = chosen.has(k);
+    cb.addEventListener('change', () => { if (cb.checked) chosen.add(k); else chosen.delete(k); });
+    boxes.appendChild(h('label', { class:'row', style:{ gap:'6px', alignItems:'center', fontSize:'12.5px', cursor:'pointer' } }, cb, h('span', { text: label('services', k) })));
+  });
+  const save = () => {
+    S.db.meta.companyName = nameIn.value.trim();
+    S.db.meta.company = { activity: actIn.value.trim(), services: Array.from(chosen), clients: cliIn.value.trim() };
+    saveDB(); log('company', 'Profile updated');
+    toast(t('تم حفظ بيانات الشركة', 'Company profile saved'));
+    render();
+  };
+  return h('div', { class:'card', style:{ marginBottom:'14px' } },
+    h('div', { class:'hd' }, h('h2', {}, t('هوية الشركة', 'Company identity'))),
+    h('div', { class:'bd' },
+      h('div', { class:'form-grid' },
+        h('div', { class:'field' }, h('label', {}, t('اسم الشركة', 'Company name')), nameIn,
+          h('div', { class:'muted', text: t('فاضي = يظهر "المقر الافتراضي".', 'Empty = shows "Virtual Office".') })),
+        h('div', { class:'field' }, h('label', {}, t('نشاط الشركة', 'Activity')), actIn),
+        h('div', { class:'field' }, h('label', {}, t('أنواع العملاء', 'Client types')), cliIn),
+        h('div', { class:'field' }, h('label', {}, t('اللغة', 'Language')),
+          (() => { const sel = h('select', { class:'input' }, h('option', { value:'ar' }, 'العربية'), h('option', { value:'en' }, 'English')); sel.value = S.db.meta.lang; sel.addEventListener('change', () => { S.db.meta.lang = sel.value; saveDB(); render(); }); return sel; })()),
+        h('div', { class:'field' }, h('label', {}, t('المظهر', 'Theme')),
+          (() => { const sel = h('select', { class:'input' }, h('option', { value:'light' }, t('نهاري', 'Light')), h('option', { value:'dark' }, t('ليلي', 'Dark'))); sel.value = S.db.meta.theme; sel.addEventListener('change', () => { S.db.meta.theme = sel.value; saveDB(); applyTheme(); }); return sel; })())),
+      h('div', { class:'field', style:{ marginTop:'12px' } },
+        h('label', {}, t('خدمات الشركة', 'Services'), h('span', { class:'muted', style:{ fontWeight:'400' } }, ' — ' + t('اختار اللي بتقدمه فعلًا', 'pick the ones you actually offer'))),
+        boxes),
+      h('div', { class:'row', style:{ marginTop:'14px' } },
+        h('button', { class:'btn', onclick: save }, t('حفظ', 'Save')))));
 }
 
 function teamCard() {

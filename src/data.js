@@ -116,6 +116,34 @@ const ENUM = {
     progress:{ ar: 'جاري الحل', en: 'In progress', c: 'warn' },
     closed:  { ar: 'مغلق',     en: 'Closed',  c: 'ok' }
   },
+  services: {
+    arch:     { ar:'التصميم المعماري',        en:'Architectural design' },
+    tech:     { ar:'المكتب الفني',            en:'Technical office' },
+    bim:      { ar:'نمذجة BIM',               en:'BIM modelling' },
+    interior: { ar:'التصميم الداخلي',         en:'Interior design' },
+    facade:   { ar:'تصميم الواجهات',          en:'Facade design' },
+    docs:     { ar:'مستندات التنفيذ',         en:'Construction documents' },
+    boq:      { ar:'حصر الكميات والمواصفات',   en:'BOQ & specifications' },
+    site:     { ar:'متابعة الموقع',           en:'Site supervision' }
+  },
+  jobRoles: {
+    principal:    { ar:'مهندس أول / شريك',      en:'Principal architect' },
+    senior_arch:  { ar:'مهندس معماري أول',      en:'Senior architect' },
+    architect:    { ar:'مهندس معماري',          en:'Architect' },
+    junior_arch:  { ar:'مهندس معماري مبتدئ',    en:'Junior architect' },
+    bim_coord:    { ar:'منسق BIM',              en:'BIM coordinator' },
+    bim_modeler:  { ar:'نمذجي BIM',             en:'BIM modeler' },
+    structural:   { ar:'مهندس إنشائي',          en:'Structural engineer' },
+    mep:          { ar:'مهندس كهروميكانيكا',    en:'MEP engineer' },
+    shop:         { ar:'مهندس رسومات تنفيذية',  en:'Shop drawing engineer' },
+    draftsman:    { ar:'رسام هندسي',            en:'Draftsman' },
+    qs:           { ar:'مهندس كميات',           en:'Quantity surveyor' },
+    boq_eng:      { ar:'مهندس حصر وتسعير',      en:'BOQ engineer' },
+    interior_des: { ar:'مصمم داخلي',            en:'Interior designer' },
+    pm:           { ar:'مدير مشروع',            en:'Project manager' },
+    site_eng:     { ar:'مهندس موقع',            en:'Site engineer' },
+    doc_ctrl:     { ar:'مراقب مستندات',         en:'Document controller' }
+  },
   roles: {
     owner:       { ar: 'مالك الشركة', en: 'Owner' },
     pm:          { ar: 'مدير مشروع',  en: 'Project Manager' },

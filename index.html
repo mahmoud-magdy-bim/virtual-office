@@ -697,6 +697,34 @@ const ENUM = {
     progress:{ ar: 'جاري الحل', en: 'In progress', c: 'warn' },
     closed:  { ar: 'مغلق',     en: 'Closed',  c: 'ok' }
   },
+  services: {
+    arch:     { ar:'التصميم المعماري',        en:'Architectural design' },
+    tech:     { ar:'المكتب الفني',            en:'Technical office' },
+    bim:      { ar:'نمذجة BIM',               en:'BIM modelling' },
+    interior: { ar:'التصميم الداخلي',         en:'Interior design' },
+    facade:   { ar:'تصميم الواجهات',          en:'Facade design' },
+    docs:     { ar:'مستندات التنفيذ',         en:'Construction documents' },
+    boq:      { ar:'حصر الكميات والمواصفات',   en:'BOQ & specifications' },
+    site:     { ar:'متابعة الموقع',           en:'Site supervision' }
+  },
+  jobRoles: {
+    principal:    { ar:'مهندس أول / شريك',      en:'Principal architect' },
+    senior_arch:  { ar:'مهندس معماري أول',      en:'Senior architect' },
+    architect:    { ar:'مهندس معماري',          en:'Architect' },
+    junior_arch:  { ar:'مهندس معماري مبتدئ',    en:'Junior architect' },
+    bim_coord:    { ar:'منسق BIM',              en:'BIM coordinator' },
+    bim_modeler:  { ar:'نمذجي BIM',             en:'BIM modeler' },
+    structural:   { ar:'مهندس إنشائي',          en:'Structural engineer' },
+    mep:          { ar:'مهندس كهروميكانيكا',    en:'MEP engineer' },
+    shop:         { ar:'مهندس رسومات تنفيذية',  en:'Shop drawing engineer' },
+    draftsman:    { ar:'رسام هندسي',            en:'Draftsman' },
+    qs:           { ar:'مهندس كميات',           en:'Quantity surveyor' },
+    boq_eng:      { ar:'مهندس حصر وتسعير',      en:'BOQ engineer' },
+    interior_des: { ar:'مصمم داخلي',            en:'Interior designer' },
+    pm:           { ar:'مدير مشروع',            en:'Project manager' },
+    site_eng:     { ar:'مهندس موقع',            en:'Site engineer' },
+    doc_ctrl:     { ar:'مراقب مستندات',         en:'Document controller' }
+  },
   roles: {
     owner:       { ar: 'مالك الشركة', en: 'Owner' },
     pm:          { ar: 'مدير مشروع',  en: 'Project Manager' },
@@ -2247,8 +2275,12 @@ function openEmployeeForm(id) {
     values: e || { status:'active', deptId: (all('departments')[0] || {}).id },
     fields: [
       { key:'name', label: t('الاسم', 'Name'), required:true, placeholder: t('م. اسم المهندس', 'Engineer name') },
-      { key:'titleAr', label: t('المسمى الوظيفي (عربي)', 'Job title (Arabic)'), required:true },
+      { key:'roleKey', label: t('الدور من الكتالوج', 'Role (catalogue)'), type:'select', options: () => [{ value:'', label:'—' }].concat(optEnum('jobRoles')),
+        hint: t('اختيار الدور بيملأ المسمى تلقائيًا. تقدر تعدّل المسمى بعدها.', 'Picking a role fills the title automatically; you can still edit it.') },
+      { key:'titleAr', label: t('المسمى الوظيفي (عربي)', 'Job title (Arabic)') },
       { key:'titleEn', label: t('المسمى الوظيفي (إنجليزي)', 'Job title (English)') },
+      { key:'extraRolesText', label: t('أدوار إضافية (مفصولة بفاصلة)', 'Additional roles (comma separated)'),
+        hint: t('الشخص الواحد ممكن يشتغل بأكتر من دور، مثال: مهندس معماري، منسق BIM.', 'One person can hold more than one role, e.g. Architect, BIM coordinator.') },
       { key:'deptId', label: t('القسم', 'Department'), type:'select', options: optDepts, required:true },
       { key:'status', label: t('الحالة', 'Status'), type:'select', options: optEnum('empStatus'), required:true },
       { key:'email', label: t('البريد', 'Email'), type:'email' },
@@ -2256,6 +2288,15 @@ function openEmployeeForm(id) {
       { key:'responsibilities', label: t('المسؤوليات', 'Responsibilities'), type:'textarea', full:true }
     ],
     onSubmit: (v) => {
+      if (v.roleKey && ENUM.jobRoles[v.roleKey]) {
+        if (!v.titleAr) v.titleAr = ENUM.jobRoles[v.roleKey].ar;
+        if (!v.titleEn) v.titleEn = ENUM.jobRoles[v.roleKey].en;
+      }
+      if (v.extraRolesText !== undefined) {
+        v.roles = String(v.extraRolesText).split(/[,،]/).map(x => x.trim()).filter(Boolean);
+        delete v.extraRolesText;
+      }
+      if (!v.titleAr && !v.titleEn && !v.roleKey) { toast(t('اختار دور أو اكتب مسمى', 'Pick a role or type a title'), 'bad'); return false; }
       if (e) { update('employees', e.id, v); toast(t('تم الحفظ', 'Saved')); }
       else { insert('employees', Object.assign({ isDemo:false, avatar:{ suit: colorFor(v.name) } }, v)); toast(t('تمت إضافة الموظف', 'Employee added')); }
       render();
@@ -3097,20 +3138,8 @@ function viewSettings() {
   const wrap = h('div', {});
   wrap.appendChild(pageHead(t('الإعدادات', 'Settings'), t('الشركة، الحسابات والصلاحيات، البيانات، والتكاملات.', 'Company, accounts and permissions, data, integrations.')));
 
-  /* company */
-  const nameIn = h('input', { class:'input', value: (S.db.meta.companyName || ''), placeholder: t('اسم الشركة (يتم تحديده لاحقاً)', 'Company name (to be decided)') });
-  wrap.appendChild(h('div', { class:'card', style:{ marginBottom:'14px' } },
-    h('div', { class:'hd' }, h('h2', {}, t('هوية الشركة', 'Company identity'))),
-    h('div', { class:'bd' },
-      h('div', { class:'form-grid' },
-        h('div', { class:'field' }, h('label', {}, t('اسم الشركة', 'Company name')), nameIn,
-          h('div', { class:'muted', text: t('فاضي = يظهر "المقر الافتراضي".', 'Empty = shows "Virtual Office".') })),
-        h('div', { class:'field' }, h('label', {}, t('اللغة', 'Language')),
-          (() => { const s = h('select', { class:'input' }, h('option', { value:'ar' }, 'العربية'), h('option', { value:'en' }, 'English')); s.value = S.db.meta.lang; s.addEventListener('change', () => { S.db.meta.lang = s.value; saveDB(); render(); }); return s; })()),
-        h('div', { class:'field' }, h('label', {}, t('المظهر', 'Theme')),
-          (() => { const s = h('select', { class:'input' }, h('option', { value:'light' }, t('نهاري', 'Light')), h('option', { value:'dark' }, t('ليلي', 'Dark'))); s.value = S.db.meta.theme; s.addEventListener('change', () => { S.db.meta.theme = s.value; saveDB(); applyTheme(); }); return s; })())),
-      h('div', { class:'row', style:{ marginTop:'12px' } },
-        h('button', { class:'btn', onclick: () => { S.db.meta.companyName = nameIn.value.trim(); saveDB(); log('company', 'Name set'); render(); toast(t('تم الحفظ', 'Saved')); } }, t('حفظ', 'Save'))))));
+  /* company profile */
+  wrap.appendChild(companyCard());
 
   /* team & access (real accounts on the server) */
   wrap.appendChild(teamCard());
@@ -3148,6 +3177,45 @@ function viewSettings() {
               'Storage: the company database on the server — each user sees their own copy, changes save immediately and appear on any device. Export is an extra backup.')
           : t('التخزين: localStorage في نفس المتصفح (وضع تطوير محلي).', 'Storage: localStorage in this browser (local development mode).')))));
   return wrap;
+}
+
+function companyCard() {
+  const co = Object.assign({ activity:'', services:[], clients:'' }, (S.db.meta && S.db.meta.company) || {});
+  const nameIn = h('input', { class:'input', value: (S.db.meta.companyName || ''), placeholder: t('اسم الشركة', 'Company name') });
+  const actIn = h('input', { class:'input', value: co.activity || '', placeholder: t('نشاط الشركة — مثال: استشارات معمارية وهندسية', 'Activity — e.g. architecture and engineering consultancy') });
+  const cliIn = h('input', { class:'input', value: co.clients || '', placeholder: t('أنواع العملاء — أفراد، مطورون، شركات', 'Client types — individuals, developers, companies') });
+  const chosen = new Set(co.services || []);
+  const boxes = h('div', { class:'row', style:{ gap:'10px', flexWrap:'wrap', marginTop:'2px' } });
+  Object.keys(ENUM.services).forEach(k => {
+    const cb = h('input', { type:'checkbox' });
+    cb.checked = chosen.has(k);
+    cb.addEventListener('change', () => { if (cb.checked) chosen.add(k); else chosen.delete(k); });
+    boxes.appendChild(h('label', { class:'row', style:{ gap:'6px', alignItems:'center', fontSize:'12.5px', cursor:'pointer' } }, cb, h('span', { text: label('services', k) })));
+  });
+  const save = () => {
+    S.db.meta.companyName = nameIn.value.trim();
+    S.db.meta.company = { activity: actIn.value.trim(), services: Array.from(chosen), clients: cliIn.value.trim() };
+    saveDB(); log('company', 'Profile updated');
+    toast(t('تم حفظ بيانات الشركة', 'Company profile saved'));
+    render();
+  };
+  return h('div', { class:'card', style:{ marginBottom:'14px' } },
+    h('div', { class:'hd' }, h('h2', {}, t('هوية الشركة', 'Company identity'))),
+    h('div', { class:'bd' },
+      h('div', { class:'form-grid' },
+        h('div', { class:'field' }, h('label', {}, t('اسم الشركة', 'Company name')), nameIn,
+          h('div', { class:'muted', text: t('فاضي = يظهر "المقر الافتراضي".', 'Empty = shows "Virtual Office".') })),
+        h('div', { class:'field' }, h('label', {}, t('نشاط الشركة', 'Activity')), actIn),
+        h('div', { class:'field' }, h('label', {}, t('أنواع العملاء', 'Client types')), cliIn),
+        h('div', { class:'field' }, h('label', {}, t('اللغة', 'Language')),
+          (() => { const sel = h('select', { class:'input' }, h('option', { value:'ar' }, 'العربية'), h('option', { value:'en' }, 'English')); sel.value = S.db.meta.lang; sel.addEventListener('change', () => { S.db.meta.lang = sel.value; saveDB(); render(); }); return sel; })()),
+        h('div', { class:'field' }, h('label', {}, t('المظهر', 'Theme')),
+          (() => { const sel = h('select', { class:'input' }, h('option', { value:'light' }, t('نهاري', 'Light')), h('option', { value:'dark' }, t('ليلي', 'Dark'))); sel.value = S.db.meta.theme; sel.addEventListener('change', () => { S.db.meta.theme = sel.value; saveDB(); applyTheme(); }); return sel; })())),
+      h('div', { class:'field', style:{ marginTop:'12px' } },
+        h('label', {}, t('خدمات الشركة', 'Services'), h('span', { class:'muted', style:{ fontWeight:'400' } }, ' — ' + t('اختار اللي بتقدمه فعلًا', 'pick the ones you actually offer'))),
+        boxes),
+      h('div', { class:'row', style:{ marginTop:'14px' } },
+        h('button', { class:'btn', onclick: save }, t('حفظ', 'Save')))));
 }
 
 function teamCard() {

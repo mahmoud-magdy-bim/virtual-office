@@ -267,8 +267,12 @@ function openEmployeeForm(id) {
     values: e || { status:'active', deptId: (all('departments')[0] || {}).id },
     fields: [
       { key:'name', label: t('الاسم', 'Name'), required:true, placeholder: t('م. اسم المهندس', 'Engineer name') },
-      { key:'titleAr', label: t('المسمى الوظيفي (عربي)', 'Job title (Arabic)'), required:true },
+      { key:'roleKey', label: t('الدور من الكتالوج', 'Role (catalogue)'), type:'select', options: () => [{ value:'', label:'—' }].concat(optEnum('jobRoles')),
+        hint: t('اختيار الدور بيملأ المسمى تلقائيًا. تقدر تعدّل المسمى بعدها.', 'Picking a role fills the title automatically; you can still edit it.') },
+      { key:'titleAr', label: t('المسمى الوظيفي (عربي)', 'Job title (Arabic)') },
       { key:'titleEn', label: t('المسمى الوظيفي (إنجليزي)', 'Job title (English)') },
+      { key:'extraRolesText', label: t('أدوار إضافية (مفصولة بفاصلة)', 'Additional roles (comma separated)'),
+        hint: t('الشخص الواحد ممكن يشتغل بأكتر من دور، مثال: مهندس معماري، منسق BIM.', 'One person can hold more than one role, e.g. Architect, BIM coordinator.') },
       { key:'deptId', label: t('القسم', 'Department'), type:'select', options: optDepts, required:true },
       { key:'status', label: t('الحالة', 'Status'), type:'select', options: optEnum('empStatus'), required:true },
       { key:'email', label: t('البريد', 'Email'), type:'email' },
@@ -276,6 +280,15 @@ function openEmployeeForm(id) {
       { key:'responsibilities', label: t('المسؤوليات', 'Responsibilities'), type:'textarea', full:true }
     ],
     onSubmit: (v) => {
+      if (v.roleKey && ENUM.jobRoles[v.roleKey]) {
+        if (!v.titleAr) v.titleAr = ENUM.jobRoles[v.roleKey].ar;
+        if (!v.titleEn) v.titleEn = ENUM.jobRoles[v.roleKey].en;
+      }
+      if (v.extraRolesText !== undefined) {
+        v.roles = String(v.extraRolesText).split(/[,،]/).map(x => x.trim()).filter(Boolean);
+        delete v.extraRolesText;
+      }
+      if (!v.titleAr && !v.titleEn && !v.roleKey) { toast(t('اختار دور أو اكتب مسمى', 'Pick a role or type a title'), 'bad'); return false; }
       if (e) { update('employees', e.id, v); toast(t('تم الحفظ', 'Saved')); }
       else { insert('employees', Object.assign({ isDemo:false, avatar:{ suit: colorFor(v.name) } }, v)); toast(t('تمت إضافة الموظف', 'Employee added')); }
       render();
