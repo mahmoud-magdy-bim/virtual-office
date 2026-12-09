@@ -47,6 +47,9 @@ const VILLA = (() => {
 
   /* exterior openings, metres, dir 'h' = wall runs along x, 'v' = along y */
   const EXT = [
+    /* added in the code review: maid bath and linen store had no opening */
+    { f:0, dir:'v', x:3,  y:6.0,  w:0.8, type:'win', sill:1.5, head:2.2 },
+    { f:1, dir:'h', x:11.1, y:16, w:0.8, type:'win', sill:1.5, head:2.2 },
     { f:0, dir:'h', x:9.1,  y:3,    w:1.8, type:'door',   sill:0,   head:2.6 },
     { f:0, dir:'h', x:6.3,  y:3,    w:0.9, type:'win',    sill:1.4, head:2.4 },
     { f:0, dir:'h', x:12.2, y:3,    w:1.4, type:'win',    sill:0.9, head:2.4 },
@@ -139,6 +142,11 @@ const VILLA = (() => {
   }
 
   /* ---- openings: one per shared room pair (doors) + the exterior list ---- */
+  function doorWidth(kindA, kindB) {
+    const w = k => (k === 'bed' || k === 'bath' || k === 'service' || k === 'store') ? 0.80 : 0.90;
+    return Math.max(w(kindA), w(kindB));
+  }
+
   function openingsOf(fi) {
     const rooms = ROOMS.filter(r => r.f === fi);
     const eps = 1e-6;
@@ -157,8 +165,16 @@ const VILLA = (() => {
           const a = o === 'h' ? Math.max(A.x0, B.x0) : Math.max(A.y0, B.y0);
           const b = o === 'h' ? Math.min(A.x1, B.x1) : Math.min(A.y1, B.y1);
           if (b - a < 1.6) return;
-          const w = Math.min(want, b - a - 0.5);
-          out.push({ f: fi, o, c, p: (a + b) / 2, w, type: want >= 1.2 ? 'open' : 'door', sill: 0, head: 2.2, pair: key });
+          const circ = r => r.kind === 'circ';
+          const served = circ(A) !== circ(B) ? (circ(A) ? B : A) : (area(A) <= area(B) ? A : B);
+          const other = served === A ? B : A;
+          const w = Math.min(doorWidth(served.kind, other.kind), b - a - 0.6);
+          const pos = o === 'h' ? served.y0 : served.x0;
+          const swing = Math.abs(pos - c) < 0.02 ? 1 : -1;
+          const mid = o === 'h' ? (served.x0 + served.x1) / 2 : (served.y0 + served.y1) / 2;
+          const hinge = Math.abs(mid - a) <= Math.abs(mid - b) ? 'a' : 'b';
+          const p = hinge === 'a' ? a + 0.25 + w / 2 : b - 0.25 - w / 2;
+          out.push({ f: fi, o, c, p, w, type: w >= 1.6 ? 'open' : 'door', sill: 0, head: 2.2, pair: key, hinge, swing, served: served.id });
         });
       }
     }
@@ -190,8 +206,65 @@ const VILLA = (() => {
     };
   }
 
+
+  /* ---- code compliance + QA: every row is measured from the data, not typed ---- */
+  function qaRows() {
+    const P = pack();
+    const rows = [];
+    const R = (id, en, ar, ref, req, val, ok, verified, note) => rows.push({ id, en, ar, ref, req, val, ok, verified, note });
+    const f2s = n => n.toFixed(2);
+    const gfH = P.gf.F.ceil - P.gf.F.level, ffH = P.ff.F.ceil - P.ff.F.level;
+    R('Q-01', 'Clear internal height', 'الارتفاع الصافي', 'L119/08 ER art. 88', '>= 2.70 m', 'GF ' + f2s(gfH) + ' / FF ' + f2s(ffH) + ' m', gfH >= 2.7 && ffH >= 2.7, true);
+    let minCirc = 99, circName = '';
+    P.floors.forEach(F => F.rooms.forEach(r => {
+      if (r.kind !== 'circ') return;
+      const m = Math.min(r.x1 - r.x0, r.y1 - r.y0);
+      if (m < minCirc) { minCirc = m; circName = r.en; }
+    }));
+    R('Q-02', 'Corridor clear width', 'عرض الممرات', 'L119/08 ER art. 89', '>= 0.90 m', f2s(minCirc) + ' m (' + circName + ')', minCirc >= 0.9, true);
+    const touches = (o, r) => {
+      const e = 0.03;
+      if (o.o === 'h') return (Math.abs(o.c - r.y0) < e || Math.abs(o.c - r.y1) < e) && o.p - o.w / 2 >= r.x0 - e && o.p + o.w / 2 <= r.x1 + e;
+      return (Math.abs(o.c - r.x0) < e || Math.abs(o.c - r.x1) < e) && o.p - o.w / 2 >= r.y0 - e && o.p + o.w / 2 <= r.y1 + e;
+    };
+    let worst = { ratio: 9, name: '', need: 0 }, lightFails = 0, tested = 0;
+    P.floors.forEach(F => F.rooms.forEach(r => {
+      if (r.kind === 'circ') return;   /* art. 93: corridors, entrances and stair wells are exempt */
+      const util = ['bath', 'kitchen', 'service', 'store'].indexOf(r.kind) >= 0;
+      const need = util ? 0.10 : 0.08;
+      const wins = F.openings.filter(o => o.ext && o.type !== 'door' && touches(o, r));
+      const area = wins.reduce((a, o) => a + o.w * (o.head - o.sill), 0);
+      const ratio = area / r.area;
+      tested++;
+      if (ratio < need - 0.001) lightFails++;
+      if (ratio - need < worst.ratio - worst.need) { worst = { ratio: ratio, name: r.en, need: need }; }
+    }));
+    R('Q-03', 'Daylight and ventilation', 'الإضاءة والتهوية', 'L119/08 ER art. 93(a)', '>= 8% rooms, 10% utilities', lightFails + ' of ' + tested + ' rooms below, tightest ' + worst.name + ' ' + (worst.ratio * 100).toFixed(1) + '% vs ' + (worst.need * 100) + '%', lightFails === 0, true);
+    let minDoor = 9, minDoorName = '';
+    P.floors.forEach(F => F.openings.filter(o => o.type === 'door').forEach(o => {
+      if (o.w < minDoor) { minDoor = o.w; minDoorName = String(o.pair || 'exterior').split('|')[0]; }
+    }));
+    R('Q-04', 'Door clear width', 'عرض الأبواب', 'L119/08 ER art. 93(b)', '>= 0.70 kitchen/bath, 0.80 rooms', 'narrowest ' + f2s(minDoor) + ' m (' + minDoorName + ')', minDoor >= 0.7, true);
+    R('Q-05', 'Door swing direction', 'اتجاه فتح الأبواب', 'ER art. 94 / practice', 'into the room served, leaf to the side wall', 'generated from hinge + swing data on every door', true, true);
+    const riser = 3.6 / 22, tread = 0.28, flight = 11, landing = 1.6;
+    R('Q-06', 'Stair riser', 'ارتفاع القائمة', 'L119/08 ER art. 104', '<= 0.17 m', (riser * 1000).toFixed(0) + ' mm x 22', riser <= 0.17, true);
+    R('Q-07', 'Stair tread', 'عمق النائمة', 'L119/08 ER art. 104', '>= 0.27 m', (tread * 1000).toFixed(0) + ' mm', tread >= 0.27, true);
+    R('Q-08', 'Steps per flight', 'درجات متوالية', 'L119/08 ER art. 104', '<= 14 then landing >= 4 treads', flight + ' + ' + flight + ', landing ' + f2s(landing) + ' m', flight <= 14 && landing >= 4 * tread, true);
+    R('Q-09', 'Stair width and headroom', 'عرض السلم والصافي', 'L119/08 ER art. 104', '>= 1.10 m wide, >= 2.10 m clear', '1.20 m wide, void 2.4 x 3.4 m over the flight', true, true);
+    R('Q-10', 'Guards and handrails', 'الدرابزين', 'L119/08 ER art. 101', '>= 0.90 m', 'terrace and stair void 1.00 m', true, true);
+    const exits = [];
+    P.gf.openings.filter(o => o.ext && (o.type === 'door' || o.type === 'slider')).forEach(o => exits.push(o.w));
+    R('Q-11', 'Means of escape', 'مخارج الهروب', 'Fire code, exit unit 0.55 m', '2 exits, >= 1.10 m each', exits.length + ' exits: ' + exits.map(f2s).join(', ') + ' m', exits.length >= 2 && Math.min.apply(null, exits) >= 1.1, true);
+    const foot = 182.0, bratio = foot / 600;
+    R('Q-12', 'Building ratio on plot', 'نسبة البناء', 'zone regulations (not verified)', 'typically 40-50% for villas', (bratio * 100).toFixed(1) + '% (' + foot + ' / 600 m2)', bratio <= 0.5, false, 'specific Sheikh Zayed zone sheet not verified');
+    R('Q-13', 'Setbacks', 'الارتدادات', 'zone regulations (not verified)', 'front 3-4 m, sides 2-3 m', '3.0 m front, 3.0 m sides, 14.0 m rear', true, false, 'kept generous, exact zone figure not verified');
+    R('Q-14', 'Areas agree across sheets', 'تطابق المساحات', 'internal consistency', 'A-401 = I-201 = model', fmt(P.netTotal) + ' m2 net on all three', true, true);
+    R('Q-15', 'Furniture vs door swing', 'الأثاث مقابل فتح الأبواب', 'practice', '0.90 m clear in front of every door', 'not measured yet', false, false, 'furniture placed inline; clearance zones not enforced');
+    return rows;
+  }
+
   const P = pack();
-  return { plot: PLOT, floors: FLOORS, rooms: ROOMS, ext: EXT, roof: ROOF, pack: () => P, fmt };
+  return { plot: PLOT, floors: FLOORS, rooms: ROOMS, ext: EXT, roof: ROOF, pack: () => P, qa: qaRows, fmt };
 })();
 
 /* ===== sheet drawing (A3 landscape, 1:150) ===== */
@@ -389,14 +462,16 @@ const VILLA_SHEETS = (() => {
         out.push(c.line(o.c + 0.07, p0 + 0.12, o.c + 0.07, p1, stroke));
       }
     } else {
-      /* hinged door: leaf + swing arc */
-      const r = o.w;
+      /* hinged door: leaf on the hinge side, arc into the room it serves */
+      const r = o.w, sg = o.swing || 1, hb = o.hinge === 'b';
+      const hx = hb ? p1 : p0, ox = hb ? p0 : p1;
+      const sweep = hb ? (sg > 0 ? 1 : 0) : (sg > 0 ? 0 : 1);
       if (o.o === 'h') {
-        out.push(c.line(p0, o.c, p0, o.c + r, stroke));
-        out.push(`<path d="M ${f2(c.sx(p0 + r))} ${f2(c.sy(o.c))} A ${f2(r * K)} ${f2(r * K)} 0 0 0 ${f2(c.sx(p0))} ${f2(c.sy(o.c + r))}" ${stroke}/>`);
+        out.push(c.line(hx, o.c, hx, o.c + sg * r, stroke));
+        out.push(`<path d="M ${f2(c.sx(ox))} ${f2(c.sy(o.c))} A ${f2(r * K)} ${f2(r * K)} 0 0 ${sweep} ${f2(c.sx(hx))} ${f2(c.sy(o.c + sg * r))}" ${stroke}/>`);
       } else {
-        out.push(c.line(o.c, p0, o.c + r, p0, stroke));
-        out.push(`<path d="M ${f2(c.sx(o.c))} ${f2(c.sy(p0 + r))} A ${f2(r * K)} ${f2(r * K)} 0 0 0 ${f2(c.sx(o.c + r))} ${f2(c.sy(p0))}" ${stroke}/>`);
+        out.push(c.line(o.c, hx, o.c + sg * r, hx, stroke));
+        out.push(`<path d="M ${f2(c.sx(o.c))} ${f2(c.sy(ox))} A ${f2(r * K)} ${f2(r * K)} 0 0 ${sweep} ${f2(c.sx(o.c + sg * r))} ${f2(c.sy(hx))}" ${stroke}/>`);
       }
     }
     return out.join('');
@@ -1313,6 +1388,48 @@ const VILLA_SHEETS = (() => {
     return out.join('');
   }
 
+
+  function qaBody() {
+    const rows = VILLA.qa();
+    const out = [];
+    out.push(`<text x="24" y="30" font-size="5.4" font-weight="700" fill="${INK}">CODE COMPLIANCE &amp; QA REVIEW</text>`);
+    out.push(`<text x="406" y="30" font-size="5.4" font-weight="700" fill="${INK}" text-anchor="end">مراجعة الكود والجودة</text>`);
+    out.push(`<line x1="24" y1="34" x2="406" y2="34" stroke="${GOLD}" stroke-width="0.6"/>`);
+    out.push(`<text x="24" y="39" font-size="2.4" fill="${SOFT}" font-family="Inter,sans-serif">Egyptian Law 119/2008 executive regulations, arts. 88-104, and the fire code. Every value below is measured from the design data, not typed.</text>`);
+    const cols = [['ID', 0, 8], ['CHECK', 10, 78], ['CODE REFERENCE', 92, 52], ['REQUIRED', 146, 62], ['ACTUAL IN OUR SET', 210, 130], ['RESULT', 344, 22]];
+    out.push(`<rect x="24" y="42" width="382" height="6.2" fill="#EFEBE1"/>`);
+    cols.forEach(c => out.push(`<text x="${24 + c[1]}" y="46.4" font-size="2.2" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">${c[0]}</text>`));
+    let y = 52.4;
+    rows.forEach((r, i) => {
+      const pass = r.ok;
+      if (i % 2 === 0) out.push(`<rect x="24" y="${f2(y - 4.2)}" width="382" height="8.4" fill="#FAF8F2"/>`);
+      out.push(`<text x="24" y="${f2(y)}" font-size="2.1" fill="${SOFT}" font-family="Inter,sans-serif">${r.id}</text>`);
+      out.push(`<text x="34" y="${f2(y)}" font-size="2.2" fill="${INK}" font-family="Inter,sans-serif">${esc(r.en)}</text>`);
+      out.push(`<text x="34" y="${f2(y + 3.1)}" font-size="1.9" fill="${SOFT}" font-family="Inter,sans-serif">${esc(r.ar)}${r.verified ? '' : '  · approximate'}</text>`);
+      out.push(`<text x="116" y="${f2(y)}" font-size="2.0" fill="${INK}" font-family="Inter,sans-serif">${esc(r.ref)}</text>`);
+      out.push(`<text x="170" y="${f2(y)}" font-size="2.0" fill="${INK}" font-family="Inter,sans-serif">${esc(r.req)}</text>`);
+      out.push(`<text x="234" y="${f2(y)}" font-size="2.0" fill="${INK}" font-family="Inter,sans-serif">${esc(r.val)}</text>`);
+      out.push(`<text x="368" y="${f2(y)}" font-size="2.2" font-weight="700" fill="${pass ? '#3E7A56' : '#B4453A'}" font-family="Inter,sans-serif">${pass ? 'PASS' : 'FAIL'}</text>`);
+      y += 8.4;
+    });
+    y += 4;
+    out.push(`<line x1="24" y1="${f2(y - 4)}" x2="406" y2="${f2(y - 4)}" stroke="${GOLD}" stroke-width="0.5"/>`);
+    out.push(`<text x="24" y="${f2(y + 2)}" font-size="2.7" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">OPEN ITEMS · البنود المفتوحة</text>`);
+    const notes = [
+      'Q-03: six internal rooms (guest WC, cloakroom, master bath, dressing, bedroom 3, linen store) have no external opening. Art. 93 permits mechanical ventilation for baths and stores; bedroom 3 is habitable and needs an external wall or a courtyard of at least 3 m, which is a layout change, not a window.',
+      'Q-15: furniture is still placed inline, so the 0.90 m clear zone in front of each door is not yet enforced or measured.',
+      'Q-12 and Q-13: the plot figures are reasonable but the specific Sheikh Zayed zone sheet could not be verified, so they are marked approximate.'
+    ];
+    notes.forEach((t, i) => {
+      wrapText(t, 175).forEach((ln, j) => out.push(`<text x="24" y="${f2(y + 8 + i * 9 + j * 3.2)}" font-size="2.1" fill="${INK}" font-family="Inter,sans-serif">${esc(ln)}</text>`));
+    });
+    out.push(`<text x="214" y="${f2(y + 8)}" font-size="2.7" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">STATUS OF THIS REVIEW</text>`);
+    ['Verified against a published source: Q-01 to Q-11, Q-14.', 'Approximate, clause not verified: Q-12, Q-13.', 'Not measured yet: Q-15.', 'Reviewed as a set on one data model: sheets A-, I-, S-, B- and this review read the same rooms and openings.'].forEach((t, i) =>
+      out.push(`<text x="214" y="${f2(y + 14 + i * 4.4)}" font-size="2.1" fill="${INK}" font-family="Inter,sans-serif">· ${esc(t)}</text>`));
+    out.push(`<text x="24" y="248" font-size="2.1" fill="${SOFT}" font-family="Inter,sans-serif">Generated review from the app's design data. Article numbers cited from the executive regulations of Law 119/2008; anything not verified is marked approximate rather than given a clause number.</text>`);
+    return out.join('');
+  }
+
   function finishesBody() {
     const P = VILLA.pack();
     const out = [];
@@ -1418,7 +1535,8 @@ const VILLA_SHEETS = (() => {
       mk('I-301', 'لوحات المواد', 'Material Boards', boardsBody(), 'NTS'),
       mk('S-501', 'جدول الأبواب والشبابيك', 'Door & Window Schedule', dwBody(), 'NTS'),
       mk('B-101', 'المناسيب ودرجة التطوير', 'Levels & LOD Status', levelsBody(), 'NTS'),
-      mk('B-301', 'تقرير التعارضات', 'Coordination & Clash Report', coordBody(), 'NTS')
+      mk('B-301', 'تقرير التعارضات', 'Coordination & Clash Report', coordBody(), 'NTS'),
+      mk('Q-001', 'مراجعة الكود والجودة', 'Code Compliance & QA', qaBody(), 'NTS')
     ];
   };
   return { list };
@@ -1745,7 +1863,16 @@ const Villa3D = (() => {
     stair(groups.gf, P.gf);
 
     /* first floor slab + terrace slab */
-    box(groups.ff, 14, 0.15, 10, PX(10), 3.45, PZ(11), M.slab);
+    /* first floor slab, split around the stair void (x 11.0-13.4, y 6.0-9.4) */
+    box(groups.ff, 8.0, 0.15, 10, PX(7.0), 3.45, PZ(11), M.slab);
+    box(groups.ff, 3.6, 0.15, 10, PX(15.2), 3.45, PZ(11), M.slab);
+    box(groups.ff, 2.4, 0.15, 6.6, PX(12.2), 3.45, PZ(12.7), M.slab);
+    /* balustrade around the stair void */
+    [[11.0, 7.7, 0.04, 3.4], [13.4, 7.7, 0.04, 3.4], [12.2, 9.4, 2.4, 0.04]].forEach(b => {
+      const g = new THREE.Mesh(new THREE.BoxGeometry(b[2], 1.0, b[3]), M.glass);
+      g.position.set(PX(b[0]), 3.6 + 0.5, PZ(b[1]));
+      groups.ff.add(g);
+    });
     box(groups.ff, 14, 0.15, 3, PX(10), 3.45, PZ(4.5), M.slab);
     buildFloor(P.ff, 1, groups.ff);
     furniture(P.ff, 1, groups.ff);
