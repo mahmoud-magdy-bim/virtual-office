@@ -2701,7 +2701,6 @@ function viewOffice() {
     try {
       Office3D.dispose();
       Office3D.mount(shell, { onEmployee: (id) => openEmployeeCard(id) });
-      Office3D.goToRoom('reception');
     } catch (e) {
       shell.remove();
       wrap.appendChild(h('div', { class:'card' }, h('div', { class:'bd' },
