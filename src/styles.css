@@ -499,7 +499,7 @@ html[data-theme="dark"] .vtab.on{background:var(--gold);border-color:var(--gold)
 }
 
 /* ===== Live isometric office ===== */
-.iso-shell{height:min(76vh,720px);background:#08111A;position:relative}
+.iso-shell{height:min(78vh,760px);background:#08111A;position:relative}
 .iso-shell canvas{display:block;width:100%;height:100%;cursor:grab}
 .iso-ui{position:absolute;inset:0;pointer-events:none;z-index:4}
 .iso-title{position:absolute;inset-block-start:16px;inset-inline-start:18px;max-width:min(430px,64%);color:#EAF4F8}
@@ -525,12 +525,18 @@ html[data-theme="dark"] .vtab.on{background:var(--gold);border-color:var(--gold)
 .iso-hint{position:absolute;inset-block-end:18px;inset-inline-end:18px;color:#7C93A2;font-size:10.5px;max-width:42%;line-height:1.5}
 @keyframes isopulse{0%{box-shadow:0 0 0 0 rgba(46,211,196,.35)}70%{box-shadow:0 0 0 7px rgba(46,211,196,0)}100%{box-shadow:0 0 0 0 rgba(46,211,196,0)}}
 @media (max-width:760px){
-  .iso-shell{height:min(74vh,620px)}
+  .iso-shell{height:min(62vh,540px)}
   .iso-pill.is-free,.iso-pill.is-review{display:none}
   .iso-title{max-width:78%}
   .iso-title p{display:none}
   .iso-hint{display:none}
   .iso-cta{inset-block-end:12px;font-size:11px;padding:7px 13px}
+  .iso-pill{font-size:9px;padding:3px 7px;gap:4px}
+  .iso-counter{inset-block-start:10px;inset-inline-end:10px;padding:5px 10px;font-size:10px}
+  .iso-counter b{font-size:13px}
+  .iso-title{inset-block-start:10px;inset-inline-start:12px;max-width:58%}
+  .iso-title h2{font-size:17px}
+  .iso-kicker{font-size:9px}
 }
 
 .iso-sky{position:absolute;inset:0;overflow:hidden;background:linear-gradient(180deg,#0A1A27 0%,#0E2434 42%,#0C1C28 100%)}

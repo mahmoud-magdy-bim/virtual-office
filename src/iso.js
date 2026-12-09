@@ -1,11 +1,12 @@
 /* ===== Live isometric office scene ("المكتب لايف") ===== */
 const IsoOffice = (() => {
   let renderer, scene, camera, host, pillsEl, counterEl, raf, clock, disposed = false;
-  let root, seats = [], pills = [], ray, hoverId = null;
+  let root, seats = [], pills = [], ray, hoverId = null, bounds = null, deskBounds = null;
   let yaw = 0, zoom = 1, drag = null, moved = 0, onEmp = null;
   const VIEW = 9.0;
-  let _target = null;
-  function targetVec() { return _target || (_target = new THREE.Vector3(0, 1.5, 0.2)); }
+  let _target = null, _deskTarget = null;
+  function narrow() { return camera && camera.aspect < 1.25; }
+  function targetVec() { return (narrow() && _deskTarget) ? _deskTarget : (_target || (_target = new THREE.Vector3(0, 1.5, 0.2))); }
 
   const C = {
     bg:'#08111A', floor:'#132430', desk:'#E2EBF0', metal:'#2B3D4B', dark:'#0F1A22',
@@ -188,23 +189,24 @@ const IsoOffice = (() => {
     scene = new THREE.Scene();
     scene.background = null;
 
+    root = new THREE.Group(); scene.add(root);
     const hemi = new THREE.HemisphereLight(0x8fc7d8, 0x08121b, .40); scene.add(hemi);
     const key = new THREE.DirectionalLight(0xfff0d8, .92);
     key.position.set(9, 16, 7); key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 3.2; key.shadow.bias = -0.0006;
     const sc = key.shadow.camera; sc.left = -20; sc.right = 20; sc.top = 20; sc.bottom = -20; sc.near = 1; sc.far = 60;
-    scene.add(key);
-    const rim = new THREE.DirectionalLight(0x2ED3C4, .34); rim.position.set(-10, 7, -9); scene.add(rim);
-    const fill = new THREE.DirectionalLight(0xdcecf5, .48); fill.position.set(-2, 7, 16); scene.add(fill);
+    root.add(key);
+    const rim = new THREE.DirectionalLight(0x2ED3C4, .34); rim.position.set(-10, 7, -9); root.add(rim);
+    const fill = new THREE.DirectionalLight(0xdcecf5, .48); fill.position.set(-2, 7, 16); root.add(fill);
 
     // skyline backdrop + glow band
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(13, 13),
       new THREE.MeshBasicMaterial({ map: glowTexture(), transparent:true, opacity:.38, blending: THREE.AdditiveBlending, depthWrite:false }));
-    glow.rotation.x = -Math.PI / 2; glow.position.y = .015; scene.add(glow);
+    glow.rotation.x = -Math.PI / 2; glow.position.y = .015; root.add(glow);
 
     // floor
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(25, 25), mat(0x54687a, { map: floorTexture(), roughness: .95 }));
-    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; root.add(floor);
 
     // desks: 3 columns x 4 rows, staggered
     const xs = [-4.45, 0, 4.45], zs = [-4.55, -1.5, 1.55, 4.6];
@@ -214,12 +216,21 @@ const IsoOffice = (() => {
       const sx = xs[col] + (row % 2 ? .5 : -.25);
       seat.group.position.set(sx, 0, zs[row]);
       seat.group.rotation.y = row % 2 ? -.06 : .06;
-      scene.add(seat.group);
+      root.add(seat.group);
       const ring = new THREE.Mesh(new THREE.RingGeometry(.62, .70, 40),
         new THREE.MeshBasicMaterial({ color: 0x2ED3C4, transparent:true, opacity:.0, side: THREE.DoubleSide, depthWrite:false }));
-      ring.rotation.x = -Math.PI / 2; ring.position.set(sx, .02, zs[row] - .78); scene.add(ring);
+      ring.rotation.x = -Math.PI / 2; ring.position.set(sx, .02, zs[row] - .78); root.add(ring);
       seats.push({ emp, ...seat, ring, st: statusOf(emp), phase: Math.random() * 6.28, base: seat.group.position.clone() });
     });
+
+    bounds = new THREE.Box3().setFromObject(root);
+    deskBounds = new THREE.Box3();
+    seats.forEach(st => deskBounds.expandByObject(st.group));
+    deskBounds.expandByScalar(.7);
+    const c = bounds.getCenter(new THREE.Vector3());
+    _target = new THREE.Vector3(c.x, c.y + .2, c.z);
+    const dc = deskBounds.getCenter(new THREE.Vector3());
+    _deskTarget = new THREE.Vector3(dc.x, dc.y + .35, dc.z);
 
     // corner plants
     [[-9.4, -6.6], [9.4, -6.6], [-9.4, 6.6], [9.4, 6.6]].forEach(([px, pz]) => {
@@ -230,7 +241,7 @@ const IsoOffice = (() => {
         leaf.position.set(Math.cos(i * 1.7) * .22, 1.02 + (i % 3) * .16, Math.sin(i * 1.7) * .22);
         leaf.scale.set(1, .82, 1); g.add(leaf);
       }
-      g.position.set(px, 0, pz); scene.add(g);
+      g.position.set(px, 0, pz); root.add(g);
     });
   }
 
@@ -290,13 +301,13 @@ const IsoOffice = (() => {
 
     hostEl.appendChild(ui);
 
-    pills = seats.map(s => {
+    pills = seats.map((s, si) => {
       const el = h('div', { class:'iso-pill is-' + s.st.key },
         h('span', { class:'iso-dot', style:{ background: s.st.color } }),
         h('span', { class:'iso-pname' }, shortName(s.emp.name)),
         h('span', { class:'iso-pstat' }, s.st.label));
       pillsEl.appendChild(el);
-      return { el, seat: s };
+      return { el, seat: s, stagger: si % 3 === 0 ? -19 : (si % 3 === 1 ? 9 : -6) };
     });
     refresh();
   }
@@ -323,13 +334,29 @@ const IsoOffice = (() => {
   }
 
   /* ---------- camera ---------- */
+  function fitHalf() {
+    const b = (narrow() && deskBounds) ? deskBounds : bounds;
+    if (!b) return { x: VIEW, y: VIEW };
+    camera.updateMatrixWorld();
+    const inv = new THREE.Matrix4().copy(camera.matrixWorld).invert();
+    const v = new THREE.Vector3();
+    let mx = 0, my = 0;
+    for (let i = 0; i < 8; i++) {
+      v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(inv);
+      mx = Math.max(mx, Math.abs(v.x)); my = Math.max(my, Math.abs(v.y));
+    }
+    return { x: mx, y: my };
+  }
+
   function placeCamera() {
     const el = 30.0 * Math.PI / 180;
     const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(el), Math.sin(el), Math.cos(yaw) * Math.cos(el));
     camera.position.copy(targetVec()).addScaledVector(dir, 42);
     camera.lookAt(targetVec());
-    const halfH = VIEW / zoom, halfW = halfH * camera.aspect;
-    camera.left = -halfW; camera.right = halfW; camera.top = halfH; camera.bottom = -halfH;
+    const need = fitHalf();
+    const h = Math.max(need.y, need.x / Math.max(camera.aspect, .2)) * 1.06 / zoom;
+    camera.top = h; camera.bottom = -h;
+    camera.left = -h * camera.aspect; camera.right = h * camera.aspect;
     camera.updateProjectionMatrix();
   }
   function resize() {
@@ -370,7 +397,8 @@ const IsoOffice = (() => {
       const s = p.seat;
       v.set(0, 1.68, -.78); s.group.localToWorld(v); v.project(camera);
       const x = (v.x * .5 + .5) * w, y = (-v.y * .5 + .5) * hgt;
-      p.el.style.transform = `translate(-50%,-100%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+      const lift = p.stagger || 0;
+      p.el.style.transform = `translate(-50%,-100%) translate(${x.toFixed(1)}px,${(y + lift).toFixed(1)}px)`;
       p.el.style.opacity = (x < -60 || x > w + 60 || y < -30 || y > hgt + 60) ? '0' : '1';
     });
 
