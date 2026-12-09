@@ -2373,12 +2373,27 @@ function openProjectForm(id) {
       { key:'status', label: t('الحالة', 'Status'), type:'select', options: optEnum('projectStatus'), required:true },
       { key:'start', label: t('تاريخ البداية', 'Start date'), type:'date', required:true },
       { key:'end', label: t('تاريخ التسليم', 'Delivery date'), type:'date', required:true },
+      { key:'phasesText', label: t('مراحل المشروع (مفصولة بفاصلة)', 'Project phases (comma separated)'), full:true,
+        hint: t('اتركها فاضية للمراحل القياسية التسعة. غيّر الترتيب أو أضف مرحلة خاصة بمشروعك — الحالة والتقدم بيتحفظوا للمراحل اللي بنفس الاسم.',
+          'Leave empty for the nine standard stages. Reorder, remove or add a stage for this project — status and progress are kept for stages with the same name.') },
       { key:'notes', label: t('ملاحظات', 'Notes'), type:'textarea', full:true }
     ],
     onSubmit: (v) => {
+      const STANDARD = ['concept','schematic','dd','detailed','shop','bim','coord','docs','delivery'];
+      const custom = String(v.phasesText || '').split(/[,،]/).map(x => x.trim()).filter(Boolean);
+      delete v.phasesText;
+      if (p && custom.length) {
+        const prev = p.phases || [];
+        v.phases = custom.map((labelTxt, i) => {
+          const hit = prev.find(ph => ph.key === labelTxt || ph.label === labelTxt ||
+            (ENUM.phase[ph.key] && (ENUM.phase[ph.key].ar === labelTxt || ENUM.phase[ph.key].en === labelTxt)));
+          if (hit) return hit;
+          return STANDARD.indexOf(labelTxt) >= 0 ? { key: labelTxt, status: 'pending', progress: 0 } : { key: 'custom-' + i, label: labelTxt, status: 'pending', progress: 0 };
+        });
+      }
       if (p) { update('projects', p.id, v); }
       else {
-        v.phases = ['concept','schematic','dd','detailed','shop','bim','coord','docs','delivery'].map((k, i) => ({ key:k, status: i === 0 ? 'active' : 'pending', progress: 0 }));
+        v.phases = STANDARD.map((k, i) => ({ key:k, status: i === 0 ? 'active' : 'pending', progress: 0 }));
         v.teamIds = [v.managerId]; v.isDemo = false; v.progress = 0;
         insert('projects', v);
       }
@@ -2443,7 +2458,7 @@ function viewProjectDetail(params) {
 
   /* phases */
   const phaseRows = (p.phases || []).map((ph, idx) => {
-    const def = ENUM.phase[ph.key] || { ar:ph.key, en:ph.key };
+    const def = ph.label ? { ar: ph.label, en: ph.label } : (ENUM.phase[ph.key] || { ar:ph.key, en:ph.key });
     return h('tr', {},
       h('td', {}, h('b', { text: (idx + 1) + '. ' + (lang() === 'en' ? def.en : def.ar) })),
       h('td', {}, can('projects') ? (() => {
@@ -2526,7 +2541,30 @@ function viewProjectDetail(params) {
       columns: [
         { label: t('الملف', 'File'), render: f => h('div', { class:'stack' }, h('b', { text:f.name }), h('span', { class:'muted', text: label('fileType', f.type) })) },
         { label: 'Rev', render: f => f.rev || '—' },
-        { label: '', render: f => f.link ? h('a', { class:'badge info', href:f.link, target:'_blank', rel:'noopener' }, t('فتح', 'Open')) : h('span', { class:'muted' }, '—') }
+        { label: '', render: f => {
+            if (f.fileMeta && f.fileMeta.path) return h('button', { class:'badge info', style:{ border:0, cursor:'pointer' }, onclick: (e) => { e.stopPropagation(); openStoredFile(f.fileMeta); } }, t('فتح الملف', 'Open file'));
+            if (f.link) return h('a', { class:'badge info', href:f.link, target:'_blank', rel:'noopener' }, t('فتح', 'Open'));
+            return h('span', { class:'muted' }, '—');
+          } }
+      ]
+    })));
+
+  /* project revision history: every issue of a drawing or a document, newest first */
+  const revs = [];
+  files.forEach(f => revs.push({ at: f.date || '', kind: t('ملف', 'Document'), what: f.name, rev: f.rev || 'A', who: '', note: label('fileType', f.type) }));
+  drawings.forEach(d => (d.revisions || []).forEach(r => revs.push({ at: r.date || '', kind: t('رسمة', 'Drawing'), what: d.number + ' — ' + nameOf(d), rev: r.rev || 'A', who: r.by ? empName(r.by) : '', note: label('drawingStatus', r.status) + (r.note ? ' · ' + r.note : '') })));
+  revs.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  right.appendChild(h('div', { class:'card' },
+    h('div', { class:'hd' }, h('h2', {}, t('سجل إصدارات المشروع', 'Project revision history')), h('div', { style:{ flex:'1' } }),
+      h('span', { class:'muted', text: revs.length + ' ' + t('إصدار', 'issues') })),
+    dataTable({
+      rows: revs.slice(0, 40), empty: t('لا إصدارات مسجلة بعد', 'No revisions recorded yet'),
+      columns: [
+        { label: t('التاريخ', 'Date'), render: r => fmtDate(r.at) },
+        { label: t('النوع', 'Type'), render: r => h('span', { class:'badge' }, r.kind) },
+        { label: t('العنصر', 'Item'), render: r => r.what },
+        { label: 'Rev', render: r => h('span', { class:'badge gold' }, r.rev) },
+        { label: t('تفاصيل', 'Detail'), render: r => h('span', { class:'muted', text: [r.note, r.who].filter(Boolean).join(' · ') }) }
       ]
     })));
 
