@@ -3070,7 +3070,12 @@ const Office3D = (() => {
     const w = container.clientWidth, hgt = container.clientHeight;
     const camDir = new THREE.Vector3();
     camera.getWorldDirection(camDir);
-    plaques.forEach(p => {
+    const placed = [];
+    const ordered = plaques.map(p => {
+      const c = new THREE.Vector3(p.room.x + p.room.w / 2, 2.35, p.room.z + p.room.d / 2);
+      return { p, d: c.distanceTo(camera.position) };
+    }).sort((a, b) => a.d - b.d);
+    ordered.forEach(({ p }) => {
       const room = p.room;
       _v.set(room.x + room.w / 2, 2.35, room.z + room.d / 2);
       const dist = _v.distanceTo(camera.position);
@@ -3080,6 +3085,10 @@ const Office3D = (() => {
       if (!onScreen || !facing || dist > 26 || dist < 2.4) { p.el.style.opacity = '0'; p.el.style.pointerEvents = 'none'; return; }
       const px = Math.max(64, Math.min(w - 64, (_v.x * .5 + .5) * w));
       const py = Math.max(34, Math.min(hgt - 66, (-_v.y * .5 + .5) * hgt));
+      if (placed.some(q => Math.abs(q[0] - px) < 92 && Math.abs(q[1] - py) < 26)) {
+        p.el.style.opacity = '0'; p.el.style.pointerEvents = 'none'; return;
+      }
+      placed.push([px, py]);
       p.el.style.opacity = String(Math.max(.3, Math.min(1, 1.3 - dist / 30)));
       p.el.style.pointerEvents = 'auto';
       p.el.style.left = px.toFixed(1) + 'px';
