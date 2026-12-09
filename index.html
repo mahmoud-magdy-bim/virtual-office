@@ -4123,10 +4123,10 @@ const VILLA = (() => {
             const t = (i + 0.5) / n;
             if (along === 'x') {
               const x = sofa.x0 + t * len, cy = sofa.wall === 'N' ? sofa.y0 + 0.17 : sofa.wall === 'S' ? sofa.y1 - 0.17 : (sofa.y0 + sofa.y1) / 2;
-              add({ k: 'cushion', x0: x - 0.22, x1: x + 0.22, y0: cy - 0.11, y1: cy + 0.11 });
+              add({ k: 'cushion', x0: x - 0.24, x1: x + 0.24, y0: cy - 0.13, y1: cy + 0.13 });
             } else {
               const y = sofa.y0 + t * len, cx = sofa.wall === 'W' ? sofa.x0 + 0.17 : sofa.wall === 'E' ? sofa.x1 - 0.17 : (sofa.x0 + sofa.x1) / 2;
-              add({ k: 'cushion', x0: cx - 0.11, x1: cx + 0.11, y0: y - 0.22, y1: y + 0.22 });
+              add({ k: 'cushion', x0: cx - 0.13, x1: cx + 0.13, y0: y - 0.24, y1: y + 0.24 });
             }
           }
         }
@@ -5852,9 +5852,9 @@ const Villa3D = (() => {
     MAT.leaf2 = M(0x77935C, { roughness: 1 });
     MAT.linen = M(0xF4EFE5, { roughness: 0.96 });
     MAT.linen2 = M(0xE7DFD1, { roughness: 0.98 });
-    MAT.cushion = M(0xC8B49B, { roughness: 1 });
-    MAT.rug2 = M(0xA39684, { roughness: 1 });
-    MAT.curtain = new THREE.MeshStandardMaterial({ color: 0xEBE4D5, roughness: 1, metalness: 0, transparent: true, opacity: 0.95 });
+    MAT.cushion = M(0xB08D66, { roughness: 1 });
+    MAT.rug2 = M(0x8A7660, { roughness: 1 });
+    MAT.curtain = new THREE.MeshStandardMaterial({ color: 0xD3C4A8, roughness: 1, metalness: 0, transparent: true, opacity: 0.95 });
     MAT.art = M(0x3A3630, { roughness: 0.72 });
     MAT.shade = new THREE.MeshStandardMaterial({ color: 0xFFEFD6, emissive: 0xFFD9A0, emissiveIntensity: 0.75, roughness: 0.85 });
     return MAT;
@@ -5954,7 +5954,7 @@ const Villa3D = (() => {
           box(parent, p.x1 - p.x0, 0.12, p.y1 - p.y0, PX((p.x0 + p.x1) / 2), lvl + 0.57, PZ((p.y0 + p.y1) / 2), M.linen2);
         }
       }
-      else if (it.k === 'cushion') put(it, M.cushion, 0.44, 0.70);
+      else if (it.k === 'cushion') put(it, M.cushion, 0.43, 0.79);
       else if (it.k === 'curtain') put(it, M.curtain, it.h0, it.h1);
       else if (it.k === 'art') put(it, M.art, it.h0, it.h1);
       else if (it.k === 'upper') put(it, M.wood2, it.h0, it.h1);
