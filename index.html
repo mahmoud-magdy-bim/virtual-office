@@ -4698,7 +4698,8 @@ const Villa3D = (() => {
     labelEl.innerHTML = '';
     labels = [];
     P.floors.forEach(F => {
-      F.rooms.filter(r => r.area >= 9).forEach(r => {
+      const minA = (container && container.clientWidth && container.clientWidth < 520) ? 17 : 9;
+      F.rooms.filter(r => r.area >= minA).forEach(r => {
         const el = document.createElement('div');
         el.className = 'vlabel';
         el.innerHTML = `<b>${t(r.ar, r.en)}</b><span>${r.area.toFixed(1)} m²</span>`;
