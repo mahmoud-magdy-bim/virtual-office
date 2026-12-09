@@ -24,6 +24,9 @@ create table if not exists public.profiles (
   active boolean not null default false,
   created_at timestamptz not null default now()
 );
+alter table public.profiles add column if not exists project_ids text[] not null default '{}';
+alter table public.profiles add column if not exists employee_id text;
+alter table public.profiles add column if not exists active boolean not null default false;
 alter table public.profiles drop constraint if exists profiles_role_check;
 alter table public.profiles add constraint profiles_role_check
   check (role in ('owner','pm','dept_manager','engineer','client','pending'));
