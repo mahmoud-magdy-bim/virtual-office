@@ -5222,7 +5222,9 @@ const Villa3D = (() => {
     curView = name;
     const v = VIEWS[name] || VIEWS.aerial;
     const ar = camera ? camera.aspect : 1.6;
-    const vd = v.dist * (ar < 1 ? 1.26 : ar > 2.6 ? 0.94 : 1);
+    const inside = name === 'living' || name === 'master';
+    /* interior cameras must stay inside the room: no small-screen pull-back */
+    const vd = inside ? v.dist : v.dist * (ar < 1 ? 1.26 : ar > 2.6 ? 0.94 : 1);
     const to = { theta: v.theta, phi: v.phi, dist: vd, tx: v.target[0], ty: v.target[1], tz: v.target[2] };
     if (instant) {
       theta = to.theta; phi = to.phi; dist = to.dist; target.set(to.tx, to.ty, to.tz); placeCamera(); return;
