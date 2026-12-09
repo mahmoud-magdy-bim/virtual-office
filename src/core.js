@@ -4,7 +4,7 @@ const S = {
   session: null,
   route: 'office',
   params: {},
-  officeMode: '3d',
+  officeMode: 'iso',
   filter: {},
   storageOK: true
 };

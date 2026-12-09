@@ -149,7 +149,7 @@ function render() {
   applyTheme();
   if (!S.session) { renderLogin(); return; }
   closeOverlays();
-  if (S.route === 'office') { /* keep */ } else { Office3D.dispose(); }
+  if (S.route === 'office') { /* keep */ } else { Office3D.dispose(); if (typeof IsoOffice !== 'undefined') IsoOffice.dispose(); }
   if (S.route !== 'villa' && typeof Villa3D !== 'undefined') Villa3D.dispose();
 
   const root = document.getElementById('app');

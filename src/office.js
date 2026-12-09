@@ -745,16 +745,37 @@ function office2DSVG(onEmp) {
 /* ---------- office view ---------- */
 function viewOffice() {
   const wrap = h('div', { class:'fade-in' });
-  const mode = S.officeMode || '3d';
+  const mode = S.officeMode || 'iso';
 
   wrap.appendChild(h('div', { class:'row', style:{ justifyContent:'space-between', alignItems:'flex-end', marginBottom:'16px', gap:'12px' } },
     h('div', {},
       h('div', { style:{ fontSize:'11px', letterSpacing:'.12em', textTransform:'uppercase', color:'var(--txt-3)', fontWeight:'600' } }, t('المقر', 'Office')),
       h('h1', { style:{ marginTop:'4px' }, text: t('المقر الافتراضي', 'Virtual office') }),
-      h('div', { class:'muted', style:{ marginTop:'3px' }, text: t('اتنقل في المقر، اضغط على أي شخصية تشوف بطاقتها.', 'Walk the office and click any avatar to open its card.') })),
+      h('div', { class:'muted', style:{ marginTop:'3px' }, text: t('شوف المكتب لايف: كل مهندس على مكتبه وحالته من المهام المسندة في التطبيق. اضغط على أي شخصية تفتح بطاقتها.', 'Watch the live office: every engineer at their desk, status taken from the tasks assigned in the app. Click any avatar to open its card.') })),
     h('div', { class:'seg' },
+      h('button', { class: mode === 'iso' ? 'active' : '', onclick: () => { S.officeMode = 'iso'; render(); } }, ic('office', 15), t('لايف', 'Live')),
       h('button', { class: mode === '3d' ? 'active' : '', onclick: () => { S.officeMode = '3d'; render(); } }, ic('cube', 15), '3D'),
       h('button', { class: mode === '2d' ? 'active' : '', onclick: () => { S.officeMode = '2d'; render(); } }, ic('layers', 15), t('مخطط 2D', '2D plan')))));
+
+  if (mode === 'iso') {
+    const shell = h('div', { class:'office-shell iso-shell' });
+    wrap.appendChild(shell);
+    wrap.appendChild(h('div', { class:'card', style:{ marginTop:'16px' } }, h('div', { class:'bd' },
+      h('div', { class:'muted', text: t('الحالة الحقيقية: «شغال دلوقتي» معناها إن فيه مهمة مسندة للمهندس حالتها قيد التنفيذ في التطبيق. الشخصيات بتعكس حالة المهام، مش بتشغّل شغل ذاتي. للتجول الكامل استخدم تبويب 3D.', 'What is real here: "working now" means an assigned task is in progress in the app. The avatars reflect task status; they do not run work by themselves. Use the 3D tab for the full walkthrough.') }))));
+    setTimeout(() => {
+      try {
+        if (typeof IsoOffice === 'undefined') throw new Error('IsoOffice missing');
+        IsoOffice.mount(shell, { onEmployee: (id) => openEmployeeCard(id) });
+      } catch (e) {
+        shell.remove();
+        wrap.appendChild(h('div', { class:'card' }, h('div', { class:'bd' },
+          h('h2', {}, t('مشغل 3D غير متاح', '3D renderer unavailable')),
+          h('p', { class:'muted', text: t('المتصفح ده مش بيدعم WebGL. بنفعّل لك مخطط 2D كامل الوظائف.', 'This browser has no WebGL. Opening the fully functional 2D plan instead.') }),
+          h('button', { class:'btn', onclick: () => { S.officeMode = '2d'; render(); } }, t('افتح مخطط 2D', 'Open 2D plan')))));
+      }
+    }, 30);
+    return wrap;
+  }
 
   if (mode === '2d') {
     const card = h('div', { class:'plan2d' });
