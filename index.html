@@ -458,6 +458,13 @@ select.input{background-image:none}
   .project-grid{grid-template-columns:1fr!important}
   .view{padding:14px 14px 32px}
 }
+/* mobile tables: keep columns readable, scroll the wrapper instead of squeezing names */
+@media (max-width:820px){
+  .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .tbl-wrap table{min-width:640px}
+  .tbl-wrap th,.tbl-wrap td{white-space:nowrap}
+  .tbl-wrap td .sub,.tbl-wrap td small{white-space:nowrap}
+}
 
 </style>
 </head>
