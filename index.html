@@ -2219,6 +2219,7 @@ const Office3D = (() => {
     const h = w * (220 / 512);
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map:tex, transparent:true, opacity:0.85, depthWrite:false }));
     mesh.rotation.x = -Math.PI / 2;
+    mesh.rotation.z = room.z > 0 ? Math.PI : 0;
     mesh.position.set(room.x + room.w / 2, 0.025, room.z + room.d / 2);
     return mesh;
   }
@@ -2432,8 +2433,8 @@ const Office3D = (() => {
     const ent = new THREE.Mesh(new THREE.BoxGeometry(4, 0.06, 0.6), new THREE.MeshStandardMaterial({ color:0xC6A15B, roughness:.5 }));
     ent.position.set(rec ? rec.x + rec.w / 2 : 0, 0.03, 14.6); scene.add(ent);
 
-    pos = { x: rec ? rec.x + rec.w / 2 : 0, z: rec ? rec.z + rec.d - 1.6 : 12.6 };
-    yaw = Math.PI; pitch = -0.02;
+    pos = { x: rec ? rec.x + rec.w / 2 : 0, z: rec ? rec.z + 2.2 : 4.2 };
+    yaw = 0; pitch = -0.02;
   }
 
   function updateCamera() {
@@ -2540,8 +2541,8 @@ const Office3D = (() => {
     goToRoom(key) {
       const r = roomOf(key);
       if (!r) return;
-      if (r.z < 0) { pos = { x: r.x + r.w / 2, z: r.z + 1.7 }; yaw = 0; }
-      else { pos = { x: r.x + r.w / 2, z: r.z + r.d - 1.7 }; yaw = Math.PI; }
+      if (r.z < 0) { pos = { x: r.x + r.w / 2, z: r.z + r.d - 1.9 }; yaw = Math.PI; }
+      else { pos = { x: r.x + r.w / 2, z: r.z + 1.9 }; yaw = 0; }
       pitch = -0.02;
       updateCamera();
     },
