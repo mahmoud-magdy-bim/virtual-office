@@ -3758,15 +3758,15 @@ const VILLA_SHEETS = (() => {
     t.push(`<text x="14" y="${y0 + 9}" font-size="7" font-weight="700" fill="${INK}" font-family="Inter,sans-serif" letter-spacing="0.5">VO</text>`);
     t.push(`<text x="26" y="${y0 + 6.5}" font-size="3.1" font-weight="600" fill="${INK}">${esc(o.company)}</text>`);
     t.push(`<text x="26" y="${y0 + 10.4}" font-size="2.2" fill="${SOFT}" font-family="Inter,sans-serif" letter-spacing="0.35">ARCHITECTURE &amp; ENGINEERING</text>`);
-    t.push(`<text x="26" y="${y0 + 14.2}" font-size="2.2" fill="${SOFT}" direction="rtl">استشارات هندسية ومعمارية</text>`);
+    t.push(`<text x="26" y="${y0 + 14.2}" font-size="2.2" fill="${SOFT}">استشارات هندسية ومعمارية</text>`);
     /* project */
     t.push(`<text x="130" y="${y0 + 6.5}" font-size="3.1" font-weight="600" fill="${INK}">${esc(o.projectEn)}</text>`);
-    t.push(`<text x="240" y="${y0 + 6.5}" font-size="3.1" font-weight="600" fill="${INK}" text-anchor="end" direction="rtl">${esc(o.projectAr)}</text>`);
+    t.push(`<text x="240" y="${y0 + 6.5}" font-size="3.1" font-weight="600" fill="${INK}" text-anchor="end">${esc(o.projectAr)}</text>`);
     t.push(`<text x="130" y="${y0 + 11}" font-size="2.3" fill="${SOFT}" font-family="Inter,sans-serif">Plot 20.0 × 30.0 m · 600 m² · G+1 · 322 m² net</text>`);
-    t.push(`<text x="240" y="${y0 + 11}" font-size="2.3" fill="${SOFT}" text-anchor="end" direction="rtl">قطعة 20.0 × 30.0 م · 600 م² · دورين · 322 م² صافي</text>`);
+    t.push(`<text x="240" y="${y0 + 11}" font-size="2.3" fill="${SOFT}" text-anchor="end">قطعة 20.0 × 30.0 م · 600 م² · دورين · 322 م² صافي</text>`);
     /* sheet title */
     t.push(`<text x="326" y="${y0 + 8}" font-size="3.6" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">${esc(o.titleEn)}</text>`);
-    t.push(`<text x="408" y="${y0 + 8}" font-size="3.6" font-weight="700" fill="${INK}" text-anchor="end" direction="rtl">${esc(o.titleAr)}</text>`);
+    t.push(`<text x="408" y="${y0 + 8}" font-size="3.6" font-weight="700" fill="${INK}" text-anchor="end">${esc(o.titleAr)}</text>`);
     /* bottom strip */
     t.push(`<text x="14" y="${yMid + 6}" font-size="2.2" fill="${SOFT}" font-family="Inter,sans-serif">DRAWN</text>`);
     t.push(`<text x="14" y="${yMid + 10.5}" font-size="2.6" fill="${INK}">${esc(o.drawn)}</text>`);
@@ -3781,12 +3781,6 @@ const VILLA_SHEETS = (() => {
     t.push(`<text x="326" y="${yMid + 6}" font-size="2.2" fill="${SOFT}" font-family="Inter,sans-serif">SHEET</text>`);
     t.push(`<text x="330" y="${yMid + 13}" font-size="8.4" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">${esc(o.num)}</text>`);
     t.push(`<text x="404" y="${yMid + 13}" font-size="5" font-weight="700" fill="${GOLD}" text-anchor="end" font-family="Inter,sans-serif">REV ${esc(o.rev || 'A')}</text>`);
-    /* north arrow + scale bar in the right margin */
-    t.push(`<g transform="translate(392,28)"><circle cx="0" cy="0" r="7" fill="none" stroke="${INK}" stroke-width="0.4"/><path d="M0 -6 L2.6 4 L0 2 L-2.6 4 Z" fill="${INK}"/><text x="0" y="-9" font-size="2.4" text-anchor="middle" fill="${INK}">N</text></g>`);
-    const bar = 10; // 10 m
-    t.push(`<g transform="translate(330,32)"><rect x="0" y="0" width="${bar * K / 2}" height="1.6" fill="${INK}"/><rect x="${bar * K / 2}" y="0" width="${bar * K / 2}" height="1.6" fill="none" stroke="${INK}" stroke-width="0.3"/>`);
-    t.push(`<text x="0" y="-1.2" font-size="2.1" fill="${SOFT}">0</text><text x="${bar * K}" y="-1.2" font-size="2.1" text-anchor="middle" fill="${SOFT}">10 m</text>`);
-    t.push(`<text x="${bar * K + 3}" y="1.4" font-size="2" fill="${SOFT}" font-family="Inter,sans-serif">1:150</text></g>`);
     return t.join('');
   }
 
@@ -3868,7 +3862,7 @@ const VILLA_SHEETS = (() => {
       const mid = (p[0] + p[1]) / 2;
       out.push(c.text(mid, yy + 0.15, f2(p[1] - p[0]), 2.2, `text-anchor="middle" fill="${INK}" font-family="Inter,sans-serif"`));
     });
-    if (label) out.push(c.text((parts[0][0] + parts[parts.length - 1][1]) / 2, yy + 1.4, label, 2.4, `text-anchor="middle" fill="${GOLD}" font-family="Inter,sans-serif" font-weight="600"`));
+    if (label) out.push(c.text((parts[0][0] + parts[parts.length - 1][1]) / 2, yy - 0.9, label, 2.4, `text-anchor="middle" fill="${GOLD}" font-family="Inter,sans-serif" font-weight="600"`));
     return out.join('');
   }
 
@@ -3899,8 +3893,8 @@ const VILLA_SHEETS = (() => {
     s.push(c.rect(0, 0, 20, 30, '#FCFAF5', ''));
     s.push(`<rect x="${f2(c.sx(0))}" y="${f2(c.sy(30))}" width="${f2(20 * K)}" height="${f2(30 * K)}" fill="none" stroke="${SOFT}" stroke-width="0.35" stroke-dasharray="2.4 1.6"/>`);
     /* street */
-    s.push(c.rect(-2.2, -3.4, 22.2, -0.1, '#F0F0EB', `stroke="${SOFT}" stroke-width="0.2"`));
-    s.push(c.text(10, -1.9, 'STREET  /  الشارع', 2.6, `text-anchor="middle" fill="${SOFT}" letter-spacing="0.4"`));
+    s.push(c.rect(-2.2, -2.6, 22.2, -0.1, '#F0F0EB', `stroke="${SOFT}" stroke-width="0.2"`));
+    s.push(c.text(10, -2.05, 'STREET  /  الشارع', 2.6, `text-anchor="middle" fill="${SOFT}" letter-spacing="0.4"`));
     /* driveway */
     s.push(c.rect(7.6, 0, 12, 3, '#EAE8E0', `stroke="${SOFT}" stroke-width="0.2"`));
     for (let i = 0; i < 8; i++) s.push(c.line(7.6 + i * 0.55, 0.1, 7.6 + i * 0.55, 2.9, `stroke="#D8D6CC" stroke-width="0.18"`));
@@ -3927,7 +3921,9 @@ const VILLA_SHEETS = (() => {
     const F = P.floors[fi];
     const c = planCtx(38, 230);
     const out = [];
-    out.push(site(c, P, fi === 0));
+    out.push(site(c, P, true));
+    /* north arrow inside the site */
+    out.push(`<g transform="translate(${f2(c.sx(18.4))},${f2(c.sy(28.4))})"><circle cx="0" cy="0" r="3.4" fill="#FFFFFF" fill-opacity="0.85" stroke="${SOFT}" stroke-width="0.3"/><path d="M0 -2.6 L1.4 2.0 L0 1.0 L-1.4 2.0 Z" fill="${INK}"/><text x="0" y="-4.4" font-size="2.2" text-anchor="middle" fill="${SOFT}">N</text></g>`);
 
     /* ghost of the other floor */
     const other = P.floors[fi === 0 ? 1 : 0];
@@ -3961,8 +3957,8 @@ const VILLA_SHEETS = (() => {
     xs.forEach(x => out.push(c.line(x, 0.6, x, 30.4, `stroke="#C9D2D8" stroke-width="0.18" stroke-dasharray="3 2"`)));
     ys.forEach(y => out.push(c.line(2.6, y, 18.2, y, `stroke="#C9D2D8" stroke-width="0.18" stroke-dasharray="3 2"`)));
     xs.forEach((x, i) => {
-      out.push(`<circle cx="${f2(c.sx(x))}" cy="${f2(c.sy(30.4) - 4)}" r="3" fill="${PAPER}" stroke="${SOFT}" stroke-width="0.3"/>`);
-      out.push(`<text x="${f2(c.sx(x))}" y="${f2(c.sy(30.4) - 3)}" font-size="2.6" text-anchor="middle" fill="${INK}" font-family="Inter,sans-serif">${i + 1}</text>`);
+      out.push(`<circle cx="${f2(c.sx(x))}" cy="${f2(c.sy(-0.55))}" r="2.8" fill="${PAPER}" stroke="${SOFT}" stroke-width="0.3"/>`);
+      out.push(`<text x="${f2(c.sx(x))}" y="${f2(c.sy(-0.55) + 0.9)}" font-size="2.5" text-anchor="middle" fill="${INK}" font-family="Inter,sans-serif">${i + 1}</text>`);
     });
     ys.forEach((y, i) => {
       out.push(`<circle cx="${f2(c.sx(18.2) + 4)}" cy="${f2(c.sy(y))}" r="3" fill="${PAPER}" stroke="${SOFT}" stroke-width="0.3"/>`);
@@ -3970,15 +3966,15 @@ const VILLA_SHEETS = (() => {
     });
 
     /* dimensions */
-    out.push(dimChainH(c, -1.1, [[3, 17]], '14.00'));
-    out.push(dimChainH(c, -2.4, [[0, 20]], '20.00'));
+    out.push(dimChainH(c, 31.0, [[3, 17]], '14.00'));
+    out.push(dimChainH(c, 32.2, [[0, 20]], '20.00'));
     out.push(dimChainV(c, -1.1, [[3, 16]], '13.00'));
     out.push(dimChainV(c, -2.4, [[0, 30]], '30.00'));
 
     /* right-hand panel */
     const px = 182;
     out.push(`<text x="${px}" y="30" font-size="5.4" font-weight="700" fill="${INK}">${esc(fi === 0 ? 'GROUND FLOOR PLAN' : 'FIRST FLOOR PLAN')}</text>`);
-    out.push(`<text x="406" y="30" font-size="5.4" font-weight="700" fill="${INK}" text-anchor="end" direction="rtl">${esc(fi === 0 ? 'مخطط الدور الأرضي' : 'مخطط الدور الأول')}</text>`);
+    out.push(`<text x="406" y="30" font-size="5.4" font-weight="700" fill="${INK}" text-anchor="end">${esc(fi === 0 ? 'مخطط الدور الأرضي' : 'مخطط الدور الأول')}</text>`);
     out.push(`<line x1="${px}" y1="34" x2="406" y2="34" stroke="${GOLD}" stroke-width="0.6"/>`);
     out.push(`<text x="${px}" y="39.4" font-size="2.5" fill="${SOFT}" font-family="Inter,sans-serif">Scale 1:150 · dimensions in metres · levels to finished floor</text>`);
 
@@ -4029,16 +4025,37 @@ const VILLA_SHEETS = (() => {
     ];
     ry += 4.4;
     notes.forEach(n => { out.push(`<text x="${px}" y="${ry}" font-size="2.2" fill="${SOFT}" font-family="Inter,sans-serif">${esc(n)}</text>`); ry += 3.6; });
+
+    /* room schedule for this floor, numbered to match the plan */
+    let ty = 168;
+    out.push(`<text x="${px}" y="${ty}" font-size="3" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">ROOM SCHEDULE - THIS FLOOR</text>`);
+    out.push(`<text x="406" y="${ty}" font-size="2.4" fill="${SOFT}" text-anchor="end" font-family="Inter,sans-serif">${f1(F.net)} m2 net</text>`);
+    out.push(`<line x1="${px}" y1="${ty + 2}" x2="406" y2="${ty + 2}" stroke="${GOLD}" stroke-width="0.4"/>`);
+    ty += 9;
+    out.push(`<text x="${px}" y="${ty}" font-size="2.2" fill="${SOFT}" font-family="Inter,sans-serif">NO.</text>`);
+    out.push(`<text x="${px + 12}" y="${ty}" font-size="2.2" fill="${SOFT}" font-family="Inter,sans-serif">ROOM</text>`);
+    out.push(`<text x="406" y="${ty}" font-size="2.2" fill="${SOFT}" text-anchor="end" font-family="Inter,sans-serif">AREA m2</text>`);
+    ty += 2.4;
+    F.rooms.forEach((r, i) => {
+      ty += 4.2;
+      if (i % 2 === 0) out.push(`<rect x="${px}" y="${ty - 3.2}" width="224" height="4.2" fill="#FAF8F2"/>`);
+      out.push(`<text x="${px}" y="${ty}" font-size="2.2" fill="${GOLD}" font-family="Inter,sans-serif" font-weight="700">${String(i + 1).padStart(2, '0')}</text>`);
+      out.push(`<text x="${px + 12}" y="${ty}" font-size="2.3" fill="${INK}" font-family="Inter,sans-serif">${esc(r.en)}</text>`);
+      out.push(`<text x="${px + 132}" y="${ty}" font-size="2.3" fill="${INK}" text-anchor="end">${esc(r.ar)}</text>`);
+      out.push(`<text x="406" y="${ty}" font-size="2.3" fill="${INK}" text-anchor="end" font-family="Inter,sans-serif">${f1(r.area)}</text>`);
+    });
     return out.join('');
   }
 
   /* ---------- roof plan ---------- */
   function roofBody() {
     const P = VILLA.pack();
-    const c = planCtx(38, 230);
+    const c = planCtx(60, 224);
     const out = [];
     out.push(c.rect(0, 0, 20, 30, '#FCFAF5', ''));
     out.push(`<rect x="${f2(c.sx(0))}" y="${f2(c.sy(30))}" width="${f2(20 * K)}" height="${f2(30 * K)}" fill="none" stroke="${SOFT}" stroke-width="0.35" stroke-dasharray="2.4 1.6"/>`);
+    /* north arrow inside the site */
+    out.push(`<g transform="translate(${f2(c.sx(18.4))},${f2(c.sy(28.4))})"><circle cx="0" cy="0" r="3.4" fill="#FFFFFF" fill-opacity="0.85" stroke="${SOFT}" stroke-width="0.3"/><path d="M0 -2.6 L1.4 2.0 L0 1.0 L-1.4 2.0 Z" fill="${INK}"/><text x="0" y="-4.4" font-size="2.2" text-anchor="middle" fill="${SOFT}">N</text></g>`);
     /* first floor roof */
     out.push(c.rect(3, 6, 17, 16, '#F1EEE6', `stroke="${INK}" stroke-width="0.3"`));
     /* GF roof / terrace */
@@ -4070,7 +4087,7 @@ const VILLA_SHEETS = (() => {
     /* panel */
     const px = 182;
     out.push(`<text x="${px}" y="30" font-size="5.4" font-weight="700" fill="${INK}">ROOF PLAN</text>`);
-    out.push(`<text x="406" y="30" font-size="5.4" font-weight="700" fill="${INK}" text-anchor="end" direction="rtl">مخطط السطح</text>`);
+    out.push(`<text x="406" y="30" font-size="5.4" font-weight="700" fill="${INK}" text-anchor="end">مخطط السطح</text>`);
     out.push(`<line x1="${px}" y1="34" x2="406" y2="34" stroke="${GOLD}" stroke-width="0.6"/>`);
     const rr = [
       ['Roof area over first floor / سطح الأول', '140.0 m²'],
@@ -4091,14 +4108,14 @@ const VILLA_SHEETS = (() => {
   }
 
   /* ---------- elevations ---------- */
-  function elevCtx(ox, oy, xStart) {
-    const c = planCtx(ox, oy);
+  function elevCtx(ox, oy, xStart, kk) {
+    const k2 = kk || K;
     return {
-      ox, oy,
-      X: x => ox + (x - xStart) * K,
-      Y: h => oy - h * K,
+      ox, oy, k: k2,
+      X: x => ox + (x - xStart) * k2,
+      Y: h => oy - h * k2,
       box(x0, x1, h0, h1, fill, extra) {
-        return `<rect x="${f2(this.X(x0))}" y="${f2(this.Y(h1))}" width="${f2((x1 - x0) * K)}" height="${f2((h1 - h0) * K)}" fill="${fill}" ${extra || ''}/>`;
+        return `<rect x="${f2(this.X(x0))}" y="${f2(this.Y(h1))}" width="${f2((x1 - x0) * k2)}" height="${f2((h1 - h0) * k2)}" fill="${fill}" ${extra || ''}/>`;
       },
       ln(x0, x1, h0, h1, extra) {
         return `<line x1="${f2(this.X(x0))}" y1="${f2(this.Y(h0))}" x2="${f2(this.X(x1))}" y2="${f2(this.Y(h1))}" ${extra || ''}/>`;
@@ -4150,113 +4167,190 @@ const VILLA_SHEETS = (() => {
     return out.join('');
   }
 
-  function southBody() {
-    const e = elevCtx(38, 118, 3);
-    const P = VILLA.pack();
+  const KE = 1000 / 100;   // elevations and the section detail are drawn at 1:100
+
+  function levelLines(e, xa, xb, levels, xLabel) {
+    return levels.map(l => e.ln(xa, xb, l[0], l[0], `stroke="${GOLD}" stroke-width="0.2" stroke-dasharray="2.5 1.5"`) +
+      `<text x="${f2(xLabel)}" y="${f2(e.Y(l[0]) + 1)}" font-size="2.4" fill="${GOLD}" font-family="Inter,sans-serif">${l[1]}</text>`).join('');
+  }
+
+  function dimUnder(e, x0, x1, h, label) {
+    const y = e.Y(h);
     const out = [];
-    out.push(elevation(0, 'h', 3, e));
-    /* terrace balustrade over the ground floor */
-    const bx0 = 3, bx1 = 17, bh = 4.6;
-    out.push(`<rect x="${f2(e.X(bx0))}" y="${f2(e.Y(bh))}" width="${f2((bx1 - bx0) * K)}" height="${f2(1.0 * K)}" fill="#EAF0F2" fill-opacity="0.55" stroke="${INK}" stroke-width="0.3"/>`);
-    for (let x = bx0 + 0.35; x < bx1; x += 0.6) out.push(e.ln(x, x, 3.6, 4.6, `stroke="#9FB3BC" stroke-width="0.18"`));
-    out.push(e.ln(bx0, bx1, bh, bh, `stroke="${INK}" stroke-width="0.4"`));
-    /* first floor volume behind the terrace */
-    out.push(elevation(1, 'h', 6, e));
-    /* level annotations */
-    const levels = [[0, '±0.00'], [3.6, '+3.60'], [6.9, '+6.90'], [7.15, '+7.15'], [8.15, '+8.15']];
-    levels.forEach(l => {
-      out.push(e.ln(-0.6, 18.4, l[0], l[0], `stroke="${GOLD}" stroke-width="0.2" stroke-dasharray="2.5 1.5"`));
-      out.push(`<text x="${f2(e.X(18.6))}" y="${f2(e.Y(l[0]) + 0.9)}" font-size="2.3" fill="${GOLD}" font-family="Inter,sans-serif">${l[1]}</text>`);
-    });
-    /* title + notes */
-    out.push(`<text x="38" y="52" font-size="4.6" font-weight="700" fill="${INK}">SOUTH ELEVATION (STREET)</text>`);
-    out.push(`<text x="242" y="52" font-size="4.6" font-weight="700" fill="${INK}" text-anchor="end" direction="rtl">الواجهة الجنوبية (الشارع)</text>`);
-    out.push(`<text x="38" y="57" font-size="2.3" fill="${SOFT}" font-family="Inter,sans-serif">sandstone base, render upper volume, 1 m glass balustrade to the first floor terrace</text>`);
-    out.push(dimChainH(planCtx(38, 118, 3), -2.2, [[3, 17]], '14.00'));
+    out.push(`<line x1="${f2(e.X(x0))}" y1="${f2(y)}" x2="${f2(e.X(x1))}" y2="${f2(y)}" stroke="${SOFT}" stroke-width="0.2"/>`);
+    [x0, x1].forEach(x => out.push(`<line x1="${f2(e.X(x))}" y1="${f2(y - 1.4)}" x2="${f2(e.X(x))}" y2="${f2(y + 1.4)}" stroke="${SOFT}" stroke-width="0.2"/>`));
+    out.push(`<text x="${f2(e.X((x0 + x1) / 2))}" y="${f2(y - 1.8)}" font-size="2.5" text-anchor="middle" fill="${INK}" font-family="Inter,sans-serif">${label}</text>`);
     return out.join('');
   }
 
-  function northBody() {
-    const e = elevCtx(38, 205, 3);
+  function elevation(fi, dir, coord, e) {
+    const P = VILLA.pack();
+    const F = P.floors[fi];
+    const lvl = F.F.level, ceil = F.F.ceil;
     const out = [];
-    out.push(elevation(0, 'h', 16, e));
-    out.push(elevation(1, 'h', 16, e));
-    /* pergola in front of the living room */
-    const pg = VILLA.pack().pergola;
-    out.push(e.ln(pg.x0, pg.x1, 2.9, 2.9, `stroke="${GOLD}" stroke-width="0.6"`));
-    out.push(e.ln(pg.x0, pg.x0, 0, 2.9, `stroke="${GOLD}" stroke-width="0.5"`));
-    out.push(e.ln(pg.x1, pg.x1, 0, 2.9, `stroke="${GOLD}" stroke-width="0.5"`));
-    for (let x = pg.x0 + 0.4; x < pg.x1; x += 0.45) out.push(e.ln(x, x, 2.9, 2.72, `stroke="${GOLD}" stroke-width="0.22"`));
-    const levels = [[0, '±0.00'], [3.6, '+3.60'], [6.9, '+6.90'], [8.15, '+8.15']];
-    levels.forEach(l => {
-      out.push(e.ln(-0.6, 18.4, l[0], l[0], `stroke="${GOLD}" stroke-width="0.2" stroke-dasharray="2.5 1.5"`));
-      out.push(`<text x="${f2(e.X(18.6))}" y="${f2(e.Y(l[0]) + 0.9)}" font-size="2.3" fill="${GOLD}" font-family="Inter,sans-serif">${l[1]}</text>`);
+    const x0 = F.F.foot.x0, x1 = F.F.foot.x1;
+    const faceFill = '#F6F2E9';
+    out.push(e.box(x0, x1, lvl, ceil, faceFill, `stroke="${INK}" stroke-width="0.45"`));
+    for (let h = lvl + 0.5; h < ceil; h += 0.5) out.push(e.ln(x0, x1, h, h, `stroke="#E7E1D2" stroke-width="0.18"`));
+    openingsOn(fi, dir, coord).forEach(op => {
+      const a = op.x - op.w / 2, b = op.x + op.w / 2;
+      out.push(e.box(a, b, lvl + op.sill, lvl + op.head, '#FFFFFF', `stroke="${INK}" stroke-width="0.32"`));
+      if (op.type === 'win') {
+        out.push(e.ln((a + b) / 2, (a + b) / 2, lvl + op.sill, lvl + op.head, `stroke="${INK}" stroke-width="0.22"`));
+        out.push(e.ln(a, b, lvl + op.sill + 0.05, lvl + op.sill + 0.05, `stroke="${SOFT}" stroke-width="0.2"`));
+      } else if (op.type === 'slider') {
+        for (let k2 = 1; k2 < 4; k2++) out.push(e.ln(a + (b - a) * k2 / 4, a + (b - a) * k2 / 4, lvl + op.sill, lvl + op.head, `stroke="${INK}" stroke-width="0.2"`));
+      } else {
+        out.push(e.box(a + 0.06, b - 0.06, lvl + 0.02, lvl + op.head - 0.04, '#EFE7D8', `stroke="${INK}" stroke-width="0.25"`));
+        out.push(e.ln((a + b) / 2, (a + b) / 2, lvl, lvl + op.head, `stroke="${INK}" stroke-width="0.2"`));
+      }
     });
-    out.push(`<text x="38" y="140" font-size="4.6" font-weight="700" fill="${INK}">NORTH ELEVATION (GARDEN)</text>`);
-    out.push(`<text x="242" y="140" font-size="4.6" font-weight="700" fill="${INK}" text-anchor="end" direction="rtl">الواجهة الشمالية (الحديقة)</text>`);
-    out.push(`<text x="38" y="145" font-size="2.3" fill="${SOFT}" font-family="Inter,sans-serif">5.4 m sliding wall to the living room, 2.4 m dining slider, timber pergola over the covered terrace</text>`);
-    out.push(dimChainH(planCtx(38, 205, 3), -2.2, [[3, 17]], '14.00'));
+    if (fi === 1) {
+      out.push(e.box(x0 - 0.15, x1 + 0.15, ceil, VILLA.roof.slab, '#E9E4D6', `stroke="${INK}" stroke-width="0.35"`));
+      out.push(e.box(x0 - 0.15, x1 + 0.15, VILLA.roof.slab, VILLA.roof.parapet, '#F2EEE3', `stroke="${INK}" stroke-width="0.35"`));
+      out.push(e.ln(x0 - 0.15, x1 + 0.15, VILLA.roof.slab + 0.35, VILLA.roof.slab + 0.35, `stroke="#DDD6C6" stroke-width="0.2"`));
+    }
+    out.push(e.ln(-2.5, 22.5, 0, 0, `stroke="${INK}" stroke-width="0.7"`));
+    for (let x = -2.2; x < 22; x += 0.5) out.push(e.ln(x, x + 0.3, -0.22, 0, `stroke="${SOFT}" stroke-width="0.16"`));
+    return out.join('');
+  }
+
+  function elevBody() {
+    const out = [];
+    const eS = elevCtx(58, 152, 3, KE);
+    const eN = elevCtx(220, 152, 3, KE);
+    out.push(elevation(0, 'h', 3, eS));
+    out.push(`<rect x="${f2(eS.X(3))}" y="${f2(eS.Y(4.6))}" width="${f2(14 * KE)}" height="${f2(1.0 * KE)}" fill="#EAF0F2" fill-opacity="0.6" stroke="${INK}" stroke-width="0.3"/>`);
+    for (let x = 3.35; x < 17; x += 0.55) out.push(eS.ln(x, x, 3.6, 4.6, `stroke="#9FB3BC" stroke-width="0.18"`));
+    out.push(eS.ln(3, 17, 4.6, 4.6, `stroke="${INK}" stroke-width="0.45"`));
+    out.push(elevation(1, 'h', 6, eS));
+    out.push(elevation(0, 'h', 16, eN));
+    out.push(elevation(1, 'h', 16, eN));
+    const pg = VILLA.pack().pergola;
+    out.push(eN.ln(pg.x0, pg.x1, 2.9, 2.9, `stroke="${GOLD}" stroke-width="0.7"`));
+    out.push(eN.ln(pg.x0, pg.x0, 0, 2.9, `stroke="${GOLD}" stroke-width="0.6"`));
+    out.push(eN.ln(pg.x1, pg.x1, 0, 2.9, `stroke="${GOLD}" stroke-width="0.6"`));
+    for (let x = pg.x0 + 0.4; x < pg.x1; x += 0.42) out.push(eN.ln(x, x, 2.9, 2.66, `stroke="${GOLD}" stroke-width="0.22"`));
+    [[0, '+-0.00'], [3.6, '+3.60'], [6.9, '+6.90'], [8.15, '+8.15']].forEach(l => {
+      out.push(eS.ln(-0.5, 18.6, l[0], l[0], `stroke="${GOLD}" stroke-width="0.2" stroke-dasharray="2.5 1.5"`));
+      out.push(`<text x="${f2(eS.X(-0.7))}" y="${f2(eS.Y(l[0]) + 1)}" font-size="2.4" fill="${GOLD}" text-anchor="end" font-family="Inter,sans-serif">${l[1]}</text>`);
+      out.push(eN.ln(-0.5, 18.6, l[0], l[0], `stroke="${GOLD}" stroke-width="0.2" stroke-dasharray="2.5 1.5"`));
+      out.push(`<text x="${f2(eN.X(18.9))}" y="${f2(eN.Y(l[0]) + 1)}" font-size="2.4" fill="${GOLD}" font-family="Inter,sans-serif">${l[1]}</text>`);
+    });
+    out.push(dimUnder(eS, 3, 17, -1.5, '14.00'));
+    out.push(dimUnder(eN, 3, 17, -1.5, '14.00'));
+    out.push(`<text x="58" y="56" font-size="4.8" font-weight="700" fill="${INK}">SOUTH ELEVATION (STREET)</text>`);
+    out.push(`<text x="198" y="56" font-size="4.4" font-weight="700" fill="${INK}" text-anchor="end">الواجهة الجنوبية</text>`);
+    out.push(`<text x="58" y="62" font-size="2.4" fill="${SOFT}" font-family="Inter,sans-serif">sandstone base, off-white render above</text>`);
+    out.push(`<text x="58" y="66.4" font-size="2.4" fill="${SOFT}" font-family="Inter,sans-serif">1 m glass balustrade to the terrace</text>`);
+    out.push(`<text x="220" y="56" font-size="4.8" font-weight="700" fill="${INK}">NORTH ELEVATION (GARDEN)</text>`);
+    out.push(`<text x="360" y="56" font-size="4.4" font-weight="700" fill="${INK}" text-anchor="end">الواجهة الشمالية</text>`);
+    out.push(`<text x="220" y="62" font-size="2.4" fill="${SOFT}" font-family="Inter,sans-serif">5.4 m sliding wall to the living room</text>`);
+    out.push(`<text x="220" y="66.4" font-size="2.4" fill="${SOFT}" font-family="Inter,sans-serif">2.4 m dining slider, timber pergola</text>`);
+    out.push(`<line x1="58" y1="206" x2="406" y2="206" stroke="${GOLD}" stroke-width="0.5"/>`);
+    out.push(`<text x="58" y="214" font-size="3" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">FINISHES / التشطيبات</text>`);
+    const fin = [
+      ['Ground floor walls', 'sandstone cladding'], ['Upper walls', 'off-white mineral render'],
+      ['Roof and parapet', 'light stone coping'], ['Glazing', 'dark aluminium, low-E'],
+      ['Balustrade', '10 mm toughened glass'], ['Pergola', 'thermo-treated timber']
+    ];
+    fin.forEach((r, i) => {
+      const col = i % 2, row = Math.floor(i / 2);
+      const x = 58 + col * 178, y = 221 + row * 5;
+      out.push(`<text x="${x}" y="${y}" font-size="2.4" fill="${SOFT}" font-family="Inter,sans-serif">${esc(r[0])}</text>`);
+      out.push(`<text x="${x + 74}" y="${y}" font-size="2.4" fill="${INK}" text-anchor="end" font-family="Inter,sans-serif">${esc(r[1])}</text>`);
+    });
     return out.join('');
   }
 
   /* ---------- section ---------- */
   function sectionBody() {
-    const e = elevCtx(42, 200, 0);
+    const KSEC = 1000 / 75;
+    const e = elevCtx(58, 212, 0, KSEC);
     const out = [];
+    const GRAY = '#C4BCA9';
     const wallBand = (y, h0, h1, t) => e.box(y - t / 2, y + t / 2, h0, h1, WALL, '');
-    /* ground */
-    out.push(e.ln(-2, 22.5, 0, 0, `stroke="${INK}" stroke-width="0.6"`));
-    for (let y = -1.7; y < 22; y += 0.55) out.push(e.ln(y, y + 0.35, -0.28, 0, `stroke="${SOFT}" stroke-width="0.16"`));
-    /* slabs */
-    out.push(e.box(3, 16, -0.15, 0, '#E4DFD2', `stroke="${INK}" stroke-width="0.3"`));
-    out.push(e.box(3, 16, 3.45, 3.6, '#E4DFD2', `stroke="${INK}" stroke-width="0.35"`));
-    out.push(e.box(6, 16, 6.9, 7.15, '#E4DFD2', `stroke="${INK}" stroke-width="0.35"`));
+    const glass = (y, h0, h1, t) => {
+      out.push(e.box(y - t / 2, y + t / 2, h0, h1, '#FFFFFF', `stroke="${INK}" stroke-width="0.28"`));
+      out.push(e.ln(y, y, (h0 + h1) / 2, (h0 + h1) / 2, `stroke="${SOFT}" stroke-width="0.2"`));
+    };
+    const soft = (y0, y1, h0, h1) => out.push(e.box(y0, y1, h0, h1, 'none', `stroke="${GRAY}" stroke-width="0.25"`));
+    /* ground line + soil */
+    out.push(e.ln(-1.2, 21.6, 0, 0, `stroke="${INK}" stroke-width="0.8"`));
+    for (let y = -1.2; y < 21.4; y += 0.42) out.push(e.ln(y, y + 0.42, -0.62, 0, `stroke="${GRAY}" stroke-width="0.18"`));
+    /* slabs: ground, first floor (terrace 3-6 + FF 6-16), roof */
+    out.push(e.box(3, 16, -0.15, 0, '#E4DFD2', `stroke="${INK}" stroke-width="0.45"`));
+    out.push(e.box(3, 16, 3.45, 3.6, '#E4DFD2', `stroke="${INK}" stroke-width="0.5"`));
+    out.push(e.box(6, 16, 6.9, 7.15, '#E4DFD2', `stroke="${INK}" stroke-width="0.5"`));
+    for (let y = 3.2; y < 16; y += 0.5) {
+      out.push(e.ln(y, y + 0.25, -0.15, 0, `stroke="${GRAY}" stroke-width="0.15"`));
+      out.push(e.ln(y, y + 0.25, 3.45, 3.6, `stroke="${GRAY}" stroke-width="0.15"`));
+    }
     /* walls cut by the section plane */
-    wallBand(3, 0, 3.6, 0.25);
-    wallBand(6, 3.6, 6.9, 0.25);
-    wallBand(8.6, 0, 3.6, 0.15);
-    wallBand(10.6, 3.6, 6.9, 0.15);
-    wallBand(16, 0, 6.9, 0.25);
-    /* parapet */
-    out.push(e.box(15.85, 16.15, 7.15, 8.15, WALL, ''));
-    /* window in the north wall (ground floor) */
-    out.push(e.box(15.8, 16.2, 0.9, 2.4, '#FFFFFF', `stroke="${INK}" stroke-width="0.3"`));
-    out.push(e.ln(15.8, 16.2, 1.65, 1.65, `stroke="${SOFT}" stroke-width="0.2"`));
-    /* window in the first floor south wall */
-    out.push(e.box(5.85, 6.15, 4.5, 6.0, '#FFFFFF', `stroke="${INK}" stroke-width="0.3"`));
+    wallBand(3, 0, 3.6, 0.28);
+    wallBand(6, 3.6, 6.9, 0.28);
+    wallBand(8.6, 0, 3.6, 0.14);
+    wallBand(10.6, 0, 6.9, 0.14);
+    wallBand(16, 0, 6.9, 0.28);
+    out.push(e.box(15.84, 16.16, 7.15, 8.15, WALL, ''));
+    /* openings */
+    glass(16, 0.1, 3.0, 0.36);          /* 5.4 m slider, living room */
+    glass(16, 4.6, 6.4, 0.36);          /* family living window */
+    glass(6, 4.5, 6.0, 0.36);           /* master bedroom window to the terrace */
+    out.push(e.box(2.86, 3.14, 0, 2.15, '#FFFFFF', `stroke="${INK}" stroke-width="0.28"`));  /* service door */
+    out.push(e.box(10.53, 10.67, 0, 2.4, '#FFFFFF', `stroke="${INK}" stroke-width="0.2"`));
+    out.push(e.box(10.53, 10.67, 3.6, 5.7, '#FFFFFF', `stroke="${INK}" stroke-width="0.2"`));
+    /* terrace balustrade and pergola */
+    out.push(e.box(2.97, 3.03, 3.6, 4.6, '#FFFFFF', `stroke="${SOFT}" stroke-width="0.25"`));
+    out.push(e.box(2.9, 3.1, 4.6, 4.7, WALL, ''));
+    out.push(e.box(16.1, 16.24, 0, 2.9, WALL, ''));
+    out.push(e.box(18.78, 18.92, 0, 2.9, WALL, ''));
+    out.push(e.box(16.0, 19.0, 2.9, 3.06, '#DCD6C6', `stroke="${INK}" stroke-width="0.25"`));
+    for (let y = 16.4; y < 19; y += 0.45) out.push(e.ln(y, y, 2.9, 3.06, `stroke="${SOFT}" stroke-width="0.15"`));
     /* stair flights */
     const stepW = 0.28, riser = 3.6 / 22;
     let h = 0;
     for (let i = 0; i < 11; i++) {
       const y0 = 8.2 - i * stepW, y1 = y0 - stepW;
-      out.push(`<rect x="${f2(e.X(y1))}" y="${f2(e.Y(h + riser))}" width="${f2(stepW * K)}" height="${f2(riser * K)}" fill="#DCD6C6" stroke="${INK}" stroke-width="0.22"/>`);
+      out.push(`<rect x="${f2(e.X(y1))}" y="${f2(e.Y(h + riser))}" width="${f2(stepW * e.k)}" height="${f2(riser * e.k)}" fill="#DCD6C6" stroke="${INK}" stroke-width="0.22"/>`);
       h += riser;
     }
     out.push(e.box(3.5, 5.1, h, h + 0.18, '#DCD6C6', `stroke="${INK}" stroke-width="0.25"`));
     let h2 = h + 0.18;
     for (let i = 0; i < 11; i++) {
       const y0 = 5.1 + i * stepW, y1 = y0 + stepW;
-      out.push(`<rect x="${f2(e.X(y0))}" y="${f2(e.Y(h2 + riser))}" width="${f2(stepW * K)}" height="${f2(riser * K)}" fill="#DCD6C6" stroke="${INK}" stroke-width="0.22"/>`);
+      out.push(`<rect x="${f2(e.X(y0))}" y="${f2(e.Y(h2 + riser))}" width="${f2(stepW * e.k)}" height="${f2(riser * e.k)}" fill="#DCD6C6" stroke="${INK}" stroke-width="0.22"/>`);
       h2 += riser;
     }
-    /* pergola beyond the garden wall */
-    out.push(e.ln(16, 19, 2.9, 2.9, `stroke="${GOLD}" stroke-width="0.5"`));
-    out.push(e.ln(18.9, 18.9, 0, 2.9, `stroke="${GOLD}" stroke-width="0.4"`));
+    /* furniture silhouettes (not cut) */
+    soft(12.2, 15.4, 0.42, 0.46); soft(15.3, 15.5, 0.42, 0.88);        /* sofa, living room */
+    soft(11.4, 12.9, 0.36, 0.4);                                        /* coffee table */
+    soft(10.75, 11.15, 0, 0.52);                                        /* tv unit */
+    soft(6.3, 8.3, 0.46, 0.52); soft(6.2, 6.34, 0.52, 1.1);             /* bed, master bedroom */
+    soft(11.2, 13.6, 0.42, 0.46); soft(13.5, 13.7, 0.42, 0.86);         /* sofa, family living */
     /* room labels */
-    const lab = [['STAIR HALL', 12.2, 1.4], ['HALL', 12.2, 2.4], ['DINING', 12.2, 5.0], ['GARDEN', 18, 1.0]];
-    lab.forEach(l => {
-      const yy = l[2];
-      out.push(`<text x="${f2(e.X(l[1]))}" y="${f2(e.Y(yy))}" font-size="2.3" fill="${SOFT}" text-anchor="middle" font-family="Inter,sans-serif">${l[0]}</text>`);
+    const lab = [
+      ['SERVICE CORRIDOR', 5.4, 1.3], ['HALL', 9.6, 1.3], ['LIVING ROOM', 12.0, 1.3],
+      ['MASTER BEDROOM', 8.2, 4.9], ['FAMILY LIVING', 12.2, 4.9], ['TERRACE', 4.4, 4.9]
+    ];
+    lab.forEach(l => out.push(`<text x="${f2(e.X(l[1]))}" y="${f2(e.Y(l[2]))}" font-size="2.2" fill="${SOFT}" text-anchor="middle" font-family="Inter,sans-serif">${esc(l[0])}</text>`));
+    /* vertical dimension chain */
+    const dx = -1.9;
+    out.push(e.ln(dx, dx, 0, 8.15, `stroke="${SOFT}" stroke-width="0.2"`));
+    [[0, '0.00'], [3.6, '3.60'], [6.9, '6.90'], [7.15, '7.15'], [8.15, '8.15']].forEach(l => {
+      out.push(e.ln(dx - 0.35, dx + 0.35, l[0], l[0], `stroke="${SOFT}" stroke-width="0.2"`));
+      out.push(`<text x="${f2(e.X(dx) - 2)}" y="${f2(e.Y(l[0]) + 0.9)}" font-size="2.1" fill="${SOFT}" text-anchor="end" font-family="Inter,sans-serif">${l[1]}</text>`);
     });
     /* levels */
-    [[0, '±0.00'], [3.6, '+3.60'], [6.9, '+6.90'], [7.15, '+7.15'], [8.15, '+8.15']].forEach(l => {
-      out.push(e.ln(2.2, 20.2, l[0], l[0], `stroke="${GOLD}" stroke-width="0.2" stroke-dasharray="2.5 1.5"`));
-      out.push(`<text x="${f2(e.X(-1.6))}" y="${f2(e.Y(l[0]) + 0.9)}" font-size="2.3" fill="${GOLD}" font-family="Inter,sans-serif" text-anchor="end">${l[1]}</text>`);
+    [[0, '+-0.00'], [3.6, '+3.60'], [6.9, '+6.90'], [7.15, '+7.15'], [8.15, '+8.15']].forEach(l => {
+      out.push(e.ln(2.2, 17.4, l[0], l[0], `stroke="${GOLD}" stroke-width="0.2" stroke-dasharray="2.5 1.5"`));
+      out.push(`<text x="${f2(e.X(20.6))}" y="${f2(e.Y(l[0]) + 0.9)}" font-size="2.3" fill="${GOLD}" font-family="Inter,sans-serif">${l[1]}</text>`);
     });
-    /* section tag */
-    out.push(`<text x="42" y="128" font-size="4.6" font-weight="700" fill="${INK}">SECTION A-A</text>`);
-    out.push(`<text x="240" y="128" font-size="4.6" font-weight="700" fill="${INK}" text-anchor="end" direction="rtl">قطاع أ - أ</text>`);
-    out.push(`<text x="42" y="133" font-size="2.3" fill="${SOFT}" font-family="Inter,sans-serif">cut through the stair hall, looking east · floor-to-floor 3.60 m · 22 risers at 164 mm</text>`);
+    /* titles */
+    out.push(`<text x="58" y="60" font-size="4.8" font-weight="700" fill="${INK}">SECTION A-A</text>`);
+    out.push(`<text x="360" y="60" font-size="4.4" font-weight="700" fill="${INK}" text-anchor="end">قطاع أ - أ</text>`);
+    out.push(`<text x="58" y="66" font-size="2.4" fill="${SOFT}" font-family="Inter,sans-serif">cut through the hall looking east · 1:75 · floor to floor 3.60 m · 22 risers at 164 mm · slabs 250 mm</text>`);
+    out.push(`<text x="58" y="250" font-size="2.4" fill="${SOFT}" font-family="Inter,sans-serif">sandstone base to +3.60, render above · 1 m glass balustrade to the terrace · timber pergola beyond the garden wall</text>`);
     return out.join('');
   }
 
@@ -4265,76 +4359,91 @@ const VILLA_SHEETS = (() => {
     const P = VILLA.pack();
     const out = [];
     out.push(`<text x="24" y="30" font-size="5.4" font-weight="700" fill="${INK}">AREA SCHEDULE</text>`);
-    out.push(`<text x="406" y="30" font-size="5.4" font-weight="700" fill="${INK}" text-anchor="end" direction="rtl">جدول المساحات</text>`);
+    out.push(`<text x="406" y="30" font-size="5.4" font-weight="700" fill="${INK}" text-anchor="end">جدول المساحات</text>`);
     out.push(`<line x1="24" y1="34" x2="406" y2="34" stroke="${GOLD}" stroke-width="0.6"/>`);
-    const cols = [[24, 'NO.'], [40, 'ROOM'], [150, 'الغرفة'], [232, 'FLOOR'], [276, 'AREA m²']];
-    let y = 44;
-    out.push(`<rect x="24" y="${y - 6}" width="382" height="8" fill="#EFEBE1"/>`);
-    cols.forEach(c2 => out.push(`<text x="${c2[0]}" y="${y - 0.6}" font-size="2.6" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">${esc(c2[1])}</text>`));
-    out.push(`<text x="406" y="${y - 0.6}" font-size="2.6" font-weight="700" fill="${INK}" text-anchor="end">%</text>`);
-    y += 3;
-    const rows = [];
-    P.floors.forEach(F => F.rooms.forEach(r => rows.push({ n: r.id, en: r.en, ar: r.ar, fl: F.F.en, a: r.area })));
-    rows.forEach((r, i) => {
-      if (i % 2 === 0) out.push(`<rect x="24" y="${y - 4.6}" width="382" height="6" fill="#FAF8F2"/>`);
-      out.push(`<text x="24" y="${y}" font-size="2.5" fill="${SOFT}" font-family="Inter,sans-serif">${String(i + 1).padStart(2, '0')}</text>`);
-      out.push(`<text x="40" y="${y}" font-size="2.5" fill="${INK}" font-family="Inter,sans-serif">${esc(r.en)}</text>`);
-      out.push(`<text x="228" y="${y}" font-size="2.5" fill="${INK}" text-anchor="end">${esc(r.ar)}</text>`);
-      out.push(`<text x="232" y="${y}" font-size="2.5" fill="${SOFT}" font-family="Inter,sans-serif">${esc(r.fl)}</text>`);
-      out.push(`<text x="330" y="${y}" font-size="2.5" fill="${INK}" text-anchor="end" font-family="Inter,sans-serif">${f1(r.a)}</text>`);
-      out.push(`<text x="406" y="${y}" font-size="2.3" fill="${SOFT}" text-anchor="end" font-family="Inter,sans-serif">${f1(r.a / P.netTotal * 100)}%</text>`);
-      y += 6;
-    });
-    /* totals */
-    y += 2;
-    const totals = [
-      ['Ground floor net internal', 'صافي الدور الأرضي', P.gf.net],
-      ['First floor net internal', 'صافي الدور الأول', P.ff.net],
-      ['Total net internal', 'إجمالي الصافي', P.netTotal],
-      ['Roof terrace (open, not counted)', 'تراس سطح مكشوف', P.terraceArea],
-      ['Covered pergola (open)', 'برجولا مكشوفة', P.pergolaArea],
-      ['Plot area', 'مساحة الأرض', 600]
+    const blocks = [
+      { x: 24, w: 182, F: P.floors[0], label: 'GROUND FLOOR · الدور الأرضي' },
+      { x: 214, w: 182, F: P.floors[1], label: 'FIRST FLOOR · الدور الأول' }
     ];
-    totals.forEach((t, i) => {
-      const strong = i === 2;
-      out.push(`<line x1="24" y1="${y - 4.4}" x2="406" y2="${y - 4.4}" stroke="${strong ? INK : '#DDE3E7'}" stroke-width="${strong ? 0.5 : 0.2}"/>`);
-      out.push(`<text x="40" y="${y}" font-size="${strong ? 3 : 2.6}" font-weight="${strong ? 700 : 500}" fill="${INK}" font-family="Inter,sans-serif">${esc(t[0])}</text>`);
-      out.push(`<text x="228" y="${y}" font-size="${strong ? 3 : 2.6}" font-weight="${strong ? 700 : 500}" fill="${INK}" text-anchor="end">${esc(t[1])}</text>`);
-      out.push(`<text x="330" y="${y}" font-size="${strong ? 3 : 2.6}" font-weight="${strong ? 700 : 500}" fill="${INK}" text-anchor="end" font-family="Inter,sans-serif">${f1(t[2])}</text>`);
-      y += strong ? 8 : 6;
+    blocks.forEach(B => {
+      const x = B.x;
+      out.push(`<text x="${x}" y="39" font-size="2.7" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">${esc(B.label)}</text>`);
+      out.push(`<rect x="${x}" y="41" width="${B.w}" height="6.4" fill="#EFEBE1"/>`);
+      const hy = 45.4;
+      out.push(`<text x="${x}" y="${hy}" font-size="2.5" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">NO.</text>`);
+      out.push(`<text x="${x + 10}" y="${hy}" font-size="2.5" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">ROOM</text>`);
+      out.push(`<text x="${x + 118}" y="${hy}" font-size="2.5" font-weight="700" fill="${INK}" text-anchor="end">الغرفة</text>`);
+      out.push(`<text x="${x + 160}" y="${hy}" font-size="2.5" font-weight="700" fill="${INK}" text-anchor="end" font-family="Inter,sans-serif">AREA m²</text>`);
+      out.push(`<text x="${x + B.w}" y="${hy}" font-size="2.5" font-weight="700" fill="${INK}" text-anchor="end" font-family="Inter,sans-serif">%</text>`);
+      let y = 51.4;
+      B.F.rooms.forEach((r, i) => {
+        if (i % 2 === 0) out.push(`<rect x="${x}" y="${y - 4.2}" width="${B.w}" height="5.5" fill="#FAF8F2"/>`);
+        out.push(`<text x="${x}" y="${y}" font-size="2.4" fill="${SOFT}" font-family="Inter,sans-serif">${String(i + 1).padStart(2, '0')}</text>`);
+        out.push(`<text x="${x + 10}" y="${y}" font-size="2.4" fill="${INK}" font-family="Inter,sans-serif">${esc(r.en)}</text>`);
+        out.push(`<text x="${x + 118}" y="${y}" font-size="2.4" fill="${INK}" text-anchor="end">${esc(r.ar)}</text>`);
+        out.push(`<text x="${x + 160}" y="${y}" font-size="2.4" fill="${INK}" text-anchor="end" font-family="Inter,sans-serif">${f1(r.area)}</text>`);
+        out.push(`<text x="${x + B.w}" y="${y}" font-size="2.2" fill="${SOFT}" text-anchor="end" font-family="Inter,sans-serif">${f1(r.area / P.netTotal * 100)}%</text>`);
+        y += 5.5;
+      });
+      out.push(`<line x1="${x}" y1="${y - 3.4}" x2="${x + B.w}" y2="${y - 3.4}" stroke="${INK}" stroke-width="0.35"/>`);
+      out.push(`<text x="${x + 10}" y="${y + 0.6}" font-size="2.6" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">NET INTERNAL</text>`);
+      out.push(`<text x="${x + 118}" y="${y + 0.6}" font-size="2.6" font-weight="700" fill="${INK}" text-anchor="end">صافي المساحة</text>`);
+      out.push(`<text x="${x + 160}" y="${y + 0.6}" font-size="2.8" font-weight="700" fill="${INK}" text-anchor="end" font-family="Inter,sans-serif">${f1(B.F.net)}</text>`);
+    });
+    /* totals and open areas */
+    let y = 148;
+    out.push(`<line x1="24" y1="${y - 6}" x2="406" y2="${y - 6}" stroke="${GOLD}" stroke-width="0.5"/>`);
+    const totals = [
+      ['Ground floor net internal', 'صافي الدور الأرضي', P.gf.net, false],
+      ['First floor net internal', 'صافي الدور الأول', P.ff.net, false],
+      ['Total net internal', 'إجمالي الصافي', P.netTotal, true],
+      ['Roof terrace (open, not counted)', 'تراس سطح مكشوف', P.terraceArea, false],
+      ['Covered pergola (open)', 'برجولا مكشوفة', P.pergolaArea, false],
+      ['Plot area', 'مساحة الأرض', 600, false]
+    ];
+    totals.forEach(t => {
+      const strong = t[3];
+      out.push(`<text x="24" y="${y}" font-size="${strong ? 3.1 : 2.6}" font-weight="${strong ? 700 : 500}" fill="${INK}" font-family="Inter,sans-serif">${esc(t[0])}</text>`);
+      out.push(`<text x="300" y="${y}" font-size="${strong ? 3.1 : 2.6}" font-weight="${strong ? 700 : 500}" fill="${INK}" text-anchor="end">${esc(t[1])}</text>`);
+      out.push(`<text x="366" y="${y}" font-size="${strong ? 3.1 : 2.6}" font-weight="${strong ? 700 : 500}" fill="${INK}" text-anchor="end" font-family="Inter,sans-serif">${f1(t[2])}</text>`);
+      y += strong ? 8.4 : 6.2;
+      if (strong) out.push(`<line x1="24" y1="${y - 5}" x2="366" y2="${y - 5}" stroke="${INK}" stroke-width="0.45"/>`);
     });
     /* references */
-    y += 4;
-    out.push(`<text x="24" y="${y}" font-size="3" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">DESIGN REFERENCES / مراجع التصميم</text>`);
-    y += 4.6;
+    y = 196;
+    out.push(`<text x="24" y="${y}" font-size="2.9" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">DESIGN REFERENCES / مراجع التصميم</text>`);
     const refs = [
-      'Bundle House, NOMO STUDIO, Menorca 2024 — 350 m², courtyard house, stepped volumes, deep shaded porch.',
+      'Bundle House, NOMO STUDIO, Menorca 2024 - 350 m2, courtyard house, stepped volumes, deep shaded porch.',
       '   archdaily.com/1029478/bundle-house-nomo-studio',
-      'House Z, Closer Architects, Prague — 650 m² plot, 350 m² living area, four bedrooms plus garage and spa.',
+      'House Z, Closer Architects, Prague - 650 m2 plot, 350 m2 living area, four bedrooms plus garage and spa.',
       '   archdaily.com/796951/house-z-closer-architects',
       'This villa is an original design informed by the two references above; no drawing or image of theirs is reproduced.'
     ];
-    refs.forEach(r => { out.push(`<text x="24" y="${y}" font-size="2.3" fill="${SOFT}" font-family="Inter,sans-serif">${esc(r)}</text>`); y += 3.6; });
+    let ry = y + 5.4;
+    refs.forEach((r, i) => {
+      out.push(`<text x="24" y="${ry}" font-size="2.3" fill="${SOFT}" font-family="Inter,sans-serif">${esc(r)}</text>`);
+      ry += 3.9;
+    });
     return out.join('');
   }
 
-  function list() {
+  const list = () => {
     const base = {
       company: (typeof companyName === 'function' ? companyName() : 'VO'),
       projectAr: 'فيلا النخيل — الشيخ زايد', projectEn: 'VILLA AL-NAKHEEL',
       date: new Date().toISOString().slice(0, 10), scale: '1:150', drawn: 'K. FATHY', checked: 'M. ABDALLAH', rev: 'A',
       status: 'Issued for internal review'
     };
-    const mk = (num, titleAr, titleEn, body) => ({ id: num, num, ar: titleAr, en: titleEn, svg: svg(Object.assign({}, base, { num, titleAr, titleEn }), body) });
+    const mk = (num, titleAr, titleEn, body, scale) => ({ id: num, num, ar: titleAr, en: titleEn, svg: svg(Object.assign({}, base, { num, titleAr, titleEn, scale: scale || '1:150' }), body) });
     return [
       mk('A-101', 'مخطط الدور الأرضي', 'Ground Floor Plan', planBody(0)),
       mk('A-102', 'مخطط الدور الأول', 'First Floor Plan', planBody(1)),
       mk('A-103', 'مخطط السطح', 'Roof Plan', roofBody()),
-      mk('A-201', 'الواجهات', 'Elevations', southBody() + northBody()),
-      mk('A-301', 'قطاع أ - أ', 'Section A-A', sectionBody()),
-      mk('A-401', 'جدول المساحات', 'Area Schedule', scheduleBody())
+      mk('A-201', 'الواجهات', 'Elevations', elevBody(), '1:100'),
+      mk('A-301', 'قطاع أ - أ', 'Section A-A', sectionBody(), '1:75'),
+      mk('A-401', 'جدول المساحات', 'Area Schedule', scheduleBody(), 'NTS')
     ];
-  }
+  };
   return { list };
 })();
 
@@ -4876,6 +4985,18 @@ function viewVilla() {
 
     const stage = h('div', { class:'villa-stage' }, host, toolbar);
     wrap.appendChild(stage);
+    setTimeout(() => {
+      try {
+        Villa3D.dispose();
+        Villa3D.mount(host, { floor:'both', view:'aerial' });
+      } catch (e) {
+        stage.remove();
+        wrap.insertBefore(h('div', { class:'card' }, h('div', { class:'bd' },
+          h('h2', {}, t('مشغل 3D غير متاح', '3D renderer unavailable')),
+          h('p', { class:'muted', text: t('المتصفح مش شغّل WebGL، أو مكتبة 3D محجوبة. اللوحات المعمارية شغالة عادي من التاب التاني.', 'This browser did not start WebGL, or the 3D library is blocked. The architectural sheets still work in the other tab.') }),
+          h('button', { class:'btn', onclick: () => { S.villaTab = 'sheets'; render(); } }, t('افتح اللوحات', 'Open the sheets')))), wrap.firstChild.nextSibling || null);
+      }
+    }, 40);
 
     /* room legend */
     P.floors.forEach(F => {
