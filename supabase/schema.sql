@@ -1,46 +1,94 @@
--- Nakheel Studio — phase 1 schema (accounts, projects, tasks, client-approved files)
--- Applied to project ggxstcmxgauphypjrzmy (nakheel-office). Idempotent.
+-- Nakheel Studio — phase 1 schema: real accounts, roles, invites, and the app data store.
+-- Applied to project ggxstcmxgauphypjrzmy (nakheel-office). Idempotent: safe to re-run.
 
 create extension if not exists pgcrypto;
 
--- ---------- profiles ----------
+-- ---------- retire the first draft tables (they were empty and never used by the app) ----------
+drop table if exists public.deliverables cascade;
+drop table if exists public.project_members cascade;
+drop table if exists public.tasks cascade;
+drop table if exists public.projects cascade;
+drop table if exists public.clients cascade;
+drop table if exists public.employees cascade;
+drop table if exists public.departments cascade;
+drop table if exists public.activity_log cascade;
+
+-- ---------- profiles: one row per real user, role decides what they can do ----------
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text not null,
   full_name text,
-  role text not null default 'employee' check (role in ('owner','manager','employee','client')),
+  role text not null default 'pending',
   employee_id text,
-  client_id text,
-  active boolean not null default true,
+  project_ids text[] not null default '{}',
+  active boolean not null default false,
   created_at timestamptz not null default now()
 );
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles add constraint profiles_role_check
+  check (role in ('owner','pm','dept_manager','engineer','client','pending'));
 
+-- ---------- invites: an email plus the role it will get on sign-up ----------
+create table if not exists public.invites (
+  email text primary key,
+  full_name text,
+  role text not null default 'engineer' check (role in ('owner','pm','dept_manager','engineer','client')),
+  employee_id text,
+  project_ids text[] not null default '{}',
+  note text,
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  accepted_at timestamptz
+);
+
+-- ---------- role helpers ----------
 create or replace function public.my_role() returns text
 language sql stable security definer set search_path = public as $$
   select coalesce((select role from public.profiles where id = auth.uid() and active), 'anon');
 $$;
 
-create or replace function public.my_client_id() returns text
-language sql stable security definer set search_path = public as $$
-  select client_id from public.profiles where id = auth.uid() and active;
-$$;
-
 create or replace function public.is_staff() returns boolean
 language sql stable security definer set search_path = public as $$
-  select public.my_role() in ('owner','manager','employee');
+  select public.my_role() in ('owner','pm','dept_manager','engineer');
 $$;
 
 create or replace function public.is_manager() returns boolean
 language sql stable security definer set search_path = public as $$
-  select public.my_role() in ('owner','manager');
+  select public.my_role() in ('owner','pm');
 $$;
 
+create or replace function public.is_owner() returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.my_role() = 'owner';
+$$;
+
+-- projects a client account is allowed to see (security definer: reads bypass RLS, no recursion)
+create or replace function public.my_project_ids() returns text[]
+language sql stable security definer set search_path = public as $$
+  select coalesce((select project_ids from public.profiles where id = auth.uid() and active), '{}');
+$$;
+
+-- ---------- new user: take the role from their invite, otherwise stay pending ----------
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
+declare inv public.invites;
 begin
-  insert into public.profiles (id, email, full_name, role)
-  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'full_name', new.email), 'employee')
-  on conflict (id) do nothing;
+  select * into inv from public.invites where lower(email) = lower(new.email);
+  if found then
+    insert into public.profiles (id, email, full_name, role, employee_id, project_ids, active)
+    values (new.id, new.email,
+            coalesce(inv.full_name, new.raw_user_meta_data->>'full_name', new.email),
+            inv.role, inv.employee_id, inv.project_ids, true)
+    on conflict (id) do update
+      set role = excluded.role, employee_id = excluded.employee_id,
+          project_ids = excluded.project_ids, active = true,
+          full_name = coalesce(excluded.full_name, public.profiles.full_name);
+    update public.invites set accepted_at = now() where lower(email) = lower(new.email);
+  else
+    insert into public.profiles (id, email, full_name, role, active)
+    values (new.id, new.email, coalesce(new.raw_user_meta_data->>'full_name', new.email), 'pending', false)
+    on conflict (id) do nothing;
+  end if;
   return new;
 end $$;
 
@@ -48,103 +96,35 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
 for each row execute function public.handle_new_user();
 
--- ---------- company data ----------
-create table if not exists public.departments (
-  id text primary key,
-  name_ar text not null,
-  name_en text,
-  color text,
-  room text
+-- ---------- the app data store: one row per record, JSON kept exactly as the app holds it ----------
+create table if not exists public.entities (
+  kind text not null,
+  id text not null,
+  project_id text,
+  dept_id text,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now(),
+  updated_by uuid default auth.uid(),
+  primary key (kind, id)
 );
+create index if not exists entities_kind_idx on public.entities(kind);
+create index if not exists entities_project_idx on public.entities(project_id);
 
-create table if not exists public.employees (
-  id text primary key,
-  name text not null,
-  title_ar text,
-  title_en text,
-  dept_id text references public.departments(id) on delete set null,
-  status text default 'active',
-  email text,
-  profile_id uuid references public.profiles(id) on delete set null
-);
-
-create table if not exists public.clients (
-  id text primary key,
-  name text not null,
-  contact_email text,
-  phone text
-);
-
-create table if not exists public.projects (
-  id text primary key,
-  code text,
-  name_ar text,
-  name_en text,
-  client_id text references public.clients(id) on delete set null,
-  status text default 'active',
-  start_date date,
-  deadline date,
-  progress int default 0,
-  created_at timestamptz not null default now()
-);
-
-create table if not exists public.project_members (
-  project_id text references public.projects(id) on delete cascade,
-  profile_id uuid references public.profiles(id) on delete cascade,
-  role_in_project text default 'member',
-  primary key (project_id, profile_id)
-);
-
-create table if not exists public.tasks (
-  id text primary key,
-  title text not null,
-  project_id text references public.projects(id) on delete cascade,
-  dept_id text references public.departments(id) on delete set null,
-  assignee_id text references public.employees(id) on delete set null,
-  reviewer_id text references public.employees(id) on delete set null,
-  start_date date,
-  deadline date,
-  priority text default 'normal',
-  status text default 'new',
-  deliverable text,
-  notes text,
-  updated_at timestamptz not null default now()
-);
-
--- deliverables: drawings and files; only approved rows reach a client
-create table if not exists public.deliverables (
-  id uuid primary key default gen_random_uuid(),
-  project_id text references public.projects(id) on delete cascade,
-  task_id text references public.tasks(id) on delete set null,
-  code text,
-  title_ar text,
-  title_en text,
-  status text not null default 'draft' check (status in ('draft','review','approved','rejected')),
-  file_path text,
-  approved_by uuid references public.profiles(id),
-  approved_at timestamptz,
-  created_at timestamptz not null default now()
-);
-
+-- ---------- activity log ----------
 create table if not exists public.activity_log (
   id bigserial primary key,
-  actor uuid references public.profiles(id),
+  actor uuid default auth.uid(),
+  actor_name text,
   action text not null,
-  entity text,
-  entity_id text,
-  detail jsonb,
+  detail text,
   at timestamptz not null default now()
 );
+create index if not exists activity_at_idx on public.activity_log(at desc);
 
 -- ---------- row level security ----------
 alter table public.profiles enable row level security;
-alter table public.departments enable row level security;
-alter table public.employees enable row level security;
-alter table public.clients enable row level security;
-alter table public.projects enable row level security;
-alter table public.project_members enable row level security;
-alter table public.tasks enable row level security;
-alter table public.deliverables enable row level security;
+alter table public.invites enable row level security;
+alter table public.entities enable row level security;
 alter table public.activity_log enable row level security;
 
 drop policy if exists profiles_self_read on public.profiles;
@@ -153,88 +133,69 @@ create policy profiles_self_read on public.profiles for select
 
 drop policy if exists profiles_self_update on public.profiles;
 create policy profiles_self_update on public.profiles for update
-  using (id = auth.uid() or public.my_role() = 'owner')
-  with check (id = auth.uid() or public.my_role() = 'owner');
+  using (id = auth.uid() or public.is_owner())
+  with check (id = auth.uid() or public.is_owner());
 
 drop policy if exists profiles_owner_all on public.profiles;
 create policy profiles_owner_all on public.profiles for all
-  using (public.my_role() = 'owner') with check (public.my_role() = 'owner');
+  using (public.is_owner()) with check (public.is_owner());
 
-drop policy if exists departments_staff_read on public.departments;
-create policy departments_staff_read on public.departments for select using (public.is_staff());
-
-drop policy if exists departments_manager_write on public.departments;
-create policy departments_manager_write on public.departments for all
+drop policy if exists invites_manager on public.invites;
+create policy invites_manager on public.invites for all
   using (public.is_manager()) with check (public.is_manager());
 
-drop policy if exists employees_staff_read on public.employees;
-create policy employees_staff_read on public.employees for select using (public.is_staff());
-
-drop policy if exists employees_manager_write on public.employees;
-create policy employees_manager_write on public.employees for all
-  using (public.is_manager()) with check (public.is_manager());
-
-drop policy if exists clients_staff_read on public.clients;
-create policy clients_staff_read on public.clients for select
-  using (public.is_manager() or (public.my_role() = 'client' and id = public.my_client_id()));
-
-drop policy if exists clients_manager_write on public.clients;
-create policy clients_manager_write on public.clients for all
-  using (public.is_manager()) with check (public.is_manager());
-
--- projects: staff see all, a client sees only their own
-drop policy if exists projects_read on public.projects;
-create policy projects_read on public.projects for select
-  using (public.is_staff() or (public.my_role() = 'client' and client_id = public.my_client_id()));
-
-drop policy if exists projects_manager_write on public.projects;
-create policy projects_manager_write on public.projects for all
-  using (public.is_manager()) with check (public.is_manager());
-
-drop policy if exists project_members_read on public.project_members;
-create policy project_members_read on public.project_members for select using (public.is_staff());
-
-drop policy if exists project_members_manager_write on public.project_members;
-create policy project_members_manager_write on public.project_members for all
-  using (public.is_manager()) with check (public.is_manager());
-
--- tasks: staff only, never a client
-drop policy if exists tasks_staff_read on public.tasks;
-create policy tasks_staff_read on public.tasks for select using (public.is_staff());
-
-drop policy if exists tasks_staff_write on public.tasks;
-create policy tasks_staff_write on public.tasks for all
-  using (public.is_staff()) with check (public.is_staff());
-
--- deliverables: staff see all; a client sees only approved rows of their own project
-drop policy if exists deliverables_read on public.deliverables;
-create policy deliverables_read on public.deliverables for select
+-- read: managers everything, staff everything except CRM and decisions, a client only their projects
+drop policy if exists entities_read on public.entities;
+create policy entities_read on public.entities for select
   using (
-    public.is_staff()
-    or (public.my_role() = 'client' and status = 'approved' and exists (
-      select 1 from public.projects p
-      where p.id = deliverables.project_id and p.client_id = public.my_client_id()
-    ))
+    case
+      when public.is_manager() then true
+      when public.is_staff() then kind not in ('crm','decisions')
+      when public.my_role() = 'client' then
+        (kind = 'projects' and id = any(public.my_project_ids()))
+        or (kind in ('files','drawings') and project_id = any(public.my_project_ids()))
+        or kind = 'company'
+      else false
+    end
   );
 
-drop policy if exists deliverables_manager_write on public.deliverables;
-create policy deliverables_manager_write on public.deliverables for all
+drop policy if exists entities_write_manager on public.entities;
+create policy entities_write_manager on public.entities for all
   using (public.is_manager()) with check (public.is_manager());
 
-drop policy if exists deliverables_employee_insert on public.deliverables;
-create policy deliverables_employee_insert on public.deliverables for insert
-  with check (public.is_staff() and status in ('draft','review'));
+drop policy if exists entities_write_staff on public.entities;
+create policy entities_write_staff on public.entities for all
+  using (public.is_staff() and kind in ('tasks','drawings','files','bim_models','bim_clashes','bim_reviews','bim_deliverables','bim_issues'))
+  with check (public.is_staff() and kind in ('tasks','drawings','files','bim_models','bim_clashes','bim_reviews','bim_deliverables','bim_issues'));
+
+drop policy if exists entities_write_dm on public.entities;
+create policy entities_write_dm on public.entities for all
+  using (public.my_role() = 'dept_manager' and kind in ('meetings'))
+  with check (public.my_role() = 'dept_manager' and kind in ('meetings'));
 
 drop policy if exists activity_read on public.activity_log;
 create policy activity_read on public.activity_log for select using (public.is_staff());
 
 drop policy if exists activity_insert on public.activity_log;
-create policy activity_insert on public.activity_log for insert with check (auth.uid() is not null);
+create policy activity_insert on public.activity_log for insert
+  with check (auth.uid() is not null and public.is_staff());
+
+-- ---------- grants: signed-in users only, anon gets nothing ----------
+grant usage on schema public to anon, authenticated;
+revoke all on public.entities from anon;
+revoke all on public.profiles from anon;
+revoke all on public.invites from anon;
+revoke all on public.activity_log from anon;
+grant select, insert, update, delete on public.entities to authenticated;
+grant select, insert, update, delete on public.invites to authenticated;
+grant select, update on public.profiles to authenticated;
+grant select, insert on public.activity_log to authenticated;
+grant usage, select on sequence public.activity_log_id_seq to authenticated;
 
 -- ---------- keep updated_at honest ----------
 create or replace function public.touch_updated_at() returns trigger language plpgsql as $$
 begin new.updated_at = now(); return new; end $$;
 
-drop trigger if exists tasks_touch on public.tasks;
-create trigger tasks_touch before update on public.tasks
+drop trigger if exists entities_touch on public.entities;
+create trigger entities_touch before update on public.entities
 for each row execute function public.touch_updated_at();
