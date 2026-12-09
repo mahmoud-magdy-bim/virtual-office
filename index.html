@@ -2353,8 +2353,8 @@ const Office3D = (() => {
       const matFloor = new THREE.MeshStandardMaterial({ color: col.clone().lerp(new THREE.Color(0xffffff), .82), roughness:.9 });
       buildRoom(wallGroup, room, matWall, matFloor);
 
-      const lbl = labelSprite(lang() === 'en' ? room.en : room.ar, dep ? nameOf(dep) : '', 1);
-      lbl.position.set(room.x + room.w / 2, 2.55, room.z + room.d / 2);
+      const lbl = labelSprite(lang() === 'en' ? room.en : room.ar, dep ? nameOf(dep) : '', 0.62);
+      lbl.position.set(room.x + room.w / 2, 3.05, room.z + room.d / 2);
       scene.add(lbl);
 
       // furniture + people
@@ -2411,8 +2411,8 @@ const Office3D = (() => {
     const ent = new THREE.Mesh(new THREE.BoxGeometry(4, 0.06, 0.6), new THREE.MeshStandardMaterial({ color:0xC6A15B, roughness:.5 }));
     ent.position.set(rec ? rec.x + rec.w / 2 : 0, 0.03, 14.6); scene.add(ent);
 
-    pos = { x: rec ? rec.x + rec.w / 2 : 0, z: 12.6 };
-    yaw = Math.PI; pitch = -0.03;
+    pos = { x: rec ? rec.x + rec.w / 2 : 0, z: rec ? rec.z + rec.d - 1.6 : 12.6 };
+    yaw = Math.PI; pitch = -0.02;
   }
 
   function updateCamera() {
@@ -2507,6 +2507,7 @@ const Office3D = (() => {
       container = el; opts = options || {}; disposed = false;
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference:'high-performance' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      if ('outputEncoding' in renderer && window.THREE.sRGBEncoding) renderer.outputEncoding = window.THREE.sRGBEncoding;
       renderer.setSize(el.clientWidth, el.clientHeight, false);
       el.appendChild(renderer.domElement);
       clock = new THREE.Clock();
@@ -2518,8 +2519,8 @@ const Office3D = (() => {
     goToRoom(key) {
       const r = roomOf(key);
       if (!r) return;
-      pos = { x: r.x + r.w / 2, z: r.z + r.d - 1.6 };
-      if (r.z < 0) { pos.z = r.z + r.d - 1.6; yaw = Math.PI; } else { pos.z = r.z + 1.8; yaw = 0; }
+      if (r.z < 0) { pos = { x: r.x + r.w / 2, z: r.z + 1.7 }; yaw = 0; }
+      else { pos = { x: r.x + r.w / 2, z: r.z + r.d - 1.7 }; yaw = Math.PI; }
       pitch = -0.02;
       updateCamera();
     },
