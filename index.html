@@ -4434,7 +4434,7 @@ const VILLA_SHEETS = (() => {
       date: new Date().toISOString().slice(0, 10), scale: '1:150', drawn: 'K. FATHY', checked: 'M. ABDALLAH', rev: 'A',
       status: 'Issued for internal review'
     };
-    const mk = (num, titleAr, titleEn, body, scale) => ({ id: num, num, ar: titleAr, en: titleEn, svg: svg(Object.assign({}, base, { num, titleAr, titleEn, scale: scale || '1:150' }), body) });
+    const mk = (num, titleAr, titleEn, body, scale) => ({ id: num, num, ar: titleAr, en: titleEn, scale: scale || '1:150', svg: svg(Object.assign({}, base, { num, titleAr, titleEn, scale: scale || '1:150' }), body) });
     return [
       mk('A-101', 'مخطط الدور الأرضي', 'Ground Floor Plan', planBody(0)),
       mk('A-102', 'مخطط الدور الأول', 'First Floor Plan', planBody(1)),
@@ -5035,7 +5035,7 @@ function viewVilla() {
         h('div', { class:'vsheet-meta' },
           h('div', { style:{ minWidth:0 } },
             h('b', { text: s.id + ' · ' + (en ? s.en : s.ar) }),
-            h('span', { class:'muted', text: t('A3 · 1:150 · مراجعة A', 'A3 · 1:150 · Rev A') })),
+            h('span', { class:'muted', text: t('A3 · ' + s.scale + ' · مراجعة A', 'A3 · ' + s.scale + ' · Rev A') })),
           h('div', { class:'row', style:{ gap:'6px' } },
             h('button', { class:'btn sm ghost', onclick: (e) => { e.stopPropagation(); openSheet(s.id); } }, t('فتح', 'Open')),
             h('button', { class:'btn sm ghost', onclick: (e) => { e.stopPropagation(); downloadSheet(s); } }, ic('download', 14))))));
