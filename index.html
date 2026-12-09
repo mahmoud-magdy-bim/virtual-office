@@ -437,6 +437,22 @@ select.input{padding-inline-end:8px}
   .office-shell{height:46vh;min-height:300px}
 }
 
+/* ---------- table + control fixes ---------- */
+td .row{flex-wrap:nowrap;gap:4px}
+td .row .btn{flex:0 0 auto}
+input[type="range"]{accent-color:var(--gold);height:18px}
+input[type="checkbox"]{accent-color:var(--gold);width:15px;height:15px}
+select.input{background-image:none}
+/* ---------- CRM pipeline ---------- */
+.pipe{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px}
+.pipe-col{flex:1 1 0;min-width:168px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow)}
+.pipe-head{display:flex;align-items:center;gap:7px}
+.pipe-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+.pipe-body{display:flex;flex-direction:column;gap:6px;min-height:58px}
+.pipe-lead{background:var(--panel-2);border:1px solid var(--line-2);border-radius:9px;padding:7px 9px;cursor:pointer;transition:border-color .14s ease,background .14s ease}
+.pipe-lead:hover{border-color:rgba(198,161,91,.55);background:var(--panel-3)}
+.pipe-empty{font-size:11px;color:var(--txt-4);padding:14px 4px;text-align:center;border:1px dashed var(--line);border-radius:9px}
+
 </style>
 </head>
 <body>
@@ -1565,7 +1581,7 @@ function openDeptForm(id) {
 function viewDepartments() {
   const wrap = h('div', {});
   wrap.appendChild(pageHead(t('الأقسام', 'Departments'), t('كل قسم بياخد مكان في المقر الافتراضي، وأكتر من قسم ممكن يشاركوا نفس الغرفة.', 'Each department maps to a room in the virtual office; departments can share a room.'),
-    can('departments') ? [h('button', { class:'btn', onclick: () => openDeptForm(null) }, '+ ' + t('قسم جديد', 'New department'))] : []));
+    can('departments') ? [h('button', { class:'btn', onclick: () => openDeptForm(null) }, ic('plus', 16), t('قسم جديد', 'New department'))] : []));
   if (isClient()) return wrap.appendChild(notAllowed()), wrap;
 
   wrap.appendChild(dataTable({
@@ -1712,7 +1728,7 @@ function openProjectForm(id) {
 function viewProjects() {
   const wrap = h('div', {});
   wrap.appendChild(pageHead(t('المشروعات', 'Projects'), t('ملف مستقل لكل مشروع: المراحل، الفريق، الرسومات، الملفات.', 'Each project has its own file: phases, team, drawings, documents.'),
-    can('projects') ? [h('button', { class:'btn', onclick: () => openProjectForm(null) }, '+ ' + t('مشروع جديد', 'New project'))] : []));
+    can('projects') ? [h('button', { class:'btn', onclick: () => openProjectForm(null) }, ic('plus', 16), t('مشروع جديد', 'New project'))] : []));
   const rows = scopedProjects();
   wrap.appendChild(dataTable({
     rows,
@@ -1783,7 +1799,7 @@ function viewProjectDetail(params) {
 
   left.appendChild(h('div', { class:'card' },
     h('div', { class:'hd' }, h('h2', {}, t('المهام', 'Tasks')), h('div', { style:{ flex:'1' } }),
-      can('tasks') ? h('button', { class:'btn sm', onclick: () => openTaskForm(null, { projectId:p.id }) }, '+ ' + t('مهمة', 'Task')) : null),
+      can('tasks') ? h('button', { class:'btn sm', onclick: () => openTaskForm(null, { projectId:p.id }) }, ic('plus', 16), t('مهمة', 'Task')) : null),
     dataTable({
       rows: tasks, empty: t('لا مهام على المشروع', 'No tasks on this project'),
       onRowClick: (r) => openTaskForm(r.id),
@@ -1798,7 +1814,7 @@ function viewProjectDetail(params) {
 
   left.appendChild(h('div', { class:'card' },
     h('div', { class:'hd' }, h('h2', {}, t('الرسومات التنفيذية', 'Shop drawings')), h('div', { style:{ flex:'1' } }),
-      can('drawings') ? h('button', { class:'btn sm', onclick: () => openDrawingForm(null, { projectId:p.id }) }, '+ ' + t('رسمة', 'Drawing')) : null),
+      can('drawings') ? h('button', { class:'btn sm', onclick: () => openDrawingForm(null, { projectId:p.id }) }, ic('plus', 16), t('رسمة', 'Drawing')) : null),
     dataTable({
       rows: drawings, empty: t('لا رسومات', 'No drawings'),
       onRowClick: (r) => openDrawingForm(r.id),
@@ -1833,7 +1849,7 @@ function viewProjectDetail(params) {
 
   right.appendChild(h('div', { class:'card' },
     h('div', { class:'hd' }, h('h2', {}, t('الملفات', 'Documents')), h('div', { style:{ flex:'1' } }),
-      can('files') ? h('button', { class:'btn sm', onclick: () => openFileForm(null, { projectId:p.id }) }, '+ ' + t('ملف', 'File')) : null),
+      can('files') ? h('button', { class:'btn sm', onclick: () => openFileForm(null, { projectId:p.id }) }, ic('plus', 16), t('ملف', 'File')) : null),
     dataTable({
       rows: files, empty: t('لا ملفات', 'No files'),
       columns: [
@@ -1947,7 +1963,7 @@ function openTaskCard(id) {
 function viewTasks() {
   const wrap = h('div', {});
   wrap.appendChild(pageHead(t('المهام اليومية', 'Daily tasks'), t('كل مهمة لها مشروع وقسم ومسؤول وموعد ومخرج مطلوب.', 'Every task has a project, department, owner, deadline and deliverable.'),
-    can('tasks') ? [h('button', { class:'btn', onclick: () => openTaskForm(null) }, '+ ' + t('مهمة جديدة', 'New task'))] : []));
+    can('tasks') ? [h('button', { class:'btn', onclick: () => openTaskForm(null) }, ic('plus', 16), t('مهمة جديدة', 'New task'))] : []));
 
   const f = S.filter.tasks || (S.filter.tasks = { status:'', deptId:'', projectId:'', q:'' });
   const bar = h('div', { class:'row', style:{ marginBottom:'12px' } });
@@ -2059,7 +2075,7 @@ function openDrawingCard(id) {
 function viewDrawings() {
   const wrap = h('div', {});
   wrap.appendChild(pageHead(t('الرسومات التنفيذية', 'Shop drawings'), t('متابعة كل رسمة بالريفجن وحالة المراجعة والاعتماد.', 'Track every drawing with revisions, review and approval status.'),
-    can('drawings') ? [h('button', { class:'btn', onclick: () => openDrawingForm(null) }, '+ ' + t('رسمة جديدة', 'New drawing'))] : []));
+    can('drawings') ? [h('button', { class:'btn', onclick: () => openDrawingForm(null) }, ic('plus', 16), t('رسمة جديدة', 'New drawing'))] : []));
 
   const f = S.filter.drawings || (S.filter.drawings = { status:'', projectId:'' });
   const bar = h('div', { class:'row', style:{ marginBottom:'12px' } });
@@ -2112,7 +2128,7 @@ function viewBim() {
           values: { projectId: (all('projects')[0] || {}).id, date: todayISO() },
           fields,
           onSubmit: (v) => { v.isDemo = false; insertBim(coll, v); render(); toast(t('تم الحفظ', 'Saved')); }
-        }) }, '+ ' + t('إضافة', 'Add')) : null),
+        }) }, ic('plus', 16), t('إضافة', 'Add')) : null),
       dataTable({
         rows: list, empty: t('لا عناصر', 'No items'),
         columns: columns.concat([{ label:'', render: r => canEdit ? h('button', { class:'btn sm danger', onclick: () => confirmDialog(t('حذف العنصر؟', 'Delete this item?'), () => { removeBim(coll, r.id); render(); }) }, '🗑') : null }])
@@ -2259,7 +2275,7 @@ function openMeetingCard(id) {
 function viewMeetings() {
   const wrap = h('div', {});
   wrap.appendChild(pageHead(t('الاجتماعات والمراجعات', 'Meetings & reviews'), t('مراجعات المشروعات والتنسيق والاجتماعات الفنية واجتماعات العملاء.', 'Project reviews, design and BIM coordination, technical office and client meetings.'),
-    can('meetings') ? [h('button', { class:'btn', onclick: () => openMeetingForm(null) }, '+ ' + t('اجتماع', 'Meeting'))] : []));
+    can('meetings') ? [h('button', { class:'btn', onclick: () => openMeetingForm(null) }, ic('plus', 16), t('اجتماع', 'Meeting'))] : []));
   wrap.appendChild(dataTable({
     rows: all('meetings').slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')),
     onRowClick: (m) => openMeetingCard(m.id),
@@ -2339,7 +2355,7 @@ function openLeadCard(id) {
           ],
           onSubmit: (v) => { c.proposals = (c.proposals || []).concat(Object.assign({ id: uid('pp') }, v)); update('crm', id, { proposals: c.proposals }); closeOverlays(); openLeadCard(id); }
         });
-      } }, '+ ' + t('عرض', 'Proposal'))) : null
+      } }, ic('plus', 16), t('عرض', 'Proposal'))) : null
   );
   openDrawer({ title: t('بطاقة العميل', 'Client card'), body, footer: can('crm') ? [h('button', { class:'btn ghost', onclick: () => { closeOverlays(); openLeadForm(id); } }, t('تعديل', 'Edit'))] : [] });
 }
@@ -2347,16 +2363,27 @@ function openLeadCard(id) {
 function viewCrm() {
   const wrap = h('div', {});
   wrap.appendChild(pageHead(t('العملاء والتسويق', 'Clients & business development'), t('متابعة العملاء المحتملين والعروض الفنية والمالية.', 'Track leads and technical/financial proposals.'),
-    can('crm') ? [h('button', { class:'btn', onclick: () => openLeadForm(null) }, '+ ' + t('عميل محتمل', 'New lead'))] : []));
+    can('crm') ? [h('button', { class:'btn', onclick: () => openLeadForm(null) }, ic('plus', 16), t('عميل محتمل', 'New lead'))] : []));
   const stages = ['new','contacted','meeting','proposal','negotiation','won','lost'];
-  const board = h('div', { style:{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(190px,1fr))', gap:'10px', marginBottom:'16px' } });
+  const stageTone = { new:'#9AA6B1', contacted:'#4E86B8', meeting:'#C6A15B', proposal:'#B07A2E', negotiation:'#7A4E9E', won:'#2E9E68', lost:'#B84A4A' };
+  const board = h('div', { class:'pipe' });
   stages.forEach(st => {
     const items = all('crm').filter(c => c.stage === st);
-    board.appendChild(h('div', { class:'card', style:{ padding:'10px' } },
-      h('div', { class:'row', style:{ justifyContent:'space-between', marginBottom:'8px' } }, h('b', { style:{ fontSize:'12.5px' }, text: label('leadStage', st) }), h('span', { class:'badge' }, String(items.length))),
-      items.map(c => h('div', { class:'card', style:{ padding:'8px', marginBottom:'6px', cursor:'pointer', boxShadow:'none' }, onclick: () => openLeadCard(c.id) },
-        h('div', { style:{ fontSize:'12.5px', fontWeight:600 }, text:c.clientName }),
-        h('div', { class:'muted', text: c.value ? Number(c.value).toLocaleString('en-GB') + ' ' + t('ج.م', 'EGP') : '—' })))));
+    const col = h('div', { class:'pipe-col' });
+    const head = h('div', { class:'pipe-head' });
+    head.appendChild(h('span', { class:'pipe-dot', style:{ background: stageTone[st] } }));
+    head.appendChild(h('span', { style:{ flex:'1', minWidth:0, fontWeight:'600', fontSize:'12px' }, text: label('leadStage', st) }));
+    head.appendChild(h('span', { class:'badge' }, String(items.length)));
+    col.appendChild(head);
+    const body = h('div', { class:'pipe-body' });
+    if (!items.length) body.appendChild(h('div', { class:'pipe-empty', text: t('لا يوجد', 'None') }));
+    items.slice(0, 4).forEach(c => {
+      body.appendChild(h('div', { class:'pipe-lead', onclick: () => openLeadCard(c.id) },
+        h('div', { style:{ fontSize:'12px', fontWeight:'600', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }, text:c.clientName }),
+        h('div', { style:{ fontSize:'10.5px', color:'var(--txt-3)' }, text: c.value ? Number(c.value).toLocaleString('en-GB') + ' ' + t('ج.م', 'EGP') : '—' })));
+    });
+    col.appendChild(body);
+    board.appendChild(col);
   });
   wrap.appendChild(board);
   wrap.appendChild(dataTable({
@@ -2403,7 +2430,7 @@ function openFileForm(id, preset) {
 function viewFiles() {
   const wrap = h('div', {});
   wrap.appendChild(pageHead(t('مكتبة الملفات والتسليمات', 'Document library'), t('منظمة حسب المشروع والقسم والتخصص والإصدار.', 'Organised by project, department, discipline and revision.'),
-    can('files') ? [h('button', { class:'btn', onclick: () => openFileForm(null) }, '+ ' + t('ملف', 'Document'))] : []));
+    can('files') ? [h('button', { class:'btn', onclick: () => openFileForm(null) }, ic('plus', 16), t('ملف', 'Document'))] : []));
   wrap.appendChild(dataTable({
     rows: visible(all('files')), onRowClick: (f) => can('files') ? openFileForm(f.id) : null, empty: t('لا ملفات', 'No documents'),
     columns: [
@@ -2453,7 +2480,7 @@ function viewSettings() {
           { key:'projectId', label: t('مرتبط بمشروع (للعميل)', 'Linked project (client)'), type:'select', options: optProjects }
         ],
         onSubmit: (v) => { insert('accounts', v); render(); toast(t('تم إنشاء الحساب', 'Account created')); }
-      }) }, '+ ' + t('حساب', 'Account')) : null),
+      }) }, ic('plus', 16), t('حساب', 'Account')) : null),
     dataTable({
       rows: all('accounts'),
       columns: [
