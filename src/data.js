@@ -184,7 +184,7 @@ function villaSeedRecords() {
     id:'prj-villa', name:'فيلا النخيل — الشيخ زايد', client:'عميل خاص — عائلة النخيل', location:'الشيخ زايد، الجيزة',
     type:'villa', managerId:'emp-2', teamIds:['emp-3','emp-4','emp-11'],
     start: D(-21), end: D(48), status:'design', progress:38, phases:phases, isDemo:false,
-    notes:'أرض 600 م² (20×30 م) — دورين — 322 م² صافي. باكدج التصميم المبدئي والتطوير كامل: مخططات الدورين والسطح، واجهتين، قطاع، وجدول مساحات (6 لوحات A3). الموديل ثلاثي الأبعاد مبني من نفس بيانات اللوحات. تصميم أصلي مستوحى من مشروعين منشورين (Bundle House — NOMO STUDIO، House Z — Closer Architects) بدون نسخ أي رسمة أو صورة.',
+    notes:'أرض 600 م² (20×30 م) — دورين — 322 م² صافي. باكدج التصميم المبدئي والتطوير كامل: مخططات الدورين والسطح، واجهتين، قطاع، وجدول مساحات (23 لوحة A3). الموديل ثلاثي الأبعاد مبني من نفس بيانات اللوحات. تصميم أصلي مستوحى من مشروعين منشورين (Bundle House — NOMO STUDIO، House Z — Closer Architects) بدون نسخ أي رسمة أو صورة.',
     refs:'archdaily.com/1029478/bundle-house-nomo-studio · archdaily.com/796951/house-z-closer-architects'
   };
   const sheetDefs = [
@@ -193,7 +193,24 @@ function villaSeedRecords() {
     ['A-103', 'مخطط السطح', 'Roof Plan', 'dep-arch', 'emp-3', 'arch_plans'],
     ['A-201', 'الواجهات', 'Elevations', 'dep-arch', 'emp-4', 'facade'],
     ['A-301', 'قطاع أ - أ', 'Section A-A', 'dep-tech', 'emp-5', 'sections'],
-    ['A-401', 'جدول المساحات', 'Area Schedule', 'dep-tech', 'emp-4', 'arch_plans']
+    ['A-401', 'جدول المساحات', 'Area Schedule', 'dep-tech', 'emp-4', 'arch_plans'],
+    ['I-101', 'تخطيط الفرش — الأرضي', 'Interior Layout - Ground Floor', 'dep-arch', 'emp-3', 'furniture'],
+    ['I-102', 'تخطيط الفرش — الأول', 'Interior Layout - First Floor', 'dep-arch', 'emp-3', 'furniture'],
+    ['I-201', 'جدول التشطيبات', 'Finishes Schedule', 'dep-arch', 'emp-4', 'floor_finishes'],
+    ['I-301', 'لوحات المواد', 'Material Boards', 'dep-arch', 'emp-4', 'wall_details'],
+    ['S-101', 'مخطط الأسقف — الأرضي', 'Ceiling Plan - GF', 'dep-arch', 'emp-3', 'ceiling'],
+    ['S-102', 'مخطط الأسقف — الأول', 'Ceiling Plan - FF', 'dep-arch', 'emp-3', 'ceiling'],
+    ['S-201', 'مخطط الأرضيات — الأرضي', 'Flooring Plan - GF', 'dep-arch', 'emp-4', 'floor_finishes'],
+    ['S-202', 'مخطط الأرضيات — الأول', 'Flooring Plan - FF', 'dep-arch', 'emp-4', 'floor_finishes'],
+    ['S-301', 'تشطيب الحوائط — الأرضي', 'Wall Finishes - GF', 'dep-arch', 'emp-4', 'wall_details'],
+    ['S-302', 'تشطيب الحوائط — الأول', 'Wall Finishes - FF', 'dep-arch', 'emp-4', 'wall_details'],
+    ['S-401', 'النجارة — الأرضي', 'Joinery Plan - GF', 'dep-arch', 'emp-4', 'joinery'],
+    ['S-402', 'النجارة — الأول', 'Joinery Plan - FF', 'dep-arch', 'emp-4', 'joinery'],
+    ['S-601', 'تفاصيل الحمامات', 'Bathroom Details', 'dep-tech', 'emp-5', 'toilet'],
+    ['D-401', 'جدول الأبواب والشبابيك', 'Door & Window Schedule', 'dep-tech', 'emp-5', 'doors'],
+    ['B-101', 'المناسيب ودرجة التطوير', 'Levels & LOD Status', 'dep-tech', 'emp-5', 'arch_plans'],
+    ['B-301', 'تقرير التعارضات', 'Coordination & Clash Report', 'dep-tech', 'emp-5', 'arch_plans'],
+    ['Q-001', 'مراجعة الكود والجودة', 'Code Compliance & QA', 'dep-tech', 'emp-5', 'arch_plans']
   ];
   const drawings = sheetDefs.map((d, i) => ({
     id:'drw-villa-' + (i + 1), number:d[0], titleAr:d[1], titleEn:d[2], projectId:'prj-villa',

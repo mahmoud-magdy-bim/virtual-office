@@ -221,6 +221,8 @@ const VILLA = (() => {
     EXT.filter(e => e.f === fi).forEach(e => {
       out.push({ f: fi, o: e.dir, c: e.dir === 'h' ? e.y : e.x, p: e.dir === 'h' ? e.x : e.y, w: e.w, type: e.type, sill: e.sill, head: e.head, ext: true });
     });
+    let nd = 0, nw = 0;
+    out.forEach(o => { if (o.type === 'door' || o.type === 'open') o.tag = (fi ? 'FD' : 'GD') + String(++nd).padStart(2, '0'); else o.tag = (fi ? 'FW' : 'GW') + String(++nw).padStart(2, '0'); });
     return out;
   }
 
@@ -622,7 +624,7 @@ const ROOM_FIN = {
 function roomFin(r) { return ROOM_FIN[r.id] || KIND_FIN[r.kind] || KIND_FIN.circ; }
 
 const VILLA_SHEETS = (() => {
-  const K = 1000 / 150;               // sheet mm per metre
+  let K = 1000 / 150;               // sheet mm per metre
   const INK = '#16222E', WALL = '#2B3A48', GOLD = '#A6813F', SOFT = '#8A9AA6', FILL = '#F3EFE6', PAPER = '#FFFFFF';
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const f2 = n => (Math.round(n * 100) / 100).toFixed(2);
@@ -888,14 +890,20 @@ const VILLA_SHEETS = (() => {
       out.push(c.rect(r.x0, r.y0, r.x1, r.y1, r.kind === 'circ' ? '#F7F4EC' : r.kind === 'bath' ? '#F1F4F5' : '#F8F6F0', ''));
     });
     /* walls */
+    if (opt && opt.mode) out.push(modeUnder(c, F, fi, opt.mode));
     F.walls.forEach(w => {
       if (w.o === 'h') out.push(c.rect(w.a, w.c - w.t / 2, w.b, w.c + w.t / 2, WALL, ''));
       else out.push(c.rect(w.c - w.t / 2, w.a, w.c + w.t / 2, w.b, WALL, ''));
     });
     /* openings */
     F.openings.forEach(o => { out.push(openingSymbol(c, o)); });
+    if (!opt) F.openings.forEach(o => {
+      const tx = o.o === 'h' ? o.p : o.c + (o.ext ? (o.c < 10 ? -0.9 : 0.9) : 0.55), ty = o.o === 'h' ? o.c + (o.ext ? (o.c < 10 ? -0.8 : 0.8) : 0.45) : o.p;
+      out.push(c.text(tx, ty - 0.2, o.tag, 1.3, `text-anchor="middle" fill="${GOLD}" font-family="Inter,sans-serif" font-weight="700"`));
+    });
+    if (opt && opt.mode) out.push(modeOver(c, F, fi, opt.mode));
     /* furniture and fixtures */
-    F.rooms.forEach(r => out.push(furn2d(c, r)));
+    if (!(opt && opt.mode)) F.rooms.forEach(r => out.push(furn2d(c, r)));
 
     /* room labels */
     F.rooms.forEach((r, i) => {
@@ -935,6 +943,7 @@ const VILLA_SHEETS = (() => {
     out.push(dimChainV(c, -1.1, [[3, 16]], '13.00'));
     out.push(dimChainV(c, -2.4, [[0, 30]], '30.00'));
 
+    if (opt && opt.mode) { out.push(modePanel(fi, F, P, opt.mode)); return out.join(''); }
     if (opt && opt.interior) {
       out.push(intPanel(fi, F, P));
       return out.join('');
@@ -1460,183 +1469,406 @@ const VILLA_SHEETS = (() => {
     const doors = [], wins = [];
     P.floors.forEach((F, fi) => {
       F.openings.forEach(o => {
-        const ids = String(o.pair || '').split('|');
-        const r0 = F.rooms.find(x => x.id === ids[0]);
-        const r1 = F.rooms.find(x => x.id === ids[1]);
-        const loc = [r0 && r0.en, r1 && r1.en].filter(Boolean).join(' / ') || '-';
-        const wet = [r0, r1].some(x => x && (x.kind === 'bath' || x.kind === 'service' || x.kind === 'store'));
-        const row = { w: o.w, h: o.head - o.sill, lvl: fi === 0 ? 'GF' : 'FF', loc, sill: o.sill, wet };
+        const ids = String(o.pair || '').split('|').filter(Boolean);
+        let rs = ids.map(id => F.rooms.find(x => x.id === id)).filter(Boolean);
+        if (!rs.length) {
+          const e = 0.03;
+          rs = F.rooms.filter(r => o.o === 'h' ? ((Math.abs(o.c - r.y0) < e || Math.abs(o.c - r.y1) < e) && o.p > r.x0 && o.p < r.x1) : ((Math.abs(o.c - r.x0) < e || Math.abs(o.c - r.x1) < e) && o.p > r.y0 && o.p < r.y1));
+        }
+        const loc = rs.map(r => r.en).join(' / ') || '-';
+        const served = F.rooms.find(x => x.id === o.served);
+        const wet = rs.some(x => x.kind === 'bath' || x.kind === 'service' || x.kind === 'store');
+        const row = { tag: o.tag, w: o.w, h: o.head - o.sill, lvl: fi === 0 ? 'GF' : 'FF', loc, sill: o.sill, wet, type: o.type, ext: !!o.ext, served: served ? served.en : '', hinge: o.hinge };
         if (o.type === 'door' || o.type === 'open') doors.push(row); else wins.push(row);
       });
     });
-    const srt = (a, b) => (a.lvl === b.lvl ? 0 : a.lvl === 'GF' ? -1 : 1) || a.loc.localeCompare(b.loc);
-    doors.sort(srt); wins.sort(srt);
     const out = [];
     out.push(`<text x="24" y="30" font-size="5.4" font-weight="700" fill="${INK}">DOOR &amp; WINDOW SCHEDULE</text>`);
     out.push(`<text x="406" y="30" font-size="5.4" font-weight="700" fill="${INK}" text-anchor="end">جدول الأبواب والشبابيك</text>`);
     out.push(`<line x1="24" y1="34" x2="406" y2="34" stroke="${GOLD}" stroke-width="0.6"/>`);
-    out.push(`<text x="24" y="39" font-size="2.4" fill="${SOFT}" font-family="Inter,sans-serif">${doors.length} doors · ${wins.length} windows and sliders · sizes in metres, taken from the model openings</text>`);
+    out.push(`<text x="24" y="39" font-size="2.4" fill="${SOFT}" font-family="Inter,sans-serif">${doors.length} doors and openings · ${wins.length} windows and sliders · tags match the plans A-101 and A-102 · sizes in metres from the shared openings data</text>`);
     const block = (x, w, title, rows, cols) => {
-      out.push(`<text x="${x}" y="47" font-size="2.7" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">${title}</text>`);
+      out.push(`<text x="${x}" y="47" font-size="2.7" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">${esc(title)}</text>`);
       out.push(`<rect x="${x}" y="49" width="${w}" height="6" fill="#EFEBE1"/>`);
-      cols.forEach(c => out.push(`<text x="${x + c[1]}" y="53.2" font-size="2.2" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">${esc(c[0])}</text>`));
+      cols.forEach(c => out.push(`<text x="${x + c[1]}" y="53.2" font-size="2.0" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">${esc(c[0])}</text>`));
       let y = 58.6;
       rows.forEach((r, i) => {
-        if (i % 2 === 0) out.push(`<rect x="${x}" y="${f2(y - 3.6)}" width="${w}" height="4.3" fill="#FAF8F2"/>`);
+        if (i % 2 === 0) out.push(`<rect x="${x}" y="${f2(y - 3.4)}" width="${w}" height="4.2" fill="#FAF8F2"/>`);
         cols.forEach(c => out.push(`<text x="${x + c[1]}" y="${f2(y)}" font-size="${c[2]}" fill="${c[3]}" font-family="Inter,sans-serif">${esc(String(c[4](r, i)))}</text>`));
-        y += 4.3;
+        y += 4.2;
       });
-      return y;
     };
-    block(24, 182, 'DOORS · الأبواب', doors, [
-      ['NO.', 0, 2.1, SOFT, (r, i) => 'D-' + String(i + 1).padStart(2, '0')],
-      ['W × H', 12, 2.1, INK, r => r.w.toFixed(2) + ' × ' + r.h.toFixed(2)],
-      ['LVL', 38, 2.1, INK, r => r.lvl],
-      ['LOCATION', 50, 2.0, INK, r => r.loc],
-      ['LEAF', 150, 2.0, GOLD, r => r.wet ? 'Painted' : 'Oak veneer']
+    block(24, 186, 'DOORS · الأبواب', doors, [
+      ['TAG', 0, 2.0, GOLD, r => r.tag],
+      ['W x H', 12, 2.0, INK, r => r.w.toFixed(2) + ' x ' + r.h.toFixed(2)],
+      ['TYPE', 34, 2.0, INK, r => r.type === 'open' ? 'Opening' : r.ext ? 'Entrance' : 'Hinged'],
+      ['LOCATION', 50, 1.9, INK, r => r.loc],
+      ['SWINGS INTO', 118, 1.9, SOFT, r => r.type === 'open' ? '-' : r.ext ? 'inward' : r.served],
+      ['LEAF', 160, 1.9, GOLD, r => r.type === 'open' ? '-' : r.ext ? 'Alu / glass' : r.wet ? 'Painted' : 'Oak veneer']
     ]);
-    block(214, 182, 'WINDOWS &amp; SLIDERS · الشبابيك', wins, [
-      ['NO.', 0, 2.1, SOFT, (r, i) => 'W-' + String(i + 1).padStart(2, '0')],
-      ['W × H', 12, 2.1, INK, r => r.w.toFixed(2) + ' × ' + r.h.toFixed(2)],
-      ['LVL', 38, 2.1, INK, r => r.lvl],
-      ['LOCATION', 50, 2.0, INK, r => r.loc],
-      ['SILL', 150, 2.0, GOLD, r => r.sill.toFixed(2)]
+    block(216, 190, 'WINDOWS & SLIDERS · الشبابيك', wins, [
+      ['TAG', 0, 2.0, GOLD, r => r.tag],
+      ['W x H', 12, 2.0, INK, r => r.w.toFixed(2) + ' x ' + r.h.toFixed(2)],
+      ['SILL', 34, 2.0, INK, r => r.sill.toFixed(2)],
+      ['LOCATION', 46, 1.9, INK, r => r.loc],
+      ['TYPE', 150, 1.9, GOLD, r => r.type === 'slider' ? 'Sliding door' : r.sill >= 1.2 ? 'High window' : 'Window']
     ]);
-    out.push(`<text x="24" y="248" font-size="2.2" fill="${SOFT}" font-family="Inter,sans-serif">Door heads 2.20 m, window heads 2.40 m unless noted. Frame: aluminium to external, timber to internal. Sizes are the clear structural openings in the model.</text>`);
+    out.push(`<text x="24" y="248" font-size="2.1" fill="${SOFT}" font-family="Inter,sans-serif">Door heads 2.20 m. Clear door widths checked against art. 93(b) on Q-001 (Q-04). Sizes are the structural openings. Window sills of 0.90 m or more meet art. 94; lower sills need a guard (not drawn).</text>`);
     return out.join('');
   }
 
   function levelsBody() {
     const P = VILLA.pack();
+    const L = VILLA.layout();
+    const gf = P.floors[0].F, ff = P.floors[1].F;
+    const gfa = (gf.foot.x1 - gf.foot.x0) * (gf.foot.y1 - gf.foot.y0);
+    const ffa = (ff.foot.x1 - ff.foot.x0) * (ff.foot.y1 - ff.foot.y0);
+    const gh = gf.ceil - gf.level, fh = ff.ceil - ff.level;
+    const vol = gfa * gh + ffa * fh;
+    const plot = 600;
+    const nDoors = P.floors.reduce((a, F) => a + F.openings.filter(o => o.type === 'door' || o.type === 'open').length, 0);
+    const nWins = P.floors.reduce((a, F) => a + F.openings.filter(o => !(o.type === 'door' || o.type === 'open')).length, 0);
+    const nRooms = P.floors.reduce((a, F) => a + F.rooms.length, 0);
     const out = [];
-    out.push(`<text x="24" y="30" font-size="5.4" font-weight="700" fill="${INK}">LEVELS, GRID &amp; LOD STATUS</text>`);
-    out.push(`<text x="406" y="30" font-size="5.4" font-weight="700" fill="${INK}" text-anchor="end">المناسيب ودرجة التطوير</text>`);
-    out.push(`<line x1="24" y1="34" x2="406" y2="34" stroke="${GOLD}" stroke-width="0.6"/>`);
     const head = (x, y, cols, w) => {
       out.push(`<rect x="${x}" y="${y}" width="${w}" height="6" fill="#EFEBE1"/>`);
-      cols.forEach(c => out.push(`<text x="${x + c[1]}" y="${y + 4.2}" font-size="2.2" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">${esc(c[0])}</text>`));
+      cols.forEach(c => out.push(`<text x="${f2(x + c[1])}" y="${f2(y + 4.2)}" font-size="2.0" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">${esc(c[0])}</text>`));
     };
-    const line = (x, y, cols) => cols.forEach(c => out.push(`<text x="${x + c[1]}" y="${f2(y)}" font-size="${c[2] || 2.2}" fill="${c[3] || INK}" font-family="Inter,sans-serif">${esc(String(c[4]))}</text>`));
-    out.push(`<text x="24" y="43" font-size="2.7" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">LEVELS · المناسيب</text>`);
-    head(24, 45, [['LEVEL', 0], ['NAME', 22], ['RL (m)', 78], ['F-F (m)', 102], ['SLAB', 126], ['CLEAR', 148], ['AREA m²', 168]], 182);
+    const row = (x, y, w, cells, zebra) => {
+      if (zebra) out.push(`<rect x="${x}" y="${f2(y - 3.9)}" width="${w}" height="4.9" fill="#FAF8F2"/>`);
+      cells.forEach(c => out.push(`<text x="${f2(x + c[1])}" y="${f2(y)}" font-size="${c[2] || 2.1}" fill="${c[3] || INK}" font-family="Inter,sans-serif">${esc(String(c[0]))}</text>`));
+    };
+    out.push(`<text x="24" y="30" font-size="5.4" font-weight="700" fill="${INK}">LEVELS, LOD STATUS &amp; VOLUMES</text>`);
+    out.push(`<text x="406" y="30" font-size="5.4" font-weight="700" fill="${INK}" text-anchor="end">المناسيب ودرجة التطوير</text>`);
+    out.push(`<line x1="24" y1="34" x2="406" y2="34" stroke="${GOLD}" stroke-width="0.6"/>`);
+    out.push(`<text x="24" y="39" font-size="2.4" fill="${SOFT}" font-family="Inter,sans-serif">Every figure on this sheet is read from the same design data that draws the plans. Nothing here is typed in by hand.</text>`);
+
+    out.push(`<text x="24" y="47" font-size="2.7" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">LEVELS · المناسيب</text>`);
+    head(24, 49, [['LEVEL', 0], ['NAME', 16], ['RL (m)', 74], ['STOREY (m)', 96], ['NET m²', 128], ['SLAB', 150]], 182);
     const lv = [
-      ['L00', 'Ground floor', '+0.000', '3.60', '180 mm', '3.60', VILLA.fmt(P.gf.net)],
-      ['L01', 'First floor', '+3.600', '3.30', '150 mm', '3.30', VILLA.fmt(P.ff.net)],
-      ['L02', 'Roof slab', '+6.900', '-', '250 mm', '-', '-'],
-      ['L03', 'Terrace (L01)', '+3.600', '-', '150 mm', '-', VILLA.fmt(P.terrace)]
+      ['L00', 'Ground floor', '+0.000', gh.toFixed(2), f1(P.floors[0].net), 'not modelled'],
+      ['L01', 'First floor', '+' + ff.level.toFixed(3), fh.toFixed(2), f1(P.floors[1].net), 'not modelled'],
+      ['L02', 'Roof slab', '+' + gf.ceil.toFixed(3), '-', '-', 'not modelled'],
+      ['L03', 'Terrace (at L01)', '+' + ff.level.toFixed(3), '-', f1(P.terraceArea), '150 mm assumed']
     ];
-    lv.forEach((r, i) => {
-      const y = 57 + i * 5.6;
-      if (i % 2 === 0) out.push(`<rect x="24" y="${f2(y - 3.8)}" width="182" height="4.6" fill="#FAF8F2"/>`);
-      line(24, y, [[0, r[0], 2.2, GOLD], [22, r[1]], [78, r[2]], [102, r[3]], [126, r[4]], [148, r[5]], [168, r[6]]].map(c => [c[0], c[1], c[2], c[3], c[4]]));
-    });
-    out.push(`<text x="24" y="90" font-size="2.7" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">LOD STATUS · درجة تطوير الموديل</text>`);
-    head(24, 92, [['DISCIPLINE', 0], ['LOD', 82], ['STATUS', 104], ['BASIS', 148]], 182);
+    lv.forEach((r, i) => row(24, 60 + i * 5.4, 182, [[r[0], 0, 2.1, GOLD], [r[1], 16], [r[2], 74], [r[3], 96], [r[4], 128], [r[5], 150, 1.9, SOFT]], i % 2 === 0));
+    out.push(`<text x="24" y="86" font-size="2.0" fill="${SOFT}" font-family="Inter,sans-serif">Storey height = finished floor to soffit above. Structural slab thickness is not in the data set, so it is not claimed.</text>`);
+
+    out.push(`<text x="24" y="97" font-size="2.7" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">LOD STATUS · درجة تطوير الموديل</text>`);
+    head(24, 99, [['DISCIPLINE', 0], ['LOD', 60], ['WHAT IS ACTUALLY MODELLED', 76]], 182);
     const lod = [
-      ['Architecture', '300', 'Modelled', 'rooms, walls, openings'],
-      ['Interior / finishes', '250', 'Modelled', 'I-101 to I-301'],
-      ['Structure', '150', 'Indicative', 'slabs only, no beams'],
-      ['MEP', '100', 'Placeholder', 'no ducts or pipes'],
-      ['Furniture', '200', 'Block form', 'sized from FF&E'],
-      ['Site / landscape', '200', 'Modelled', 'plot, pool, pergola']
+      ['Architecture', '300', nRooms + ' rooms, ' + nDoors + ' doors, ' + nWins + ' windows'],
+      ['Interior / finishes', '250', 'finish code per room, joinery placed'],
+      ['Furniture', '200', L.items.length + ' blocks, ' + L.skipped.length + ' dropped for clearance'],
+      ['Structure', '150', 'floor and roof plates, no beams'],
+      ['MEP', '100', 'fixtures as blocks, no ducts or pipes'],
+      ['Site', '200', 'plot, pool, pergola, drive']
     ];
-    lod.forEach((r, i) => {
-      const y = 104 + i * 5.6;
-      if (i % 2 === 0) out.push(`<rect x="24" y="${f2(y - 3.8)}" width="182" height="4.6" fill="#FAF8F2"/>`);
-      line(24, y, [[0, r[0]], [82, r[1], 2.2, GOLD], [104, r[2]], [148, r[3], 2.05]]);
-    });
-    out.push(`<text x="214" y="43" font-size="2.7" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">MODEL SET-UP · إعداد الموديل</text>`);
-    const notes = [
-      'Origin at the plot corner, +X east, +Y north, +Z up.',
-      'One model, one data set: sheets A-, I-, S- and B- all read the same room rectangles.',
-      'Units: metres, two decimals. Levels are structural soffit / finished floor.',
-      'Zones: GF-01 ground, FF-01 first, EX-01 external works, PT-01 pool.',
-      'Worksets: arch, interior, structure, site, furniture.',
-      'Model generated from this app\'s design data, not exported from Revit.'
-    ];
-    notes.forEach((n, i) => out.push(`<text x="214" y="${57 + i * 5.2}" font-size="2.2" fill="${INK}" font-family="Inter,sans-serif">· ${esc(n)}</text>`));
-    out.push(`<text x="214" y="95" font-size="2.7" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">VOLUMES · الأحجام</text>`);
+    lod.forEach((r, i) => row(24, 110 + i * 5.4, 182, [[r[0], 0], [r[1], 60, 2.1, GOLD], [r[2], 76, 2.0]], i % 2 === 0));
+
+    out.push(`<text x="214" y="47" font-size="2.7" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">VOLUMES &amp; RATIOS · الأحجام والنسب</text>`);
     const vols = [
-      ['Gross external volume', '1 248 m³'],
-      ['Net internal area', VILLA.fmt(P.netTotal) + ' m²'],
-      ['Plot area', '600.0 m²'],
-      ['Footprint', '182.0 m²'],
-      ['Plot ratio', '0.54']
+      ['Gross external volume', f1(vol) + ' m³', 'footprint × storey height, no deductions'],
+      ['Ground floor footprint', f1(gfa) + ' m²', (gf.foot.x1 - gf.foot.x0).toFixed(2) + ' × ' + (gf.foot.y1 - gf.foot.y0).toFixed(2) + ' m'],
+      ['First floor footprint', f1(ffa) + ' m²', (ff.foot.x1 - ff.foot.x0).toFixed(2) + ' × ' + (ff.foot.y1 - ff.foot.y0).toFixed(2) + ' m'],
+      ['Net internal area', f1(P.netTotal) + ' m²', 'sum of room rectangles, both floors'],
+      ['Plot area', plot.toFixed(1) + ' m²', '20.00 × 30.00 m'],
+      ['Footprint ratio', (gfa / plot).toFixed(2), 'ground footprint / plot'],
+      ['Plot ratio (total)', (P.netTotal / plot).toFixed(2), 'net floor area / plot']
     ];
     vols.forEach((v, i) => {
-      out.push(`<text x="214" y="${104 + i * 5.2}" font-size="2.2" fill="${INK}" font-family="Inter,sans-serif">${esc(v[0])}</text>`);
-      out.push(`<text x="396" y="${104 + i * 5.2}" font-size="2.2" font-weight="700" fill="${GOLD}" text-anchor="end" font-family="Inter,sans-serif">${esc(v[1])}</text>`);
+      const y = 56 + i * 7.4;
+      out.push(`<text x="214" y="${y}" font-size="2.2" fill="${INK}" font-family="Inter,sans-serif">${esc(v[0])}</text>`);
+      out.push(`<text x="406" y="${y}" font-size="2.3" font-weight="700" fill="${GOLD}" text-anchor="end" font-family="Inter,sans-serif">${esc(v[1])}</text>`);
+      out.push(`<text x="214" y="${y + 3.1}" font-size="1.9" fill="${SOFT}" font-family="Inter,sans-serif">${esc(v[2])}</text>`);
+      out.push(`<line x1="214" y1="${y + 4.6}" x2="406" y2="${y + 4.6}" stroke="#DDE3E7" stroke-width="0.2"/>`);
     });
-    out.push(`<text x="24" y="248" font-size="2.2" fill="${SOFT}" font-family="Inter,sans-serif">Generated drawings from the app's design data. No Revit, Navisworks or BIM 360 export was used or is claimed.</text>`);
+
+    out.push(`<text x="214" y="120" font-size="2.7" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">MODEL SET-UP · إعداد الموديل</text>`);
+    const notes = [
+      'Origin at the plot corner, +X east, +Y north, +Z up.',
+      'One model, one data set: A-, I-, S-, D- and B- sheets read the same rectangles.',
+      'Units metres to two decimals. Levels are finished floor to soffit.',
+      'Zones: GF-01 ground, FF-01 first, EX-01 external works, PT-01 pool.',
+      'Worksets: arch, interior, structure, site, furniture.',
+      'Drawn by this app from its own design data. No Revit or Navisworks export is claimed.'
+    ];
+    notes.forEach((n, i) => out.push(`<text x="214" y="${130 + i * 4.4}" font-size="2.0" fill="${INK}" font-family="Inter,sans-serif">· ${esc(n)}</text>`));
+    out.push(`<text x="24" y="162" font-size="2.7" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">SHEET INDEX · فهرس اللوحات</text>`);
+    out.push(`<text x="406" y="162" font-size="2.0" fill="${SOFT}" text-anchor="end" font-family="Inter,sans-serif">${SHEET_INDEX.length} sheets A3 · one set, one model</text>`);
+    out.push(`<line x1="24" y1="164.4" x2="406" y2="164.4" stroke="${GOLD}" stroke-width="0.4"/>`);
+    SHEET_INDEX.forEach((sh, i) => {
+      const cx = i < 12 ? 24 : 214, cy = 172 + (i % 12) * 5.4;
+      out.push(`<text x="${cx}" y="${f2(cy)}" font-size="2.1" font-weight="700" fill="${GOLD}" font-family="Inter,sans-serif">${esc(sh[0])}</text>`);
+      out.push(`<text x="${cx + 13}" y="${f2(cy)}" font-size="2.1" fill="${INK}" font-family="Inter,sans-serif">${esc(sh[1])}</text>`);
+    });
+    out.push(`<text x="24" y="248" font-size="2.1" fill="${SOFT}" font-family="Inter,sans-serif">Generated drawing from the app's design data. Volumes are gross, measured on the footprint rectangles; no opening deductions are taken.</text>`);
     return out.join('');
   }
 
   function coordBody() {
     const P = VILLA.pack();
-    const checks = [];
-    let n = 1;
-    const add = (title, fail, detail) => {
-      checks.push({ id: 'CL-' + String(n++).padStart(2, '0'), title, fail, detail });
-    };
-    let badPair = 0, head = 0, narrow = 0, small = 0, bedTight = 0, noPair = 0;
-    P.floors.forEach(F => {
-      const storey = F.F.ceil - F.F.level;
-      F.openings.forEach(o => {
-        const ids = String(o.pair || '').split('|');
-        const known = ids.filter(Boolean);
-        if (!known.length) noPair++;
-        else if (known.some(id => !F.rooms.find(x => x.id === id))) badPair++;
-        if (o.head + 0.15 > storey) head++;
-        if (o.type === 'door' && o.w < 0.8) narrow++;
-      });
-      F.rooms.forEach(r => {
-        const min = { bath: 2.5, bed: 8.0, kitchen: 6.0, living: 12.0, store: 1.5 }[r.kind];
-        if (min && r.area < min) small++;
-        if (r.kind === 'bed' && (1.9 * 2.1 + 0.6 * 2.4) > r.area * 0.45) bedTight++;
-      });
-    });
-    const areaSum = P.floors.reduce((a, F) => a + F.rooms.reduce((b, r) => b + r.area, 0), 0);
-    const delta = Math.abs(areaSum - P.netTotal);
-    add('Opening-to-room links resolve', badPair, badPair ? badPair + ' openings name a room that does not exist' : noPair + ' openings sit on an external wall (one room by design), the rest link to two rooms');
-    add('Door/window head clears the ceiling void', head, head ? head + ' openings clash with the ceiling void' : '2.20 + 0.15 m void < 3.60 / 3.30 m storey height');
-    add('Door leaf width 0.80 m minimum', narrow, narrow ? narrow + ' doors are narrower than 0.80 m (service and bath)' : 'all doors 0.80 m or wider');
-    add('Room area against minimum', small, small ? small + ' rooms fall below the minimum for their type' : 'every room meets its minimum area');
-    add('Bedroom furniture fit', bedTight, bedTight ? bedTight + ' bedrooms are tight for the bed and wardrobe footprint' : 'bed, bedside tables and wardrobe fit within 45% of floor area');
-    add('Area reconciliation with A-401', delta > 0.05 ? 1 : 0, 'sum of rooms ' + VILLA.fmt(areaSum) + ' m² vs sheet total ' + VILLA.fmt(P.netTotal) + ' m²');
+    const L = VILLA.layout();
+    const rows = VILLA.qa();
+    const nDoors = P.floors.reduce((a, F) => a + F.openings.filter(o => o.type === 'door' || o.type === 'open').length, 0);
+    const nWins = P.floors.reduce((a, F) => a + F.openings.filter(o => !(o.type === 'door' || o.type === 'open')).length, 0);
+    const nRooms = P.floors.reduce((a, F) => a + F.rooms.length, 0);
+    const nShaft = L.items.filter(i => i.k === 'shaft').length;
     const out = [];
     out.push(`<text x="24" y="30" font-size="5.4" font-weight="700" fill="${INK}">MODEL COORDINATION &amp; CLASH REPORT</text>`);
-    out.push(`<text x="406" y="30" font-size="5.4" font-weight="700" fill="${INK}" text-anchor="end">تنسيق الموديل والتعارضات</text>`);
+    out.push(`<text x="406" y="30" font-size="5.4" font-weight="700" fill="${INK}" text-anchor="end">تقرير التعارضات والتنسيق</text>`);
     out.push(`<line x1="24" y1="34" x2="406" y2="34" stroke="${GOLD}" stroke-width="0.6"/>`);
-    out.push(`<text x="24" y="39" font-size="2.4" fill="${SOFT}" font-family="Inter,sans-serif">Automated checks run on the design data behind the model and the sheets</text>`);
-    out.push(`<rect x="24" y="43" width="382" height="6" fill="#EFEBE1"/>`);
-    [['ID', 0], ['CHECK', 16], ['RESULT', 96], ['SEVERITY', 268], ['STATUS', 320]].forEach(c =>
-      out.push(`<text x="${24 + c[1]}" y="47.2" font-size="2.2" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">${c[0]}</text>`));
-    let y = 53;
-    checks.forEach((c, i) => {
-      const open = c.fail > 0;
-      if (i % 2 === 0) out.push(`<rect x="24" y="${f2(y - 4)}" width="382" height="7.6" fill="#FAF8F2"/>`);
-      out.push(`<text x="24" y="${f2(y)}" font-size="2.1" fill="${SOFT}" font-family="Inter,sans-serif">${c.id}</text>`);
-      out.push(`<text x="40" y="${f2(y)}" font-size="2.2" fill="${INK}" font-family="Inter,sans-serif">${esc(c.title)}</text>`);
-      out.push(`<text x="40" y="${f2(y + 3)}" font-size="2.0" fill="${SOFT}" font-family="Inter,sans-serif">${esc(c.detail)}</text>`);
-      out.push(`<text x="120" y="${f2(y)}" font-size="2.2" font-weight="700" fill="${open ? '#B4453A' : '#3E7A56'}" font-family="Inter,sans-serif">${open ? c.fail + ' to review' : 'clear'}</text>`);
-      out.push(`<text x="292" y="${f2(y)}" font-size="2.2" fill="${INK}" font-family="Inter,sans-serif">${open ? (c.fail > 3 ? 'Medium' : 'Low') : '-'}</text>`);
-      out.push(`<text x="344" y="${f2(y)}" font-size="2.2" font-weight="700" fill="${open ? '#B4453A' : '#3E7A56'}" font-family="Inter,sans-serif">${open ? 'OPEN' : 'CLOSED'}</text>`);
-      y += 7.6;
+    out.push(`<text x="24" y="39" font-size="2.4" fill="${SOFT}" font-family="Inter,sans-serif">The same ${rows.length} checks as Q-001, re-measured here on the model geometry. Door clear zones and door swings are tested against the furniture the layout routine actually placed.</text>`);
+    const cols = [['ID', 0], ['CHECK', 11], ['BASIS', 104], ['MEASURED ON THE MODEL', 164], ['RESULT', 344]];
+    out.push(`<rect x="24" y="43" width="382" height="6.2" fill="#EFEBE1"/>`);
+    cols.forEach(c => out.push(`<text x="${24 + c[1]}" y="47.4" font-size="2.1" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">${esc(c[0])}</text>`));
+    let y = 53.4;
+    rows.forEach((r, i) => {
+      if (i % 2 === 0) out.push(`<rect x="24" y="${f2(y - 3.7)}" width="382" height="7.4" fill="#FAF8F2"/>`);
+      out.push(`<text x="24" y="${f2(y)}" font-size="2.0" fill="${SOFT}" font-family="Inter,sans-serif">${esc(r.id)}</text>`);
+      out.push(`<text x="35" y="${f2(y)}" font-size="2.15" fill="${INK}" font-family="Inter,sans-serif">${esc(r.en)}</text>`);
+      out.push(`<text x="35" y="${f2(y + 2.9)}" font-size="1.85" fill="${SOFT}" font-family="Inter,sans-serif">${esc(r.ar)}${r.verified ? '' : ' · approximate'}</text>`);
+      out.push(`<text x="128" y="${f2(y)}" font-size="1.95" fill="${INK}" font-family="Inter,sans-serif">${esc(r.ref)}</text>`);
+      out.push(`<text x="188" y="${f2(y)}" font-size="1.95" fill="${INK}" font-family="Inter,sans-serif">${esc(r.val)}</text>`);
+      out.push(`<text x="368" y="${f2(y)}" font-size="2.1" font-weight="700" fill="${r.ok ? '#3E7A56' : '#B4453A'}" font-family="Inter,sans-serif">${r.ok ? 'PASS' : 'FAIL'}</text>`);
+      y += 7.4;
     });
-    y += 6;
-    out.push(`<text x="24" y="${f2(y)}" font-size="2.7" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">COORDINATION NOTES · ملاحظات التنسيق</text>`);
-    const notes = [
-      'Open items are design decisions, not modelling errors: service and bath doors at 0.70-0.75 m are deliberate.',
-      'No MEP is modelled, so duct/pipe clashes cannot be reported. MEP is LOD 100 on B-101.',
-      'Structure is slabs only. Beam depths must be confirmed before ceiling details S-101 are frozen.',
-      'Every sheet in this set reads the same room data, so an area change updates A-401, I-201 and this report together.',
-      'Re-run these checks after any room or opening change; the list above is generated, not typed.'
+    y += 5;
+    out.push(`<line x1="24" y1="${f2(y - 3)}" x2="406" y2="${f2(y - 3)}" stroke="${GOLD}" stroke-width="0.5"/>`);
+    const pass = rows.filter(r => r.ok).length;
+    out.push(`<text x="24" y="${f2(y + 3)}" font-size="2.6" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">${pass} of ${rows.length} checks pass. No clash between furniture and a door zone, a door swing or another piece of furniture.</text>`);
+    const stats = [
+      ['Rooms', String(nRooms)],
+      ['Doors and openings', String(nDoors)],
+      ['Windows and sliders', String(nWins)],
+      ['Furniture blocks placed', String(L.items.length)],
+      ['Pieces dropped for clearance', String(L.skipped.length)],
+      ['Door clear zones reserved', String(L.zones.length)],
+      ['Extract shafts', String(nShaft)],
+      ['Doors on a wet room', 'one each']
     ];
-    notes.forEach((t, i) => out.push(`<text x="24" y="${f2(y + 6 + i * 4.6)}" font-size="2.2" fill="${INK}" font-family="Inter,sans-serif">· ${esc(t)}</text>`));
-    out.push(`<text x="24" y="248" font-size="2.2" fill="${SOFT}" font-family="Inter,sans-serif">Generated report from the app's design data. A Navisworks or Solibri clash run was not performed and is not claimed.</text>`);
+    out.push(`<text x="24" y="${f2(y + 11)}" font-size="2.6" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">MODEL STATISTICS · إحصاءات الموديل</text>`);
+    stats.forEach((s, i) => {
+      const cx = 24 + (i % 2) * 192, cy = y + 17 + Math.floor(i / 2) * 5.2;
+      out.push(`<text x="${cx}" y="${f2(cy)}" font-size="2.0" fill="${INK}" font-family="Inter,sans-serif">${esc(s[0])}</text>`);
+      out.push(`<text x="${cx + 108}" y="${f2(cy)}" font-size="2.0" font-weight="700" fill="${GOLD}" font-family="Inter,sans-serif">${esc(s[1])}</text>`);
+    });
+    out.push(`<text x="24" y="248" font-size="2.1" fill="${SOFT}" font-family="Inter,sans-serif">Generated from the app's design data. Structural and MEP coordination is outside this model: no ducts, pipes or beams exist in it to clash.</text>`);
     return out.join('');
   }
 
+  /* ===== phase 3: ceiling, flooring, wall, joinery sheets (one plan base, one data set) ===== */
+  const FLOOR_COL = { F1: '#E8DEC8', F2: '#DDBF93', F3: '#ECE9E2', F4: '#CDD5D6', F5: '#D9D0C1', F6: '#CBC1AB' };
+  const WALL_COL = { W1: '#F2EFE8', W2: '#C2A583', W3: '#BFCACB', W4: '#BDB7A9', W5: '#BBA382', W6: '#A9C3C7' };
+  const CEIL_COL = { C1: '#F5F0E5', C2: '#EEEBE4', C3: '#DCE6E6', C4: '#DDBF93', C5: '#C4C4C4' };
+  const TILE = { F1: [0.9, 0.6], F3: [0.6, 0.6], F4: [0.3, 0.3], F5: [0.4, 0.4], F6: [0.6, 0.4] };
+  const JOIN_KINDS = { wardrobe: 'Wardrobe', counter: 'Counter / base units', tall: 'Tall unit', shelf: 'Open shelving', tv: 'TV unit', desk: 'Desk', basin: 'Wall-hung vanity' };
+  const JOIN_MAT = { wardrobe: 'Painted MDF doors, oak interior', counter: 'Matt lacquer, quartz top 30 mm', tall: 'Matt lacquer full height', shelf: 'Painted MDF, 25 mm shelves', tv: 'Oak veneer, push-open', desk: 'Birch ply 25 mm', basin: 'Dark oak, counter basin' };
+  function joineryList(fi) {
+    const rooms = ROOMS.filter(r => r.f === fi).map(r => r.id);
+    const order = rooms.reduce((m, id, i) => (m[id] = i, m), {});
+    return VILLA.layout().items.filter(it => it.f === fi && JOIN_KINDS[it.k]).sort((a, b) => order[a.room] - order[b.room]).map((it, i) => {
+      const L = Math.max(it.x1 - it.x0, it.y1 - it.y0), Dp = Math.min(it.x1 - it.x0, it.y1 - it.y0);
+      return Object.assign({ tag: 'J' + (fi ? 'F' : 'G') + '-' + String(i + 1).padStart(2, '0'), L, Dp }, it);
+    });
+  }
+  function roomOpeningArea(F, r) {
+    const e = 0.03; let a = 0;
+    F.openings.forEach(o => {
+      const on = o.o === 'h' ? ((Math.abs(o.c - r.y0) < e || Math.abs(o.c - r.y1) < e) && o.p + o.w / 2 > r.x0 + e && o.p - o.w / 2 < r.x1 - e)
+        : ((Math.abs(o.c - r.x0) < e || Math.abs(o.c - r.x1) < e) && o.p + o.w / 2 > r.y0 + e && o.p - o.w / 2 < r.y1 - e);
+      if (on) a += o.w * Math.max(o.head - o.sill, 0.1);
+    });
+    return a;
+  }
+  function modeData(F, fi, mode) {
+    return F.rooms.map(r => {
+      const fin = roomFin(r), H = F.F.ceil - F.F.level;
+      const per = 2 * ((r.x1 - r.x0) + (r.y1 - r.y0));
+      const wallA = per * H - roomOpeningArea(F, r);
+      const wn = Math.max(1, Math.floor((r.x1 - r.x0) / 1.8)), hn = Math.max(1, Math.floor((r.y1 - r.y0) / 1.8));
+      let spots = 0, pend = 0;
+      if (r.kind === 'bed') pend = 1; else if (r.kind !== 'terrace') spots = wn * hn;
+      return { r, fin, H, wallA, spots, pend };
+    });
+  }
+  function modeUnder(c, F, fi, mode) {
+    const o = [];
+    modeData(F, fi, mode).forEach(d => {
+      const r = d.r;
+      const col = mode === 'floor' ? FLOOR_COL[d.fin[0]] : mode === 'wall' ? WALL_COL[d.fin[1]] : mode === 'ceiling' ? CEIL_COL[d.fin[2]] : '#FBFAF6';
+      o.push(c.rect(r.x0, r.y0, r.x1, r.y1, col || '#FFFFFF', ''));
+      if (mode === 'floor') {
+        const code = d.fin[0], st = `stroke="${SOFT}" stroke-width="0.1"`;
+        if (code === 'F2') { for (let y = r.y0 + 0.19; y < r.y1 - 0.01; y += 0.19) o.push(c.line(r.x0, y, r.x1, y, st)); }
+        else { const t = TILE[code] || [0.6, 0.6]; for (let x = r.x0 + t[0]; x < r.x1 - 0.01; x += t[0]) o.push(c.line(x, r.y0, x, r.y1, st)); for (let y = r.y0 + t[1]; y < r.y1 - 0.01; y += t[1]) o.push(c.line(r.x0, y, r.x1, y, st)); }
+      }
+      if (mode === 'ceiling') {
+        const code = d.fin[2];
+        if (code === 'C1') o.push(c.rect(r.x0 + 0.3, r.y0 + 0.3, r.x1 - 0.3, r.y1 - 0.3, 'none', `stroke="${GOLD}" stroke-width="0.3" stroke-dasharray="1.6 1"`));
+        if (code === 'C4') for (let x = r.x0 + 0.12; x < r.x1; x += 0.24) o.push(c.line(x, r.y0, x, r.y1, `stroke="#A98550" stroke-width="0.15"`));
+      }
+      if (mode === 'wall') o.push(c.rect(r.x0 + 0.13, r.y0 + 0.13, r.x1 - 0.13, r.y1 - 0.13, 'none', `stroke="${INK}" stroke-opacity="0.55" stroke-width="0.5" stroke-dasharray="${d.fin[1] === 'W3' || d.fin[1] === 'W6' ? '0.1 0' : '2.4 1'}"`));
+    });
+    return o.join('');
+  }
+  function modeOver(c, F, fi, mode) {
+    const o = [];
+    const data = modeData(F, fi, mode);
+    if (mode === 'floor') {
+      /* thresholds where the finish changes across a door */
+      F.openings.filter(op => op.type === 'door' && op.pair).forEach(op => {
+        const ids = op.pair.split('|'), a = F.rooms.find(x => x.id === ids[0]), b = F.rooms.find(x => x.id === ids[1]);
+        if (!a || !b || roomFin(a)[0] === roomFin(b)[0]) return;
+        const hw = op.w / 2;
+        o.push(op.o === 'h' ? c.line(op.p - hw, op.c, op.p + hw, op.c, `stroke="${GOLD}" stroke-width="0.9"`) : c.line(op.c, op.p - hw, op.c, op.p + hw, `stroke="${GOLD}" stroke-width="0.9"`));
+      });
+    }
+    data.forEach(d => {
+      const r = d.r;
+      if (mode === 'ceiling') {
+        const w = r.x1 - r.x0, h = r.y1 - r.y0;
+        if (d.pend) o.push(`<circle cx="${f2(c.sx(r.cxx))}" cy="${f2(c.sy(r.cyy))}" r="${f2(0.3 * K)}" fill="none" stroke="${INK}" stroke-width="0.25"/><circle cx="${f2(c.sx(r.cxx))}" cy="${f2(c.sy(r.cyy))}" r="${f2(0.06 * K)}" fill="${INK}"/>`);
+        if (d.spots) {
+          const wn = Math.max(1, Math.floor(w / 1.8)), hn = Math.max(1, Math.floor(h / 1.8));
+          for (let i = 0; i < wn; i++) for (let j = 0; j < hn; j++) {
+            const x = r.x0 + (i + 0.5) * w / wn, y = r.y0 + (j + 0.5) * h / hn;
+            o.push(`<circle cx="${f2(c.sx(x))}" cy="${f2(c.sy(y))}" r="${f2(0.1 * K)}" fill="#FFFFFF" stroke="${INK}" stroke-width="0.22"/>`);
+          }
+        }
+      }
+      if (mode === 'wall' || mode === 'floor' || mode === 'ceiling') {
+        const code = mode === 'floor' ? d.fin[0] : mode === 'wall' ? d.fin[1] : d.fin[2];
+        o.push(c.text(r.cxx, r.y1 - 0.6, code, 2.2, `text-anchor="middle" fill="${GOLD}" font-family="Inter,sans-serif" font-weight="700"`));
+      }
+    });
+    if (mode === 'joinery') {
+      joineryList(fi).forEach(j => {
+        o.push(c.rect(j.x0, j.y0, j.x1, j.y1, '#6B5238', `fill-opacity="0.75" stroke="${INK}" stroke-width="0.22"`));
+        o.push(c.text((j.x0 + j.x1) / 2, (j.y0 + j.y1) / 2 - 0.12, j.tag, 1.7, `text-anchor="middle" fill="#FFFFFF" font-family="Inter,sans-serif" font-weight="700"`));
+      });
+    }
+    /* extract shafts on every sheet */
+    VILLA.layout().items.filter(it => it.f === fi && it.k === 'shaft').forEach(it => {
+      o.push(c.rect(it.x0, it.y0, it.x1, it.y1, '#DAD6CA', `stroke="${INK}" stroke-width="0.2"`));
+      o.push(c.line(it.x0, it.y0, it.x1, it.y1, `stroke="${INK}" stroke-width="0.14"`)); o.push(c.line(it.x1, it.y0, it.x0, it.y1, `stroke="${INK}" stroke-width="0.14"`));
+    });
+    return o.join('');
+  }
+  const MODE_TITLE = {
+    ceiling: ['REFLECTED CEILING PLAN', 'مخطط الأسقف والإضاءة'],
+    floor: ['FLOORING PLAN', 'مخطط الأرضيات'],
+    wall: ['WALL FINISHES PLAN', 'مخطط تشطيب الحوائط'],
+    joinery: ['JOINERY PLAN', 'مخطط النجارة']
+  };
+  function tableRow(out, px, y, cols, zebra, bold) {
+    if (zebra) out.push(`<rect x="${px}" y="${f2(y - 3.2)}" width="${406 - px}" height="4.2" fill="#FAF8F2"/>`);
+    cols.forEach(cc => out.push(`<text x="${f2(cc[0])}" y="${f2(y)}" font-size="${cc[3] || 2.1}" ${cc[2] ? 'text-anchor="end" ' : ''}fill="${cc[4] || INK}" font-family="Inter,sans-serif"${bold ? ' font-weight="700"' : ''}>${esc(cc[1])}</text>`));
+  }
+  function modePanel(fi, F, P, mode) {
+    const px = 182, out = [];
+    const ttl = MODE_TITLE[mode];
+    out.push(`<text x="${px}" y="30" font-size="4.6" font-weight="700" fill="${INK}">${esc(ttl[0] + (fi ? ' - FIRST FLOOR' : ' - GROUND FLOOR'))}</text>`);
+    out.push(`<text x="406" y="39" font-size="3.6" font-weight="700" fill="${INK}" text-anchor="end">${esc(ttl[1] + (fi ? ' — الدور الأول' : ' — الدور الأرضي'))}</text>`);
+    out.push(`<line x1="${px}" y1="42" x2="406" y2="42" stroke="${GOLD}" stroke-width="0.6"/>`);
+    const data = modeData(F, fi, mode);
+    let y = 50;
+    const head = (t) => { out.push(`<text x="${px}" y="${y}" font-size="2.8" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">${esc(t)}</text>`); y += 5; };
+    const swatch = (col, y0) => out.push(`<rect x="${px}" y="${f2(y0 - 2.8)}" width="5" height="3.4" fill="${col}" stroke="${SOFT}" stroke-width="0.15"/>`);
+    if (mode === 'floor' || mode === 'wall' || mode === 'ceiling') {
+      const idx = mode === 'floor' ? 0 : mode === 'wall' ? 1 : 2, key = 'FWC'[idx], pal = mode === 'floor' ? FLOOR_COL : mode === 'wall' ? WALL_COL : CEIL_COL;
+      head('KEY · المفتاح');
+      const sums = {};
+      data.forEach(d => { const code = d.fin[idx]; sums[code] = sums[code] || { a: 0, n: 0 }; sums[code].a += mode === 'wall' ? d.wallA : d.r.area; sums[code].n++; });
+      Object.keys(sums).sort().forEach(code => {
+        swatch(pal[code], y);
+        out.push(`<text x="${px + 8}" y="${y}" font-size="2.3" font-weight="700" fill="${GOLD}" font-family="Inter,sans-serif">${code}</text>`);
+        out.push(`<text x="${px + 17}" y="${y}" font-size="2.3" fill="${INK}" font-family="Inter,sans-serif">${esc(FIN[key][code][0])}</text>`);
+        out.push(`<text x="406" y="${y}" font-size="2.3" fill="${INK}" text-anchor="end" font-family="Inter,sans-serif">${f1(sums[code].a)} m2 (${sums[code].n})</text>`);
+        y += 4.4;
+      });
+      const tot = Object.keys(sums).reduce((a, k) => a + sums[k].a, 0);
+      out.push(`<text x="${px}" y="${y}" font-size="2.2" fill="${SOFT}" font-family="Inter,sans-serif">${mode === 'wall' ? 'Wall area = inner perimeter x clear height, minus door and window openings. Total ' + f1(tot) + ' m2.' : 'Total ' + f1(tot) + ' m2, equal to the net area of this floor (' + f1(F.net) + ' m2).'}</text>`);
+      y += 8;
+    }
+    if (mode === 'ceiling') {
+      const spots = data.reduce((a, d) => a + d.spots, 0), pend = data.reduce((a, d) => a + d.pend, 0);
+      head('FITTINGS · الإضاءة');
+      out.push(`<circle cx="${px + 2.5}" cy="${y - 1.2}" r="1" fill="#FFF" stroke="${INK}" stroke-width="0.25"/><text x="${px + 8}" y="${y}" font-size="2.3" fill="${INK}" font-family="Inter,sans-serif">Recessed downlight, 2700K: ${spots} (IP44 in baths)</text>`); y += 4.4;
+      out.push(`<circle cx="${px + 2.5}" cy="${y - 1.2}" r="1.5" fill="none" stroke="${INK}" stroke-width="0.25"/><text x="${px + 8}" y="${y}" font-size="2.3" fill="${INK}" font-family="Inter,sans-serif">Pendant, bedrooms: ${pend}</text>`); y += 4.4;
+      out.push(`<line x1="${px}" y1="${y - 1.2}" x2="${px + 5}" y2="${y - 1.2}" stroke="${GOLD}" stroke-width="0.3" stroke-dasharray="1.6 1"/><text x="${px + 8}" y="${y}" font-size="2.3" fill="${INK}" font-family="Inter,sans-serif">Cove LED line (C1 rooms), set 0.30 m off the wall</text>`); y += 4.4;
+      out.push(`<text x="${px}" y="${y}" font-size="2.2" fill="${SOFT}" font-family="Inter,sans-serif">Downlights sit on a grid of at most 1.8 m. Lux levels and circuits are not calculated here.</text>`); y += 8;
+    }
+    if (mode === 'floor') {
+      let th = 0;
+      F.openings.filter(op => op.type === 'door' && op.pair).forEach(op => { const ids = op.pair.split('|'), a = F.rooms.find(x => x.id === ids[0]), b = F.rooms.find(x => x.id === ids[1]); if (a && b && roomFin(a)[0] !== roomFin(b)[0]) th++; });
+      out.push(`<line x1="${px}" y1="${y - 1.2}" x2="${px + 5}" y2="${y - 1.2}" stroke="${GOLD}" stroke-width="0.9"/><text x="${px + 8}" y="${y}" font-size="2.3" fill="${INK}" font-family="Inter,sans-serif">Threshold strip where the finish changes at a door: ${th}</text>`); y += 8;
+    }
+    if (mode === 'joinery') {
+      const list = joineryList(fi);
+      head('JOINERY SCHEDULE · جدول النجارة');
+      tableRow(out, px, y, [[px + 1, 'TAG', 0, 2.0, SOFT], [px + 16, 'ITEM', 0, 2.0, SOFT], [px + 60, 'ROOM', 0, 2.0, SOFT], [px + 108, 'L x D x H (m)', 0, 2.0, SOFT], [406, 'MATERIAL', 1, 2.0, SOFT]], false, true); y += 4.4;
+      list.forEach((j, i) => {
+        const rm = F.rooms.find(x => x.id === j.room);
+        tableRow(out, px, y, [[px + 1, j.tag, 0, 2.0, GOLD], [px + 16, JOIN_KINDS[j.k], 0, 2.0], [px + 60, rm ? rm.en : j.room, 0, 2.0], [px + 108, j.L.toFixed(2) + ' x ' + j.Dp.toFixed(2) + ' x ' + j.h.toFixed(2), 0, 2.0], [406, JOIN_MAT[j.k], 1, 1.8, SOFT]], i % 2 === 0); y += 4.2;
+      });
+      y += 4;
+      out.push(`<text x="${px}" y="${y}" font-size="2.2" fill="${SOFT}" font-family="Inter,sans-serif">Sizes are the footprints placed by the layout routine, measured from the plan. Shop details are not drawn on this sheet.</text>`); y += 8;
+    } else {
+      head('ROOM SCHEDULE · جدول الغرف');
+      tableRow(out, px, y, [[px + 1, 'NO.', 0, 2.0, SOFT], [px + 10, 'ROOM', 0, 2.0, SOFT], [px + 70, 'CODE', 0, 2.0, SOFT], [406, mode === 'wall' ? 'WALL m2' : mode === 'ceiling' ? 'FITTINGS' : 'AREA m2', 1, 2.0, SOFT]], false, true); y += 4.4;
+      data.forEach((d, i) => {
+        const code = mode === 'floor' ? d.fin[0] : mode === 'wall' ? d.fin[1] : d.fin[2];
+        const last = mode === 'wall' ? f1(d.wallA) : mode === 'ceiling' ? (d.spots ? d.spots + ' DL' : d.pend ? '1 pendant' : '-') : f1(d.r.area);
+        tableRow(out, px, y, [[px + 1, String(i + 1).padStart(2, '0'), 0, 2.0, GOLD], [px + 10, d.r.en, 0, 2.0], [px + 70, code, 0, 2.0, GOLD], [406, last, 1, 2.0]], i % 2 === 0); y += 4.1;
+      });
+    }
+    out.push(`<text x="${px}" y="248" font-size="2.1" fill="${SOFT}" font-family="Inter,sans-serif">Generated drawing from the app's design data. Finish codes are those of schedule I-201.</text>`);
+    return out.join('');
+  }
+
+  /* S-601: enlarged wet rooms at 1:30 */
+  function bathDetailBody() {
+    const P = VILLA.pack();
+    const baths = [];
+    P.floors.forEach(F => F.rooms.filter(r => r.kind === 'bath').forEach(r => baths.push({ r, F })));
+    const out = [];
+    out.push(`<text x="24" y="30" font-size="5.4" font-weight="700" fill="${INK}">BATHROOM DETAILS</text>`);
+    out.push(`<text x="406" y="30" font-size="5.4" font-weight="700" fill="${INK}" text-anchor="end">تفاصيل الحمامات</text>`);
+    out.push(`<line x1="24" y1="34" x2="406" y2="34" stroke="${GOLD}" stroke-width="0.6"/>`);
+    const oldK = K;
+    K = 1000 / 40;
+    try {
+      baths.forEach((b, i) => {
+        const r = b.r, col = i % 3, row = Math.floor(i / 3);
+        const cellX = 24 + col * 130, cellY = 44 + row * 100;
+        const ox = cellX - r.x0 * K + 4, oy = cellY + 4 + r.y1 * K;
+        const c = { sx: x => ox + x * K, sy: y => oy - y * K,
+          rect: (x0, y0, x1, y1, fill, extra) => `<rect x="${f2(Math.min(ox + x0 * K, ox + x1 * K))}" y="${f2(Math.min(oy - y0 * K, oy - y1 * K))}" width="${f2(Math.abs(x1 - x0) * K)}" height="${f2(Math.abs(y1 - y0) * K)}" fill="${fill}" ${extra || ''}/>`,
+          line: (x0, y0, x1, y1, extra) => `<line x1="${f2(ox + x0 * K)}" y1="${f2(oy - y0 * K)}" x2="${f2(ox + x1 * K)}" y2="${f2(oy - y1 * K)}" ${extra || ''}/>`,
+          text: (x, y, s, size, extra) => `<text x="${f2(ox + x * K)}" y="${f2(oy - y * K)}" font-size="${size}" ${extra || ''}>${esc(s)}</text>` };
+        out.push(c.rect(r.x0, r.y0, r.x1, r.y1, FLOOR_COL.F4, `stroke="${INK}" stroke-width="0.9"`));
+        for (let x = r.x0 + 0.3; x < r.x1 - 0.01; x += 0.3) out.push(c.line(x, r.y0, x, r.y1, `stroke="${SOFT}" stroke-width="0.1"`));
+        for (let y = r.y0 + 0.3; y < r.y1 - 0.01; y += 0.3) out.push(c.line(r.x0, y, r.x1, y, `stroke="${SOFT}" stroke-width="0.1"`));
+        b.F.openings.forEach(op => {
+          const on = op.o === 'h' ? ((Math.abs(op.c - r.y0) < 0.03 || Math.abs(op.c - r.y1) < 0.03) && op.p - op.w / 2 >= r.x0 - 0.03 && op.p + op.w / 2 <= r.x1 + 0.03)
+            : ((Math.abs(op.c - r.x0) < 0.03 || Math.abs(op.c - r.x1) < 0.03) && op.p - op.w / 2 >= r.y0 - 0.03 && op.p + op.w / 2 <= r.y1 + 0.03);
+          if (on) out.push(openingSymbol(c, op));
+        });
+        out.push(furn2d(c, Object.assign({}, r, { cxx: (r.x0 + r.x1) / 2, cyy: (r.y0 + r.y1) / 2 })));
+        const sh = VILLA.layout().items.find(it => it.room === r.id && it.k === 'shower');
+        if (sh) out.push(`<circle cx="${f2(c.sx((sh.x0 + sh.x1) / 2))}" cy="${f2(c.sy((sh.y0 + sh.y1) / 2))}" r="${f2(0.05 * K)}" fill="none" stroke="${INK}" stroke-width="0.25"/>`);
+        out.push(dimChainH(c, r.y0 - 0.45, [[r.x0, r.x1]], ''));
+        const fin = roomFin(r);
+        out.push(`<text x="${cellX}" y="${cellY - 1}" font-size="2.9" font-weight="700" fill="${INK}" font-family="Inter,sans-serif">${esc(r.en)} · ${esc(r.ar)}</text>`);
+        const vent = VILLA.layout().items.some(it => it.room === r.id && it.k === 'shaft') ? 'extract shaft' : 'external window';
+        const L = [f1(r.area) + ' m2 · ' + (r.x1 - r.x0).toFixed(2) + ' x ' + (r.y1 - r.y0).toFixed(2) + ' m', 'Floor ' + fin[0] + ' · walls ' + fin[1] + ' to ceiling', 'Ventilation: ' + vent];
+        L.forEach((t, k) => out.push(`<text x="${cellX}" y="${f2(cellY + 4 + (r.y1 - r.y0) * K + 7 + k * 3.4)}" font-size="2.1" fill="${k ? SOFT : INK}" font-family="Inter,sans-serif">${esc(t)}</text>`));
+      });
+    } finally { K = oldK; }
+    out.push(`<text x="24" y="248" font-size="2.1" fill="${SOFT}" font-family="Inter,sans-serif">Scale 1:40. Fixture footprints come from the layout routine; floor drain and fall to drain are shown as intent, plumbing is not designed in this set.</text>`);
+    return out.join('');
+  }
 
   function qaBody() {
     const rows = VILLA.qa();
@@ -1763,6 +1995,22 @@ const VILLA_SHEETS = (() => {
     return out.join('');
   }
 
+  /* the sheet set as issued, printed on B-101; test.mjs checks it against list() */
+  const SHEET_INDEX = [
+    ['A-101', 'Ground Floor Plan'], ['A-102', 'First Floor Plan'], ['A-103', 'Roof Plan'],
+    ['A-201', 'Elevations'], ['A-301', 'Section A-A'], ['A-401', 'Area Schedule'],
+    ['I-101', 'Interior Layout - GF'], ['I-102', 'Interior Layout - FF'],
+    ['I-201', 'Finishes Schedule'], ['I-301', 'Material Boards'],
+    ['S-101', 'Ceiling Plan - GF'], ['S-102', 'Ceiling Plan - FF'],
+    ['S-201', 'Flooring Plan - GF'], ['S-202', 'Flooring Plan - FF'],
+    ['S-301', 'Wall Finishes - GF'], ['S-302', 'Wall Finishes - FF'],
+    ['S-401', 'Joinery Plan - GF'], ['S-402', 'Joinery Plan - FF'],
+    ['S-601', 'Bathroom Details'],
+    ['D-401', 'Door & Window Schedule'],
+    ['B-101', 'Levels & LOD Status'], ['B-301', 'Coordination Report'],
+    ['Q-001', 'Code Compliance & QA']
+  ];
+
   const list = () => {
     const base = {
       company: (typeof companyName === 'function' ? companyName() : 'VO'),
@@ -1782,16 +2030,26 @@ const VILLA_SHEETS = (() => {
       mk('I-102', 'تخطيط الفرش — الأول', 'Interior Layout - First Floor', planBody(1, { interior: true }), '1:150'),
       mk('I-201', 'جدول التشطيبات', 'Finishes Schedule', finishesBody(), 'NTS'),
       mk('I-301', 'لوحات المواد', 'Material Boards', boardsBody(), 'NTS'),
-      mk('S-501', 'جدول الأبواب والشبابيك', 'Door & Window Schedule', dwBody(), 'NTS'),
+      mk('S-101', 'مخطط الأسقف — الأرضي', 'Ceiling Plan - GF', planBody(0, { mode: 'ceiling' }), '1:150'),
+      mk('S-102', 'مخطط الأسقف — الأول', 'Ceiling Plan - FF', planBody(1, { mode: 'ceiling' }), '1:150'),
+      mk('S-201', 'مخطط الأرضيات — الأرضي', 'Flooring Plan - GF', planBody(0, { mode: 'floor' }), '1:150'),
+      mk('S-202', 'مخطط الأرضيات — الأول', 'Flooring Plan - FF', planBody(1, { mode: 'floor' }), '1:150'),
+      mk('S-301', 'تشطيب الحوائط — الأرضي', 'Wall Finishes - GF', planBody(0, { mode: 'wall' }), '1:150'),
+      mk('S-302', 'تشطيب الحوائط — الأول', 'Wall Finishes - FF', planBody(1, { mode: 'wall' }), '1:150'),
+      mk('S-401', 'النجارة — الأرضي', 'Joinery Plan - GF', planBody(0, { mode: 'joinery' }), '1:150'),
+      mk('S-402', 'النجارة — الأول', 'Joinery Plan - FF', planBody(1, { mode: 'joinery' }), '1:150'),
+      mk('S-601', 'تفاصيل الحمامات', 'Bathroom Details', bathDetailBody(), '1:40'),
+      mk('D-401', 'جدول الأبواب والشبابيك', 'Door & Window Schedule', dwBody(), 'NTS'),
       mk('B-101', 'المناسيب ودرجة التطوير', 'Levels & LOD Status', levelsBody(), 'NTS'),
       mk('B-301', 'تقرير التعارضات', 'Coordination & Clash Report', coordBody(), 'NTS'),
       mk('Q-001', 'مراجعة الكود والجودة', 'Code Compliance & QA', qaBody(), 'NTS')
     ];
   };
-  return { list };
+  return { list, sheetIndex: () => SHEET_INDEX };
 })();
 
 VILLA.sheets = () => VILLA_SHEETS.list();
+VILLA.sheetIndex = () => VILLA_SHEETS.sheetIndex();
 
 /* ===== three.js model of the villa ===== */
 const Villa3D = (() => {

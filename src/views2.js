@@ -73,7 +73,7 @@ function viewProjectDetail(params) {
       h('div', { class:'bd' }, h('div', { class:'row', style:{ justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:'10px' } },
         h('div', { style:{ minWidth:0 } },
           h('b', { text: t('موديل الفيلا واللوحات المعمارية', 'Villa model and architectural sheets') }),
-          h('div', { class:'muted', text: t('موديل تفاعلي ثلاثي الأبعاد (الدور الأرضي والأول) + 6 لوحات A3 تفتح وتتحمل.', 'Interactive 3D model (ground and first floor) plus six A3 sheets to open and download.') })),
+          h('div', { class:'muted', text: t('موديل تفاعلي ثلاثي الأبعاد (الدور الأرضي والأول) + ' + VILLA.sheetIndex().length + ' لوحة A3 تفتح وتتحمل.', 'Interactive 3D model (ground and first floor) plus ' + VILLA.sheetIndex().length + ' A3 sheets to open and download.') })),
         h('button', { class:'btn', onclick: () => go('villa', { id: p.id }) }, ic('cube', 16), t('افتح الموديل واللوحات', 'Open model and sheets'))))));
   }
 
