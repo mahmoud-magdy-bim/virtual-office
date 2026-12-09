@@ -1,0 +1,2875 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0E1A24">
+<title>المقر الافتراضي — 3D Virtual Architecture &amp; Engineering Office</title>
+<meta name="description" content="تطبيق إدارة شركة هندسة معمارية واستشارات هندسية مع مقر افتراضي ثلاثي الأبعاد، مشروعات، مهام، رسومات تنفيذية، BIM، اجتماعات وعملاء.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%230E1A24%22%2F%3E%3Cpath%20d%3D%22M14%2046V22l18-9%2018%209v24%22%20fill%3D%22none%22%20stroke%3D%22%23C6A15B%22%20stroke-width%3D%223.5%22%2F%3E%3Cpath%20d%3D%22M26%2046V34h12v12%22%20fill%3D%22none%22%20stroke%3D%22%23C6A15B%22%20stroke-width%3D%223.5%22%2F%3E%3C%2Fsvg%3E">
+<style>
+:root{
+  --navy:#0E1A24; --navy2:#162835; --gold:#C6A15B; --gold-2:#a8842f;
+  --bg:#F4F5F7; --panel:#FFFFFF; --panel-2:#FAFBFC; --line:#E3E6EA; --line-2:#EDEFF2;
+  --txt:#131A20; --txt-2:#4C5A66; --txt-3:#7C8894;
+  --ok:#1F7A4D; --ok-bg:#E6F4EC; --warn:#8A5A00; --warn-bg:#FDF1DC; --bad:#9B2C2C; --bad-bg:#FBEAEA;
+  --info:#1F4E79; --info-bg:#E8F0F8;
+  --radius:12px; --shadow:0 1px 2px rgba(16,24,32,.06),0 8px 24px rgba(16,24,32,.06);
+  --font:"Inter","Segoe UI",system-ui,-apple-system,"Noto Sans Arabic","Cairo",Tahoma,Arial,sans-serif;
+  --sidebar:250px;
+}
+html[data-theme="dark"]{
+  --bg:#0B1218; --panel:#111C24; --panel-2:#152330; --line:#22313D; --line-2:#1B2833;
+  --txt:#E8EDF1; --txt-2:#A7B6C2; --txt-3:#7C8C99;
+  --ok:#5FD39B; --ok-bg:#12301F; --warn:#E7B860; --warn-bg:#33260C; --bad:#F08A8A; --bad-bg:#331818;
+  --info:#8FBDE8; --info-bg:#122534;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%}
+body{background:var(--bg);color:var(--txt);font-family:var(--font);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button,input,select,textarea{font-family:inherit;font-size:14px;color:inherit}
+h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em}
+h1{font-size:20px}h2{font-size:16px}h3{font-size:14px}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+
+/* ---------- shell ---------- */
+#app{display:flex;min-height:100vh}
+.sidebar{width:var(--sidebar);flex:0 0 var(--sidebar);background:linear-gradient(180deg,var(--navy),var(--navy2));color:#DDE5EC;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;z-index:40}
+html[dir="rtl"] .sidebar{background:linear-gradient(180deg,var(--navy),var(--navy2))}
+.brand{padding:18px 18px 14px;display:flex;gap:11px;align-items:center;border-bottom:1px solid rgba(255,255,255,.08)}
+.brand .logo{width:34px;height:34px;border:1.5px solid var(--gold);border-radius:8px;display:grid;place-items:center;color:var(--gold);font-weight:700;font-size:13px;letter-spacing:.5px;flex:0 0 auto}
+.brand b{font-size:14px;display:block;line-height:1.2;color:#fff}
+.brand span{font-size:11px;color:#8FA2B1;display:block}
+.nav{padding:10px 8px;overflow:auto;flex:1}
+.nav a{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:9px;color:#B9C7D3;text-decoration:none;font-size:13px;margin-bottom:2px;cursor:pointer}
+.nav a:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav a.active{background:rgba(198,161,91,.16);color:#fff;box-shadow:inset 2px 0 0 var(--gold)}
+html[dir="rtl"] .nav a.active{box-shadow:inset -2px 0 0 var(--gold)}
+.nav a .ic{width:17px;text-align:center;opacity:.85}
+.nav .grp{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:#6E8294;padding:12px 12px 5px}
+.sidebar .foot{padding:10px 14px;border-top:1px solid rgba(255,255,255,.08);font-size:11.5px;color:#8FA2B1;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--panel) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:11px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.topbar .title{font-weight:650;font-size:15px}
+.topbar .sub{color:var(--txt-3);font-size:12px}
+.topbar .spacer{flex:1}
+.view{padding:20px;max-width:1500px;width:100%;margin:0 auto}
+.iconbtn{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:7px 10px;cursor:pointer;display:inline-flex;gap:7px;align-items:center;color:var(--txt-2);font-size:12.5px}
+.iconbtn:hover{border-color:var(--gold);color:var(--txt)}
+.iconbtn.on{background:rgba(198,161,91,.12);border-color:var(--gold);color:var(--txt)}
+
+/* ---------- primitives ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card .hd{padding:13px 16px;border-bottom:1px solid var(--line-2);display:flex;align-items:center;gap:10px}
+.card .hd h2{font-size:14px}
+.card .bd{padding:16px}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.muted{color:var(--txt-3);font-size:12px}
+.btn{background:var(--navy);color:#fff;border:1px solid var(--navy);border-radius:9px;padding:8px 14px;cursor:pointer;font-size:13px;font-weight:550;display:inline-flex;gap:7px;align-items:center}
+html[data-theme="dark"] .btn{background:var(--gold);border-color:var(--gold);color:#14202B}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--txt-2);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--gold);color:var(--txt)}
+.btn.danger{background:var(--bad-bg);color:var(--bad);border-color:transparent}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#14202B}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:2px 8px;border-radius:999px;background:var(--panel-2);border:1px solid var(--line);color:var(--txt-2);white-space:nowrap}
+.badge.ok{background:var(--ok-bg);color:var(--ok);border-color:transparent}
+.badge.warn{background:var(--warn-bg);color:var(--warn);border-color:transparent}
+.badge.bad{background:var(--bad-bg);color:var(--bad);border-color:transparent}
+.badge.info{background:var(--info-bg);color:var(--info);border-color:transparent}
+.badge.gold{background:rgba(198,161,91,.16);color:var(--gold-2);border-color:transparent}
+html[data-theme="dark"] .badge.gold{color:var(--gold)}
+.bar{height:6px;background:var(--line-2);border-radius:99px;overflow:hidden;min-width:60px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#E0C48B);border-radius:99px}
+.bar.ok>i{background:linear-gradient(90deg,#2E9E68,#68C79A)}
+.bar.bad>i{background:linear-gradient(90deg,#B84A4A,#E08484)}
+.kpi{padding:15px 16px}
+.kpi .n{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.kpi .l{font-size:12px;color:var(--txt-3);margin-top:2px}
+.kpi .t{font-size:11.5px;color:var(--txt-3)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:start;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--txt-3);font-weight:600;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--panel-2)}
+td{padding:9px 10px;border-bottom:1px solid var(--line-2);vertical-align:middle}
+tr:hover td{background:var(--panel-2)}
+.tbl-wrap{overflow:auto;border-radius:0 0 var(--radius) var(--radius)}
+.empty{padding:28px;text-align:center;color:var(--txt-3);font-size:13px}
+.pill{font-size:11px;padding:1px 7px;border-radius:6px;background:var(--panel-2);border:1px solid var(--line);color:var(--txt-2)}
+.avatar-dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;flex:0 0 auto}
+.stack{display:flex;flex-direction:column;gap:2px}
+.sec-title{display:flex;align-items:center;gap:10px;margin:22px 0 12px}
+.sec-title h2{font-size:15px}
+.sec-title .line{flex:1;height:1px;background:var(--line)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow:auto}
+.tabs button{background:none;border:none;border-bottom:2px solid transparent;padding:9px 13px;cursor:pointer;color:var(--txt-3);font-size:13px;white-space:nowrap}
+.tabs button.active{color:var(--txt);border-bottom-color:var(--gold);font-weight:600}
+.input,select.input,textarea.input{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 11px;outline:none}
+.input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(198,161,91,.16)}
+textarea.input{min-height:74px;resize:vertical}
+.field{display:flex;flex-direction:column;gap:5px}
+.field>label{font-size:11.5px;color:var(--txt-2);font-weight:600}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.form-grid .full{grid-column:1/-1}
+.searchbox{position:relative}
+.searchbox .input{padding-inline-start:30px;min-width:210px}
+.searchbox .ic{position:absolute;inset-inline-start:9px;top:8px;color:var(--txt-3);font-size:13px}
+
+/* ---------- modal / drawer ---------- */
+.overlay{position:fixed;inset:0;background:rgba(9,16,22,.55);z-index:100;display:flex;align-items:center;justify-content:center;padding:18px;animation:fade .12s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal{background:var(--panel);border-radius:14px;width:min(720px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+.modal .mhd{padding:15px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.modal .mbd{padding:18px;overflow:auto}
+.modal .mft{padding:13px 18px;border-top:1px solid var(--line);display:flex;gap:9px;justify-content:flex-end;background:var(--panel-2);border-radius:0 0 14px 14px}
+.drawer{position:fixed;inset-block:0;inset-inline-end:0;width:min(430px,100%);background:var(--panel);z-index:110;box-shadow:-12px 0 40px rgba(0,0,0,.25);display:flex;flex-direction:column;animation:slide .16s ease}
+@keyframes slide{from{transform:translateX(var(--slide-from,20px));opacity:.6}to{transform:none;opacity:1}}
+.drawer .dhd{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.drawer .dbd{padding:16px 18px;overflow:auto;flex:1}
+.drawer .dft{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:13px}
+.kv dt{color:var(--txt-3);font-size:12px}
+.kv dd{margin:0}
+.toast{position:fixed;inset-block-end:22px;inset-inline-start:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;z-index:200;font-size:13px;box-shadow:0 12px 30px rgba(0,0,0,.3);max-width:90vw}
+html[dir="rtl"] .toast{transform:translateX(50%)}
+.toast.bad{background:#8E2B2B}
+
+/* ---------- office ---------- */
+.office-shell{position:relative;border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);background:#0B1218;height:min(72vh,700px)}
+.office-shell canvas{display:block;width:100%;height:100%}
+.office-hud{position:absolute;inset-block-start:12px;inset-inline-start:12px;display:flex;gap:6px;flex-wrap:wrap;z-index:5;max-width:70%}
+.office-hud .chip{background:rgba(12,20,27,.78);color:#DCE6EE;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 11px;font-size:11.5px;cursor:pointer;backdrop-filter:blur(6px)}
+.office-hud .chip:hover{border-color:var(--gold);color:#fff}
+.office-hud .chip.active{background:var(--gold);color:#14202B;border-color:var(--gold);font-weight:600}
+.office-tip{position:absolute;inset-block-end:12px;inset-inline-start:12px;background:rgba(12,20,27,.75);color:#B9C7D3;border-radius:9px;padding:7px 11px;font-size:11.5px;z-index:5;max-width:min(560px,80%)}
+.office-side{position:absolute;inset-block:12px;inset-inline-end:12px;width:min(320px,42%);overflow:auto;z-index:6;background:rgba(12,20,27,.9);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:13px;color:#DCE6EE;backdrop-filter:blur(8px)}
+.office-side h3{color:#fff;font-size:13px;margin-bottom:2px}
+.office-side .muted{color:#8FA2B1}
+.office-side .kv dt{color:#8FA2B1}
+.office-side .kv dd{color:#EAF1F6}
+.plan2d{background:var(--panel);border-radius:var(--radius);border:1px solid var(--line);padding:10px;overflow:auto}
+.plan2d svg{width:100%;height:auto;display:block}
+.room-hit{cursor:pointer}
+.room-hit:hover rect{fill:rgba(198,161,91,.18)}
+
+/* ---------- misc ---------- */
+.login-wrap{min-height:100vh;display:grid;place-items:center;background:radial-gradient(1200px 600px at 50% -10%,#1B2C3A,#0B1218);padding:20px}
+.login-card{width:min(430px,100%);background:var(--panel);border-radius:16px;padding:26px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.login-card .logo-lg{width:52px;height:52px;border:1.5px solid var(--gold);border-radius:12px;display:grid;place-items:center;color:var(--gold-2);font-weight:700;margin-bottom:14px}
+.acct{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;cursor:pointer;margin-bottom:8px;background:var(--panel-2)}
+.acct:hover{border-color:var(--gold)}
+.timeline{position:relative;padding-inline-start:18px}
+.timeline:before{content:"";position:absolute;inset-block:4px;inset-inline-start:5px;width:1.5px;background:var(--line)}
+.timeline .item{position:relative;padding-block:7px}
+.timeline .item:before{content:"";position:absolute;inset-inline-start:-17px;top:14px;width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px var(--panel)}
+.chart{width:100%;height:190px;display:block}
+@media (max-width:1080px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:820px){
+  #app{flex-direction:column}
+  .sidebar{position:fixed;inset-block:0;inset-inline-start:0;transform:translateX(-105%);transition:transform .18s ease;width:265px;flex-basis:auto}
+  html[dir="rtl"] .sidebar{transform:translateX(105%)}
+  .sidebar.open{transform:none}
+  .view{padding:14px}
+  .g2,.g3,.g4{grid-template-columns:1fr}
+  .form-grid{grid-template-columns:1fr}
+  .office-shell{height:62vh}
+  .office-side{display:none}
+  .topbar{padding:9px 12px}
+  .searchbox .input{min-width:0;width:100%}
+}
+.hamb{display:none}
+@media (max-width:820px){.hamb{display:inline-flex}}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>
+/* ==== data.js ==== */
+/* ===== Constants, enums and demo seed ===== */
+const APP_VERSION = '1.0.0';
+const DB_KEY = 'vo.db.v1';
+const SESSION_KEY = 'vo.session.v1';
+
+const ENUM = {
+  empStatus: {
+    active:  { ar: 'متاح',      en: 'Available', c: 'ok' },
+    busy:    { ar: 'مشغول',     en: 'Busy',      c: 'warn' },
+    leave:   { ar: 'في أجازة',  en: 'On leave',  c: '' },
+    remote:  { ar: 'ريمونت',    en: 'Remote',    c: 'info' }
+  },
+  projectType: {
+    residential:{ ar: 'عمارة سكنية',      en: 'Residential' },
+    villa:      { ar: 'فيلا فاخرة',        en: 'Luxury Villa' },
+    commercial: { ar: 'مبنى تجاري',        en: 'Commercial' },
+    admin:      { ar: 'مبنى إداري',        en: 'Administrative' },
+    hospitality:{ ar: 'فندقي',             en: 'Hospitality' },
+    interior:   { ar: 'تصميم داخلي',       en: 'Interior Design' },
+    landscape:  { ar: 'لاند سكيب',         en: 'Landscape' },
+    mixed:      { ar: 'متعدد الاستخدامات', en: 'Mixed-Use' }
+  },
+  projectStatus: {
+    planning:  { ar: 'تخطيط',        en: 'Planning',      c: 'info' },
+    design:    { ar: 'تصميم',        en: 'In design',     c: 'info' },
+    technical: { ar: 'رسومات تنفيذية', en: 'Technical',    c: 'gold' },
+    coord:     { ar: 'تنسيق',        en: 'Coordination',  c: 'gold' },
+    delivery:  { ar: 'تسليم',        en: 'Delivery',      c: 'warn' },
+    atrisk:    { ar: 'متعثر',        en: 'At risk',       c: 'bad' },
+    done:      { ar: 'مكتمل',        en: 'Completed',     c: 'ok' },
+    onhold:    { ar: 'متوقف',        en: 'On hold',       c: '' }
+  },
+  phase: {
+    concept:   { ar: 'كونسبت',        en: 'Concept Design' },
+    schematic: { ar: 'تصميم مبدئي',   en: 'Schematic Design' },
+    dd:        { ar: 'تطوير التصميم', en: 'Design Development' },
+    detailed:  { ar: 'تفاصيل',        en: 'Detailed Design' },
+    shop:      { ar: 'رسومات تنفيذية', en: 'Shop Drawings' },
+    bim:       { ar: 'نمذجة BIM',     en: 'BIM Modeling' },
+    coord:     { ar: 'تنسيق',         en: 'Coordination' },
+    docs:      { ar: 'مستندات تنفيذ', en: 'Construction Docs' },
+    delivery:  { ar: 'تسليم نهائي',   en: 'Final Delivery' }
+  },
+  phaseStatus: {
+    pending:  { ar: 'لم يبدأ', en: 'Pending',  c: '' },
+    active:   { ar: 'جاري',    en: 'Active',   c: 'gold' },
+    review:   { ar: 'مراجعة',  en: 'Review',   c: 'warn' },
+    done:     { ar: 'منتهي',   en: 'Done',     c: 'ok' }
+  },
+  taskStatus: {
+    new:        { ar: 'جديدة',    en: 'New',         c: 'info' },
+    inprogress: { ar: 'جاري',     en: 'In Progress', c: 'gold' },
+    review:     { ar: 'مراجعة',   en: 'Pending Review', c: 'warn' },
+    done:       { ar: 'مكتملة',   en: 'Completed',   c: 'ok' }
+  },
+  priority: {
+    low:    { ar: 'منخفضة', en: 'Low',    c: '' },
+    normal: { ar: 'عادية',  en: 'Normal', c: 'info' },
+    high:   { ar: 'عالية',  en: 'High',   c: 'warn' },
+    urgent: { ar: 'عاجلة',  en: 'Urgent', c: 'bad' }
+  },
+  drawingStatus: {
+    notstarted:      { ar: 'لم تبدأ',        en: 'Not Started',            c: '' },
+    inprogress:      { ar: 'جاري العمل',     en: 'In Progress',            c: 'gold' },
+    internal:        { ar: 'مراجعة داخلية',  en: 'Internal Review',        c: 'warn' },
+    submitted:       { ar: 'مُسلّمة',        en: 'Submitted',              c: 'info' },
+    consultant:      { ar: 'مراجعة الاستشاري', en: 'Under Consultant Review', c: 'info' },
+    approved:        { ar: 'معتمدة',         en: 'Approved',               c: 'ok' },
+    approvedcomments:{ ar: 'معتمدة بملاحظات', en: 'Approved with Comments', c: 'warn' },
+    rejected:        { ar: 'مرفوضة',         en: 'Rejected',               c: 'bad' },
+    revised:         { ar: 'تم تعديلها',     en: 'Revised',                c: 'gold' }
+  },
+  discipline: {
+    arch_plans:    { ar: 'مخططات معمارية',      en: 'Architectural Plans' },
+    floor_finishes:{ ar: 'مخططات التشطيبات',    en: 'Floor Finishes Plans' },
+    ceiling:       { ar: 'مخططات الأسقف',       en: 'Ceiling Plans' },
+    furniture:     { ar: 'توزيع الأثاث',        en: 'Furniture Layouts' },
+    sections:      { ar: 'قطاعات وواجهات',      en: 'Sections & Elevations' },
+    wall_details:  { ar: 'تفاصيل حوائط',        en: 'Wall Details' },
+    toilet:        { ar: 'تفاصيل حمامات',       en: 'Toilet Details' },
+    kitchen:       { ar: 'تفاصيل مطابخ',        en: 'Kitchen Details' },
+    doors:         { ar: 'جداول أبواب وشبابيك', en: 'Door & Window Schedules' },
+    facade:        { ar: 'تفاصيل الواجهات',     en: 'Facade Details' },
+    staircase:     { ar: 'تفاصيل السلالم',      en: 'Staircase Details' },
+    joinery:       { ar: 'تفاصيل نجارة',        en: 'Joinery Details' }
+  },
+  meetingType: {
+    project_review:{ ar: 'مراجعة مشروع',  en: 'Project Review' },
+    design_coord:  { ar: 'تنسيق تصميم',   en: 'Design Coordination' },
+    tech_office:   { ar: 'مكتب فني',      en: 'Technical Office' },
+    bim_coord:     { ar: 'تنسيق BIM',     en: 'BIM Coordination' },
+    client:        { ar: 'اجتماع عميل',   en: 'Client Meeting' }
+  },
+  leadStage: {
+    new:         { ar: 'عميل جديد',    en: 'New Lead',          c: 'info' },
+    contacted:   { ar: 'تم التواصل',   en: 'Contacted',         c: 'info' },
+    meeting:     { ar: 'اجتماع محدد',  en: 'Meeting Scheduled', c: 'gold' },
+    proposal:    { ar: 'عرض مرسل',     en: 'Proposal Sent',     c: 'warn' },
+    negotiation: { ar: 'تفاوض',        en: 'Negotiation',       c: 'warn' },
+    won:         { ar: 'تم التعاقد',   en: 'Won',               c: 'ok' },
+    lost:        { ar: 'خسارة',        en: 'Lost',              c: 'bad' }
+  },
+  proposalStatus: {
+    draft:    { ar: 'مسودة',   en: 'Draft',    c: '' },
+    sent:     { ar: 'مرسل',    en: 'Sent',     c: 'info' },
+    accepted: { ar: 'مقبول',   en: 'Accepted', c: 'ok' },
+    rejected: { ar: 'مرفوض',   en: 'Rejected', c: 'bad' }
+  },
+  lod: {
+    lod100:{ ar: 'LOD 100', en: 'LOD 100' }, lod200:{ ar: 'LOD 200', en: 'LOD 200' },
+    lod300:{ ar: 'LOD 300', en: 'LOD 300' }, lod350:{ ar: 'LOD 350', en: 'LOD 350' },
+    lod400:{ ar: 'LOD 400', en: 'LOD 400' }, lod500:{ ar: 'LOD 500', en: 'LOD 500' }
+  },
+  clashStatus: {
+    open:    { ar: 'مفتوح',    en: 'Open',    c: 'bad' },
+    progress:{ ar: 'جاري الحل', en: 'In progress', c: 'warn' },
+    closed:  { ar: 'مغلق',     en: 'Closed',  c: 'ok' }
+  },
+  roles: {
+    owner:       { ar: 'مالك الشركة', en: 'Owner' },
+    pm:          { ar: 'مدير مشروع',  en: 'Project Manager' },
+    dept_manager:{ ar: 'مدير قسم',    en: 'Department Manager' },
+    engineer:    { ar: 'مهندس',       en: 'Engineer' },
+    client:      { ar: 'عميل',        en: 'Client' }
+  },
+  fileType: {
+    cad:{ ar:'ملف CAD', en:'CAD Files' }, revit:{ ar:'ملف Revit', en:'Revit Files' },
+    pdf:{ ar:'رسومات PDF', en:'PDF Drawings' }, dwg:{ ar:'رسومات DWG', en:'DWG Drawings' },
+    boq:{ ar:'BOQ Excel', en:'Excel BOQ' }, specs:{ ar:'مواصفات فنية', en:'Technical Specs' },
+    render:{ ar:'ريندر', en:'Renderings' }, pres:{ ar:'عرض تقديمي', en:'Presentations' },
+    contract:{ ar:'عقد / عرض', en:'Contracts & Proposals' }
+  },
+  integrations: [
+    { id:'revit', ar:'Autodesk Revit', en:'Autodesk Revit', vendor:'Autodesk' },
+    { id:'acc', ar:'Autodesk Construction Cloud', en:'Autodesk Construction Cloud', vendor:'Autodesk' },
+    { id:'bimcollab', ar:'BIM Collaborate Pro', en:'BIM Collaborate Pro', vendor:'Autodesk' },
+    { id:'docs', ar:'Autodesk Docs', en:'Autodesk Docs', vendor:'Autodesk' },
+    { id:'navis', ar:'Navisworks', en:'Navisworks', vendor:'Autodesk' },
+    { id:'teams', ar:'Microsoft Teams', en:'Microsoft Teams', vendor:'Microsoft' },
+    { id:'gdrive', ar:'Google Drive', en:'Google Drive', vendor:'Google' },
+    { id:'gcal', ar:'Google Calendar', en:'Google Calendar', vendor:'Google' },
+    { id:'email', ar:'Email Integration', en:'Email Integration', vendor:'SMTP' }
+  ]
+};
+
+/* Office floor plan (shared by 3D and 2D). Coordinates in metres, origin at building centre. */
+const OFFICE = { w: 44, d: 30, corridor: 4, wallH: 3 };
+const ROOMS = [
+  { key:'reception',   x:-22, z:2,   w:9,  d:13, ar:'الاستقبال',            en:'Reception Area',       door:'n' },
+  { key:'tech',        x:-13, z:2,   w:9,  d:13, ar:'المكتب الفني',          en:'Technical Office',     door:'n' },
+  { key:'interior',    x:-4,  z:2,   w:8,  d:13, ar:'التصميم الداخلي',       en:'Interior Design',      door:'n' },
+  { key:'control',     x:4,   z:2,   w:8,  d:13, ar:'متابعة المشروعات',      en:'Project Control Room', door:'n' },
+  { key:'presentation',x:12,  z:2,   w:10, d:13, ar:'قاعة العرض',            en:'Presentation Area',    door:'n' },
+  { key:'ceo',         x:-22, z:-15, w:10, d:13, ar:'مكتب المدير العام',     en:'CEO Office',           door:'s' },
+  { key:'arch',        x:-12, z:-15, w:10, d:13, ar:'قسم التصميم المعماري',  en:'Architectural Design', door:'s' },
+  { key:'bim',         x:-2,  z:-15, w:10, d:13, ar:'قسم BIM',               en:'BIM Department',       door:'s' },
+  { key:'qs',          x:8,   z:-15, w:7,  d:13, ar:'حصر الكميات',           en:'Quantity Surveying',   door:'s' },
+  { key:'meeting',     x:15,  z:-15, w:7,  d:13, ar:'غرفة الاجتماعات',       en:'Meeting Room',         door:'s' }
+];
+
+function todayISO(offsetDays) {
+  const d = new Date();
+  d.setDate(d.getDate() + (offsetDays || 0));
+  return d.toISOString().slice(0, 10);
+}
+
+function seedDB() {
+  const D = todayISO;
+  const departments = [
+    { id:'dep-mgmt',  nameAr:'الإدارة',            nameEn:'Management',                    room:'ceo',          color:'#0F2A3F' },
+    { id:'dep-arch',  nameAr:'التصميم المعماري',   nameEn:'Architectural Design',          room:'arch',         color:'#1F4E79' },
+    { id:'dep-tech',  nameAr:'المكتب الفني',       nameEn:'Technical Office',              room:'tech',         color:'#2E6B4F' },
+    { id:'dep-bim',   nameAr:'BIM',                nameEn:'BIM Department',                room:'bim',          color:'#7A4E9E' },
+    { id:'dep-int',   nameAr:'التصميم الداخلي',    nameEn:'Interior Design',               room:'interior',     color:'#9E5B2E' },
+    { id:'dep-qs',    nameAr:'حصر الكميات',        nameEn:'Quantity Surveying',            room:'qs',           color:'#8A6D1F' },
+    { id:'dep-mkt',   nameAr:'التسويق والتطوير',   nameEn:'Marketing & Business Development', room:'presentation', color:'#9E3B4B' },
+    { id:'dep-pmc',   nameAr:'متابعة المشروعات',   nameEn:'Project Control',               room:'control',      color:'#2B5F6B' }
+  ];
+  const employees = [
+    { id:'emp-1', name:'م. أحمد سامي',   titleAr:'المدير العام',              titleEn:'CEO / General Manager', deptId:'dep-mgmt', status:'active', email:'ceo@example.com',  responsibilities:'إدارة الشركة، اعتماد العقود والتسليمات', isDemo:true, avatar:{skin:'#C99B6E', suit:'#22303C', hair:'#1B1B1B'} },
+    { id:'emp-2', name:'م. منى عبد الله', titleAr:'مديرة مشروعات',            titleEn:'Project Manager',       deptId:'dep-pmc',  status:'busy',   email:'pm@example.com',   responsibilities:'متابعة الجدول الزمني والتسليمات', isDemo:true, avatar:{skin:'#D9AE86', suit:'#4B3A5C', hair:'#2A1C12'} },
+    { id:'emp-3', name:'م. كريم فتحي',   titleAr:'مدير قسم التصميم',          titleEn:'Senior Architect',      deptId:'dep-arch', status:'active', email:'arch@example.com', responsibilities:'التصميم المعماري والكونسبت', isDemo:true, avatar:{skin:'#C08A5C', suit:'#26405A', hair:'#161616'} },
+    { id:'emp-4', name:'م. سارة حسن',    titleAr:'مهندسة معمارية',            titleEn:'Junior Architect',      deptId:'dep-arch', status:'active', email:'arch2@example.com',responsibilities:'مخططات التصميم والعروض', isDemo:true, avatar:{skin:'#E0B98F', suit:'#7A5C3E', hair:'#3B2A1E'} },
+    { id:'emp-5', name:'م. طارق عبد العزيز', titleAr:'مدير المكتب الفني',     titleEn:'Technical Office Manager', deptId:'dep-tech', status:'busy', email:'tech@example.com', responsibilities:'الرسومات التنفيذية ومراجعة التفاصيل', isDemo:true, avatar:{skin:'#BE8757', suit:'#2F4F3E', hair:'#141414'} },
+    { id:'emp-6', name:'م. هبة مجدي',    titleAr:'مهندسة مكتب فني',           titleEn:'Shop Drawing Engineer', deptId:'dep-tech', status:'active', email:'tech2@example.com',responsibilities:'رسومات تنفيذية وتفاصيل', isDemo:true, avatar:{skin:'#DDB48B', suit:'#5C4A33', hair:'#241812'} },
+    { id:'emp-7', name:'م. يوسف عادل',   titleAr:'مدير قسم BIM',              titleEn:'BIM Manager',           deptId:'dep-bim',  status:'active', email:'bim@example.com',  responsibilities:'BEP، تنسيق النماذج، Clash Detection', isDemo:true, avatar:{skin:'#C99B6E', suit:'#3E2A5C', hair:'#111'} },
+    { id:'emp-8', name:'م. ندى سمير',    titleAr:'مهندسة BIM',                titleEn:'BIM Architect',         deptId:'dep-bim',  status:'remote', email:'bim2@example.com', responsibilities:'نمذجة Revit و LOD Tracking', isDemo:true, avatar:{skin:'#E2BE97', suit:'#2C3E57', hair:'#1D1410'} },
+    { id:'emp-9', name:'م. رامي شوقي',   titleAr:'مصمم داخلي',                titleEn:'Interior Designer',     deptId:'dep-int',  status:'active', email:'int@example.com',  responsibilities:'تصميم داخلي وتشطيبات', isDemo:true, avatar:{skin:'#BF8B5F', suit:'#7B3B2A', hair:'#1A1A1A'} },
+    { id:'emp-10',name:'م. دينا عاطف',   titleAr:'مهندسة تشطيبات',            titleEn:'Interior Technical Engineer', deptId:'dep-int', status:'leave', email:'int2@example.com', responsibilities:'رسومات تشطيبات وتفاصيل', isDemo:true, avatar:{skin:'#DDB48B', suit:'#4B5563', hair:'#2B1D15'} },
+    { id:'emp-11',name:'م. عمر خالد',    titleAr:'مهندس حصر كميات',           titleEn:'Quantity Surveyor',     deptId:'dep-qs',   status:'active', email:'qs@example.com',   responsibilities:'حصر كميات و BOQ', isDemo:true, avatar:{skin:'#C08A5C', suit:'#5A4A1F', hair:'#101010'} },
+    { id:'emp-12',name:'أ. لينا فؤاد',    titleAr:'أخصائية تسويق',             titleEn:'Marketing Specialist',  deptId:'dep-mkt',  status:'active', email:'mkt@example.com',  responsibilities:'تسويق وتطوير أعمال وعروض', isDemo:true, avatar:{skin:'#E0B98F', suit:'#8A2F44', hair:'#2E1F16'} }
+  ];
+  const phases = (list) => list.map((k, i) => ({
+    key: k,
+    status: i < 3 ? 'done' : i === 3 ? 'active' : 'pending',
+    progress: i < 3 ? 100 : i === 3 ? 45 : 0
+  }));
+  const projects = [
+    { id:'prj-1', name:'فيلا الياسمين — الشيخ زايد', client:'شركة النيل للتطوير', location:'الشيخ زايد، الجيزة', type:'villa',
+      managerId:'emp-2', teamIds:['emp-3','emp-5','emp-7','emp-9'], start: D(-70), end: D(28), status:'technical', progress:62,
+      phases: phases(['concept','schematic','dd','detailed','shop','bim','coord','docs','delivery']), isDemo:true,
+      notes:'فيلا 450 م²، دورين + بدروم. التسليم النهائي للاستشاري.' },
+    { id:'prj-2', name:'مول داون تاون — 6 أكتوبر', client:'مجموعة الدلتا العقارية', location:'6 أكتوبر، الجيزة', type:'commercial',
+      managerId:'emp-2', teamIds:['emp-3','emp-4','emp-5','emp-6','emp-7','emp-8','emp-11'], start: D(-120), end: D(-4), status:'atrisk', progress:54,
+      phases: phases(['concept','schematic','dd','detailed','shop','bim','coord','docs','delivery']), isDemo:true,
+      notes:'4 نماذج، LOD 350-400، تنسيق معماري-إنشائي في Navisworks.' },
+    { id:'prj-3', name:'مقر إداري — العاصمة الإدارية', client:'شركة أفق للاستثمار', location:'العاصمة الإدارية الجديدة', type:'admin',
+      managerId:'emp-1', teamIds:['emp-3','emp-6','emp-8','emp-10'], start: D(-40), end: D(75), status:'design', progress:31,
+      phases: phases(['concept','schematic','dd','detailed','shop','bim','coord','docs','delivery']), isDemo:true, notes:'' },
+    { id:'prj-4', name:'شقة سكنية — التجمع الخامس', client:'عميل خاص', location:'التجمع الخامس، القاهرة', type:'interior',
+      managerId:'emp-9', teamIds:['emp-10','emp-11'], start: D(-25), end: D(10), status:'delivery', progress:78,
+      phases: phases(['concept','schematic','dd','detailed','shop','bim','coord','docs','delivery']), isDemo:true, notes:'تصميم داخلي كامل + رسومات تنفيذية.' }
+  ];
+  const tasks = [
+    { id:'tsk-1', title:'رسومات تنفيذية — دور أرضي (شوب دروينج)', projectId:'prj-2', deptId:'dep-tech', assigneeId:'emp-6', reviewerId:'emp-5',
+      start: D(-12), deadline: D(-2), priority:'urgent', status:'review', deliverable:'A-101..A-110 PDF', notes:'مراجعة داخلية قبل التسليم للاستشاري', isDemo:true,
+      handovers:[{ at:new Date(Date.now()-3*864e5).toISOString(), fromId:'emp-6', toId:'emp-5', note:'التسليم للمراجعة الداخلية — 10 لوحات', files:'A-101..A-110.pdf' }] },
+    { id:'tsk-2', title:'BOQ مبدئي للواجهات', projectId:'prj-1', deptId:'dep-qs', assigneeId:'emp-11', reviewerId:'emp-2',
+      start: D(-9), deadline: D(0), priority:'high', status:'inprogress', deliverable:'BOQ-FAC-01.xlsx', notes:'', isDemo:true, handovers:[] },
+    { id:'tsk-3', title:'تنسيق نماذج معماري/إنشائي — Clash Run 3', projectId:'prj-2', deptId:'dep-bim', assigneeId:'emp-7', reviewerId:'emp-1',
+      start: D(-6), deadline: D(1), priority:'high', status:'inprogress', deliverable:'Clash Report #3', notes:'Navisworks review', isDemo:true, handovers:[] },
+    { id:'tsk-4', title:'تفاصيل أسقف جبس — الدور الأول', projectId:'prj-1', deptId:'dep-tech', assigneeId:'emp-5', reviewerId:'emp-2',
+      start: D(-4), deadline: D(4), priority:'normal', status:'new', deliverable:'ID-CEIL-04', notes:'', isDemo:true, handovers:[] },
+    { id:'tsk-5', title:'مخططات تشطيبات الحمامات', projectId:'prj-4', deptId:'dep-int', assigneeId:'emp-9', reviewerId:'emp-10',
+      start: D(-3), deadline: D(3), priority:'normal', status:'inprogress', deliverable:'ID-FL-07', notes:'', isDemo:true, handovers:[] },
+    { id:'tsk-6', title:'كونسبت الواجهة الجنوبية', projectId:'prj-3', deptId:'dep-arch', assigneeId:'emp-3', reviewerId:'emp-1',
+      start: D(-10), deadline: D(-1), priority:'high', status:'inprogress', deliverable:'3 خيارات Sketch', notes:'متأخرة عن الموعد', isDemo:true, handovers:[] },
+    { id:'tsk-7', title:'مراجعة جدول الأبواب والشبابيك', projectId:'prj-2', deptId:'dep-tech', assigneeId:'emp-6', reviewerId:'emp-5',
+      start: D(-7), deadline: D(0), priority:'normal', status:'review', deliverable:'A-201', notes:'', isDemo:true, handovers:[] },
+    { id:'tsk-8', title:'تحديث نموذج Revit إلى LOD 350', projectId:'prj-2', deptId:'dep-bim', assigneeId:'emp-8', reviewerId:'emp-7',
+      start: D(-15), deadline: D(6), priority:'normal', status:'inprogress', deliverable:'MODEL-AR-R12', notes:'', isDemo:true, handovers:[] },
+    { id:'tsk-9', title:'عرض تقديمي للعميل — مرحلة DD', projectId:'prj-3', deptId:'dep-mkt', assigneeId:'emp-12', reviewerId:'emp-1',
+      start: D(-2), deadline: D(5), priority:'low', status:'new', deliverable:'PRES-03.pptx', notes:'', isDemo:true, handovers:[] },
+    { id:'tsk-10', title:'حصر كميات بلاط الأرضيات', projectId:'prj-4', deptId:'dep-qs', assigneeId:'emp-11', reviewerId:'emp-2',
+      start: D(-8), deadline: D(-5), priority:'normal', status:'done', deliverable:'BOQ-FL-02.xlsx', notes:'', isDemo:true, handovers:[] },
+    { id:'tsk-11', title:'تفاصيل نجارة — مكتبة الاستقبال', projectId:'prj-4', deptId:'dep-tech', assigneeId:'emp-5', reviewerId:'emp-9',
+      start: D(-11), deadline: D(-3), priority:'high', status:'review', deliverable:'JD-05', notes:'', isDemo:true, handovers:[] },
+    { id:'tsk-12', title:'تسليم ملفات التنفيذ النهائية', projectId:'prj-4', deptId:'dep-pmc', assigneeId:'emp-2', reviewerId:'emp-1',
+      start: D(-1), deadline: D(7), priority:'urgent', status:'new', deliverable:'Transmittal #12', notes:'', isDemo:true, handovers:[] }
+  ];
+  const drawings = [
+    { id:'drw-1', number:'A-101', titleAr:'مخطط الدور الأرضي', titleEn:'Ground Floor Plan', projectId:'prj-2', deptId:'dep-tech', engineerId:'emp-6', discipline:'arch_plans', rev:'C', submission: D(-2), status:'internal', approvedBy:'', file:'A-101-RC.pdf', comments:'تعديل محاور الأعمدة', isDemo:true,
+      revisions:[{ rev:'A', date:D(-20), status:'submitted', by:'emp-6', note:'الإصدار الأول' },{ rev:'B', date:D(-9), status:'approvedcomments', by:'emp-5', note:'ملاحظات على المحاور' },{ rev:'C', date:D(-2), status:'internal', by:'emp-6', note:'تعديل المحاور' }] },
+    { id:'drw-2', number:'A-201', titleAr:'جدول الأبواب والشبابيك', titleEn:'Door & Window Schedule', projectId:'prj-2', deptId:'dep-tech', engineerId:'emp-6', discipline:'doors', rev:'B', submission: D(-1), status:'consultant', approvedBy:'الاستشاري', file:'A-201-RB.pdf', comments:'', isDemo:true,
+      revisions:[{ rev:'A', date:D(-14), status:'submitted', by:'emp-6', note:'' },{ rev:'B', date:D(-1), status:'consultant', by:'emp-5', note:'مُسلّمة للاستشاري' }] },
+    { id:'drw-3', number:'ID-CEIL-04', titleAr:'مخطط أسقف الدور الأول', titleEn:'First Floor Ceiling Plan', projectId:'prj-1', deptId:'dep-tech', engineerId:'emp-5', discipline:'ceiling', rev:'A', submission: D(3), status:'inprogress', approvedBy:'', file:'', comments:'', isDemo:true, revisions:[] },
+    { id:'drw-4', number:'ID-FL-07', titleAr:'مخطط تشطيبات الحمامات', titleEn:'Toilet Finishes Plan', projectId:'prj-4', deptId:'dep-int', engineerId:'emp-9', discipline:'toilet', rev:'B', submission: D(1), status:'inprogress', approvedBy:'', file:'ID-FL-07-RB.pdf', comments:'', isDemo:true,
+      revisions:[{ rev:'A', date:D(-6), status:'internal', by:'emp-9', note:'' },{ rev:'B', date:D(1), status:'inprogress', by:'emp-9', note:'تعديل بلاط الحوائط' }] },
+    { id:'drw-5', number:'A-305', titleAr:'تفاصيل الواجهة الجنوبية', titleEn:'South Facade Details', projectId:'prj-3', deptId:'dep-arch', engineerId:'emp-3', discipline:'facade', rev:'A', submission: D(6), status:'notstarted', approvedBy:'', file:'', comments:'', isDemo:true, revisions:[] },
+    { id:'drw-6', number:'A-401', titleAr:'تفاصيل السلم الرئيسي', titleEn:'Main Staircase Details', projectId:'prj-2', deptId:'dep-tech', engineerId:'emp-5', discipline:'staircase', rev:'B', submission: D(-12), status:'approved', approvedBy:'م. طارق', file:'A-401-RB.pdf', comments:'', isDemo:true,
+      revisions:[{ rev:'A', date:D(-25), status:'approvedcomments', by:'emp-5', note:'' },{ rev:'B', date:D(-12), status:'approved', by:'emp-5', note:'معتمدة' }] },
+    { id:'drw-7', number:'A-150', titleAr:'مخططات التشطيبات — الدور الأرضي', titleEn:'Floor Finishes Plan', projectId:'prj-1', deptId:'dep-tech', engineerId:'emp-6', discipline:'floor_finishes', rev:'A', submission: D(-6), status:'rejected', approvedBy:'الاستشاري', file:'A-150-RA.pdf', comments:'تعارض مع بلاط المدخل', isDemo:true,
+      revisions:[{ rev:'A', date:D(-6), status:'rejected', by:'emp-6', note:'مرفوضة من الاستشاري' }] },
+    { id:'drw-8', number:'JD-05', titleAr:'تفاصيل نجارة المكتبة', titleEn:'Library Joinery Details', projectId:'prj-4', deptId:'dep-tech', engineerId:'emp-5', discipline:'joinery', rev:'A', submission: D(-3), status:'internal', approvedBy:'', file:'JD-05-RA.pdf', comments:'', isDemo:true, revisions:[] },
+    { id:'drw-9', number:'A-110', titleAr:'قطاعات وواجهات — فيلا', titleEn:'Sections & Elevations', projectId:'prj-1', deptId:'dep-arch', engineerId:'emp-4', discipline:'sections', rev:'B', submission: D(-8), status:'approvedcomments', approvedBy:'م. كريم', file:'A-110-RB.pdf', comments:'تعديل منسوب السقف', isDemo:true,
+      revisions:[{ rev:'A', date:D(-18), status:'submitted', by:'emp-4', note:'' },{ rev:'B', date:D(-8), status:'approvedcomments', by:'emp-3', note:'ملاحظات منسوب' }] }
+  ];
+  const bim = {
+    models: [
+      { id:'mdl-1', name:'AR-Model — Down Town Mall', projectId:'prj-2', discipline:'Architectural', lod:'lod350', rev:'R12', status:'inprogress', ownerId:'emp-8', updated:D(-1), isDemo:true },
+      { id:'mdl-2', name:'AR-Model — Yasmin Villa', projectId:'prj-1', discipline:'Architectural', lod:'lod300', rev:'R05', status:'review', ownerId:'emp-7', updated:D(-3), isDemo:true },
+      { id:'mdl-3', name:'AR-Model — Admin HQ', projectId:'prj-3', discipline:'Architectural', lod:'lod200', rev:'R02', status:'inprogress', ownerId:'emp-8', updated:D(-5), isDemo:true }
+    ],
+    clashes: [
+      { id:'cl-1', title:'تعارض دكت تكييف مع كمرة B-12', projectId:'prj-2', zone:'Level 1 / Grid C4', severity:'high', status:'progress', ownerId:'emp-7', date:D(-2), note:'تحويل مسار الدكت 40 سم', isDemo:true },
+      { id:'cl-2', title:'تعارض فتحة سلم مع عمود', projectId:'prj-2', zone:'Level 0 / Core', severity:'medium', status:'open', ownerId:'emp-8', date:D(-1), note:'', isDemo:true },
+      { id:'cl-3', title:'تداخل واجهة زجاجية مع هيكل معدني', projectId:'prj-1', zone:'Elevation South', severity:'low', status:'closed', ownerId:'emp-7', date:D(-9), note:'تم الحل', isDemo:true }
+    ],
+    reviews: [
+      { id:'rv-1', title:'Navisworks Review — Clash Run 2', projectId:'prj-2', date:D(-6), attendees:['emp-7','emp-8','emp-5'], note:'12 تعارض، 9 تم حلها', isDemo:true },
+      { id:'rv-2', title:'BIM Coordination — MEP Kickoff', projectId:'prj-3', date:D(2), attendees:['emp-7','emp-8'], note:'', isDemo:true }
+    ],
+    deliverables: [
+      { id:'dv-1', name:'BIM Execution Plan (BEP) v1', projectId:'prj-2', due:D(-15), status:'done', note:'', isDemo:true },
+      { id:'dv-2', name:'Clash Report #3', projectId:'prj-2', due:D(1), status:'inprogress', note:'', isDemo:true },
+      { id:'dv-3', name:'Model Delivery — LOD 300', projectId:'prj-1', due:D(12), status:'pending', note:'', isDemo:true }
+    ],
+    issues: [
+      { id:'is-1', title:'نموذج الإنشائي غير محدّث بعد تعديل المحاور', projectId:'prj-2', ownerId:'emp-7', status:'progress', date:D(-2), isDemo:true }
+    ]
+  };
+  const meetings = [
+    { id:'mt-1', type:'bim_coord', titleAr:'تنسيق BIM — مول داون تاون', titleEn:'BIM Coordination — Down Town Mall', projectId:'prj-2', date: D(1)+'T10:30', participants:['emp-7','emp-8','emp-5','emp-2'], decisions:'', notes:'مراجعة Clash Report #3', taskIds:[], isDemo:true },
+    { id:'mt-2', type:'project_review', titleAr:'مراجعة مشروع فيلا الياسمين', titleEn:'Project Review — Yasmin Villa', projectId:'prj-1', date: D(-4)+'T12:00', participants:['emp-2','emp-3','emp-5'], decisions:'الموافقة على تعديل الواجهة الشمالية', notes:'', taskIds:[], isDemo:true }
+  ];
+  const crm = [
+    { id:'crm-1', clientName:'م. هشام عبد الحميد', company:'شركة دلتا للتطوير', contact:'0100 000 0001', projectType:'villa', value:450000, stage:'proposal', lastContact:D(-3), nextAction:'متابعة العرض المالي', followUp:D(2), isDemo:true,
+      proposals:[{ id:'pp-1', titleAr:'عرض فني ومالي — فيلا', titleEn:'Technical & Financial Proposal', value:450000, status:'sent', date:D(-3) }] },
+    { id:'crm-2', clientName:'أ. نهى صبري', company:'مكتب النخبة الاستشاري', contact:'0100 000 0002', projectType:'interior', value:180000, stage:'meeting', lastContact:D(-1), nextAction:'اجتماع في المقر', followUp:D(1), isDemo:true, proposals:[] },
+    { id:'crm-3', clientName:'م. وليد رمضان', company:'مجموعة رمضان العقارية', contact:'0100 000 0003', projectType:'commercial', value:1200000, stage:'negotiation', lastContact:D(0), nextAction:'تعديل نطاق العمل', followUp:D(3), isDemo:true,
+      proposals:[{ id:'pp-2', titleAr:'عرض فني ومالي — مول', titleEn:'Technical & Financial Proposal', value:1200000, status:'sent', date:D(-7) }] },
+    { id:'crm-4', clientName:'أ. سلمى فتحي', company:'عميل خاص', contact:'0100 000 0004', projectType:'interior', value:95000, stage:'won', lastContact:D(-10), nextAction:'بدء التنفيذ', followUp:D(5), isDemo:true, proposals:[] },
+    { id:'crm-5', clientName:'م. إيهاب نصر', company:'شركة أفق', contact:'0100 000 0005', projectType:'admin', value:800000, stage:'contacted', lastContact:D(-5), nextAction:'إرسال بروفايل الشركة', followUp:D(4), isDemo:true, proposals:[] }
+  ];
+  const files = [
+    { id:'fl-1', name:'A-101-RC.pdf', type:'pdf', projectId:'prj-2', deptId:'dep-tech', discipline:'arch_plans', rev:'C', link:'', date:D(-2), isDemo:true },
+    { id:'fl-2', name:'DownTown-AR-R12.rvt', type:'revit', projectId:'prj-2', deptId:'dep-bim', discipline:'', rev:'R12', link:'', date:D(-1), isDemo:true },
+    { id:'fl-3', name:'BOQ-FAC-01.xlsx', type:'boq', projectId:'prj-1', deptId:'dep-qs', discipline:'', rev:'A', link:'', date:D(0), isDemo:true },
+    { id:'fl-4', name:'Villa-Specs.pdf', type:'specs', projectId:'prj-1', deptId:'dep-tech', discipline:'', rev:'B', link:'', date:D(-12), isDemo:true },
+    { id:'fl-5', name:'Facade-Render-01.jpg', type:'render', projectId:'prj-3', deptId:'dep-arch', discipline:'facade', rev:'A', link:'', date:D(-8), isDemo:true },
+    { id:'fl-6', name:'Client-Presentation-DD.pptx', type:'pres', projectId:'prj-3', deptId:'dep-mkt', discipline:'', rev:'A', link:'', date:D(-2), isDemo:true },
+    { id:'fl-7', name:'Contract-Nile-Development.pdf', type:'contract', projectId:'prj-1', deptId:'dep-mgmt', discipline:'', rev:'A', link:'', date:D(-70), isDemo:true },
+    { id:'fl-8', name:'A-201-RB.pdf', type:'pdf', projectId:'prj-2', deptId:'dep-tech', discipline:'doors', rev:'B', link:'', date:D(-1), isDemo:true }
+  ];
+  const decisions = [
+    { id:'dc-1', title:'اعتماد تسليم رسومات A-101 للاستشاري', projectId:'prj-2', requestedBy:'emp-5', date:D(-1), status:'pending', isDemo:true },
+    { id:'dc-2', title:'تعديل مدة التسليم النهائي لمول داون تاون', projectId:'prj-2', requestedBy:'emp-2', date:D(0), status:'pending', isDemo:true },
+    { id:'dc-3', title:'اعتماد عرض مالي جديد — مجموعة رمضان', projectId:'', requestedBy:'emp-12', date:D(0), status:'pending', isDemo:true }
+  ];
+  return {
+    meta: { version: APP_VERSION, companyName: '', lang: 'ar', theme: 'light', createdAt: new Date().toISOString(), demo: true },
+    departments, employees, projects, tasks, drawings, bim, meetings, crm, files, decisions,
+    accounts: [
+      { id:'acc-owner', name:'Mahmoud (Owner)', role:'owner', pin:'1234', employeeId:'' },
+      { id:'acc-pm',    name:'Project Manager (demo)', role:'pm', pin:'1234', employeeId:'emp-2' },
+      { id:'acc-eng',   name:'Engineer (demo)', role:'engineer', pin:'1234', employeeId:'emp-6' },
+      { id:'acc-client',name:'Client (demo)', role:'client', pin:'1234', employeeId:'' }
+    ],
+    integrations: ENUM.integrations.map(i => ({ id:i.id, connected:false, note:'' })),
+    log: [{ at: new Date().toISOString(), actor:'System', action:'seed', detail:'Demo data created' }]
+  };
+}
+
+/* ==== core.js ==== */
+/* ===== Store, i18n, permissions ===== */
+const S = {
+  db: null,
+  session: null,
+  route: 'office',
+  params: {},
+  officeMode: '3d',
+  filter: {},
+  storageOK: true
+};
+
+function uid(prefix) { return (prefix || 'id') + '-' + Math.random().toString(36).slice(2, 9); }
+
+function loadDB() {
+  try {
+    const raw = localStorage.getItem(DB_KEY);
+    if (!raw) return seedDB();
+    const db = JSON.parse(raw);
+    return migrate(db);
+  } catch (e) {
+    console.warn('storage read failed', e);
+    S.storageOK = false;
+    return seedDB();
+  }
+}
+
+function migrate(db) {
+  db.meta = db.meta || {};
+  ['departments','employees','projects','tasks','drawings','meetings','crm','files','decisions','accounts','log'].forEach(k => { if (!Array.isArray(db[k])) db[k] = []; });
+  db.bim = db.bim || { models:[], clashes:[], reviews:[], deliverables:[], issues:[] };
+  ['models','clashes','reviews','deliverables','issues'].forEach(k => { if (!Array.isArray(db.bim[k])) db.bim[k] = []; });
+  if (!Array.isArray(db.integrations) || !db.integrations.length) db.integrations = ENUM.integrations.map(i => ({ id:i.id, connected:false, note:'' }));
+  if (!db.meta.lang) db.meta.lang = 'ar';
+  if (!db.meta.theme) db.meta.theme = 'light';
+  return db;
+}
+
+function saveDB() {
+  try {
+    localStorage.setItem(DB_KEY, JSON.stringify(S.db));
+    S.storageOK = true;
+  } catch (e) {
+    S.storageOK = false;
+    toast(t('تعذر الحفظ في المتصفح — المساحة ممتلئة؟', 'Could not save in this browser — storage full?'), 'bad');
+  }
+}
+
+function log(action, detail) {
+  S.db.log.unshift({ at: new Date().toISOString(), actor: (S.session && S.session.name) || 'System', action, detail });
+  S.db.log = S.db.log.slice(0, 400);
+}
+
+/* i18n */
+function t(ar, en) { return (S.db && S.db.meta.lang === 'en') ? en : ar; }
+function lang() { return S.db ? S.db.meta.lang : 'ar'; }
+function isRTL() { return lang() === 'ar'; }
+function label(enumName, key) {
+  const e = ENUM[enumName] && ENUM[enumName][key];
+  if (!e) return key || '';
+  return lang() === 'en' ? (e.en || e.ar) : (e.ar || e.en);
+}
+function enumBadge(enumName, key) {
+  const e = ENUM[enumName] && ENUM[enumName][key];
+  if (!e) return h('span', { class:'badge' }, key || '—');
+  return h('span', { class:'badge ' + (e.c || '') }, lang() === 'en' ? e.en : e.ar);
+}
+function nameOf(obj) {
+  if (!obj) return '—';
+  if (obj.nameAr || obj.nameEn) return lang() === 'en' ? (obj.nameEn || obj.nameAr) : (obj.nameAr || obj.nameEn);
+  if (obj.titleAr || obj.titleEn) return lang() === 'en' ? (obj.titleEn || obj.titleAr) : (obj.titleAr || obj.titleEn);
+  return obj.name || '—';
+}
+function empName(id) { const e = get('employees', id); return e ? e.name : '—'; }
+function deptName(id) { const d = get('departments', id); return d ? nameOf(d) : '—'; }
+function projName(id) { const p = get('projects', id); return p ? p.name : '—'; }
+
+function get(coll, id) { return (S.db[coll] || []).find(x => x.id === id); }
+function all(coll) { return S.db[coll] || []; }
+function insert(coll, obj, actionName) {
+  obj.id = obj.id || uid(coll.slice(0, 3));
+  S.db[coll].unshift(obj);
+  log(actionName || ('create:' + coll), obj.name || obj.title || obj.titleAr || obj.id);
+  saveDB();
+  return obj;
+}
+function update(coll, id, patch, actionName) {
+  const item = get(coll, id);
+  if (!item) return null;
+  Object.assign(item, patch);
+  item.updatedAt = new Date().toISOString();
+  log(actionName || ('update:' + coll), (item.name || item.title || item.titleAr || item.id));
+  saveDB();
+  return item;
+}
+function remove(coll, id, actionName) {
+  const i = S.db[coll].findIndex(x => x.id === id);
+  if (i < 0) return;
+  const [item] = S.db[coll].splice(i, 1);
+  log(actionName || ('delete:' + coll), (item.name || item.title || item.titleAr || item.id));
+  saveDB();
+}
+
+/* BIM sub-collections */
+function bimList(coll) { return (S.db.bim[coll] = S.db.bim[coll] || []); }
+function insertBim(coll, obj) {
+  obj.id = obj.id || uid(coll.slice(0, 2));
+  bimList(coll).unshift(obj);
+  log('create:bim.' + coll, obj.name || obj.title || obj.id);
+  saveDB();
+  return obj;
+}
+function removeBim(coll, id) {
+  const arr = bimList(coll);
+  const i = arr.findIndex(x => x.id === id);
+  if (i >= 0) { const [it] = arr.splice(i, 1); log('delete:bim.' + coll, it.name || it.title || it.id); saveDB(); }
+}
+
+/* permissions */
+const ROLE_RANK = { owner:5, pm:4, dept_manager:3, engineer:2, client:1 };
+function role() { return (S.session && S.session.role) || 'owner'; }
+function isClient() { return role() === 'client'; }
+function clientProjectId() {
+  if (!isClient()) return '';
+  const acc = all('accounts').find(a => a.id === (S.session && S.session.accountId));
+  return (S.session && S.session.projectId) || (acc && acc.projectId) || '';
+}
+function visible(rows) {
+  if (!isClient()) return rows;
+  const pid = clientProjectId();
+  return rows.filter(r => r.projectId === pid);
+}
+function can(what) {
+  const r = role();
+  if (r === 'owner') return true;
+  switch (what) {
+    case 'company': return false;
+    case 'employees': return false;
+    case 'departments': return false;
+    case 'settings': return false;
+    case 'integrations': return false;
+    case 'accounts': return false;
+    case 'projects': return r === 'pm';
+    case 'tasks': return r === 'pm' || r === 'dept_manager' || r === 'engineer';
+    case 'drawings': return r === 'pm' || r === 'dept_manager' || r === 'engineer';
+    case 'bim': return r === 'pm' || r === 'dept_manager' || r === 'engineer';
+    case 'meetings': return r === 'pm' || r === 'dept_manager';
+    case 'crm': return r === 'pm';
+    case 'files': return r === 'pm' || r === 'dept_manager' || r === 'engineer';
+    case 'decisions': return r === 'pm';
+    default: return false;
+  }
+}
+function myEmployee() {
+  if (!S.session || !S.session.employeeId) return null;
+  return get('employees', S.session.employeeId);
+}
+
+/* demo cleanup */
+function clearDemo() {
+  const demoOf = (arr) => arr.filter(x => !x.isDemo);
+  S.db.employees = demoOf(S.db.employees);
+  S.db.projects = demoOf(S.db.projects);
+  S.db.tasks = demoOf(S.db.tasks);
+  S.db.drawings = demoOf(S.db.drawings);
+  S.db.meetings = demoOf(S.db.meetings);
+  S.db.crm = demoOf(S.db.crm);
+  S.db.files = demoOf(S.db.files);
+  S.db.decisions = demoOf(S.db.decisions);
+  Object.keys(S.db.bim).forEach(k => { S.db.bim[k] = demoOf(S.db.bim[k]); });
+  S.db.departments = S.db.departments.filter(d => !d.isDemo);
+  S.db.meta.demo = false;
+  log('clearDemo', 'Demo records removed');
+  saveDB();
+}
+function resetAll() {
+  S.db = seedDB();
+  saveDB();
+}
+
+/* stats */
+function taskStats() {
+  const today = todayISO();
+  const tasks = all('tasks');
+  const open = tasks.filter(x => x.status !== 'done');
+  return {
+    total: tasks.length,
+    overdue: open.filter(x => x.deadline && x.deadline < today).length,
+    dueToday: open.filter(x => x.deadline === today).length,
+    review: tasks.filter(x => x.status === 'review').length,
+    inprogress: tasks.filter(x => x.status === 'inprogress').length,
+    done: tasks.filter(x => x.status === 'done').length,
+    atrisk: all('projects').filter(p => p.status === 'atrisk' || (p.end && p.end < today && p.status !== 'done')).length,
+    decisions: all('decisions').filter(d => d.status === 'pending').length,
+    drawingsOpen: all('drawings').filter(d => !['approved','approvedcomments'].includes(d.status)).length,
+    clashesOpen: S.db.bim.clashes.filter(c => c.status !== 'closed').length,
+    leads: all('crm').filter(c => !['won','lost'].includes(c.stage)).length
+  };
+}
+function deptProgress() {
+  return all('departments').map(d => {
+    const ts = all('tasks').filter(x => x.deptId === d.id);
+    const done = ts.filter(x => x.status === 'done').length;
+    return { dept:d, count: ts.length, done, pct: ts.length ? Math.round(done / ts.length * 100) : 0 };
+  });
+}
+function projectProgress(p) {
+  if (Array.isArray(p.phases) && p.phases.length) {
+    const total = p.phases.reduce((a, ph) => a + (ph.progress || 0), 0);
+    return Math.round(total / p.phases.length);
+  }
+  return p.progress || 0;
+}
+function daysLeft(dateISO) {
+  if (!dateISO) return null;
+  const d = new Date(dateISO + 'T00:00:00');
+  const now = new Date(); now.setHours(0,0,0,0);
+  return Math.round((d - now) / 86400000);
+}
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso.length <= 10 ? iso + 'T00:00:00' : iso);
+  if (isNaN(d)) return iso;
+  return d.toLocaleDateString(lang() === 'en' ? 'en-GB' : 'ar-EG', { day:'2-digit', month:'short', year:'numeric' });
+}
+function fmtDateTime(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (isNaN(d)) return iso;
+  return d.toLocaleString(lang() === 'en' ? 'en-GB' : 'ar-EG', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+}
+function initials(name) {
+  const parts = String(name || '').replace(/^(م\.|أ\.|د\.)\s*/, '').split(/\s+/).filter(Boolean);
+  return (parts[0] || '?').slice(0, 1) + (parts[1] ? parts[1].slice(0, 1) : '');
+}
+function colorFor(seed) {
+  const palette = ['#1F4E79','#2E6B4F','#7A4E9E','#9E5B2E','#8A6D1F','#9E3B4B','#2B5F6B','#4B3A5C'];
+  let n = 0; for (const ch of String(seed || '')) n += ch.charCodeAt(0);
+  return palette[n % palette.length];
+}
+
+/* ==== ui.js ==== */
+/* ===== DOM + UI primitives ===== */
+function h(tag, attrs) {
+  const el = document.createElement(tag);
+  const a = attrs || {};
+  for (const k in a) {
+    const v = a[k];
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'html') el.innerHTML = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'dataset') Object.assign(el.dataset, v);
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (k === 'value') el.value = v;
+    else if (k === 'checked') el.checked = !!v;
+    else el.setAttribute(k, v);
+  }
+  for (let i = 2; i < arguments.length; i++) {
+    const c = arguments[i];
+    if (c === null || c === undefined || c === false) continue;
+    if (Array.isArray(c)) c.forEach(x => x && el.appendChild(typeof x === 'string' ? document.createTextNode(x) : x));
+    else el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  }
+  return el;
+}
+const $ = (sel, root) => (root || document).querySelector(sel);
+
+function toast(msg, kind) {
+  const el = h('div', { class:'toast' + (kind === 'bad' ? ' bad' : ''), text: msg });
+  document.body.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; }, 2200);
+  setTimeout(() => el.remove(), 2600);
+}
+
+function closeOverlays() {
+  document.querySelectorAll('.overlay,.drawer').forEach(n => n.remove());
+}
+
+function openModal(opts) {
+  const overlay = h('div', { class:'overlay', onclick: (e) => { if (e.target === overlay && opts.dismissable !== false) closeOverlays(); } });
+  const body = h('div', { class:'mbd' });
+  if (opts.body) body.appendChild(opts.body);
+  const modal = h('div', { class:'modal', style: opts.width ? { width: opts.width } : null },
+    h('div', { class:'mhd' },
+      h('div', { style:{ flex:'1' } }, h('h2', { text: opts.title || '' }), opts.subtitle ? h('div', { class:'muted', text: opts.subtitle }) : null),
+      h('button', { class:'iconbtn', onclick: closeOverlays, title:'Close' }, '✕')),
+    body,
+    opts.footer ? h('div', { class:'mft' }, opts.footer) : null
+  );
+  overlay.appendChild(modal);
+  document.body.appendChild(overlay);
+  return { overlay, modal, body };
+}
+
+function openDrawer(opts) {
+  const drawer = h('div', { class:'drawer' },
+    h('div', { class:'dhd' },
+      h('div', { style:{ flex:'1' } }, opts.title),
+      h('button', { class:'iconbtn', onclick: closeOverlays }, '✕')),
+    h('div', { class:'dbd' }, opts.body || ''),
+    opts.footer ? h('div', { class:'dft' }, opts.footer) : null
+  );
+  document.body.appendChild(drawer);
+  return drawer;
+}
+
+function confirmDialog(message, onYes) {
+  const { modal } = openModal({
+    title: t('تأكيد', 'Confirm'),
+    width: '420px',
+    body: h('div', { style:{ padding:'4px 2px' }, text: message }),
+    footer: [
+      h('button', { class:'btn ghost', onclick: closeOverlays }, t('إلغاء', 'Cancel')),
+      h('button', { class:'btn danger', onclick: () => { closeOverlays(); onYes(); } }, t('تأكيد الحذف', 'Confirm'))
+    ]
+  });
+  return modal;
+}
+
+/* ---------- form builder ---------- */
+function fieldInput(f, value) {
+  const id = 'f_' + f.key;
+  let input;
+  if (f.type === 'select') {
+    input = h('select', { class:'input', id });
+    const opts = (typeof f.options === 'function' ? f.options() : f.options) || [];
+    if (!f.required) input.appendChild(h('option', { value:'' }, f.placeholder || '—'));
+    opts.forEach(o => {
+      const op = h('option', { value:o.value }, o.label);
+      if (String(o.value) === String(value === undefined ? '' : value)) op.selected = true;
+      input.appendChild(op);
+    });
+  } else if (f.type === 'textarea') {
+    input = h('textarea', { class:'input', id, rows: f.rows || 3 });
+    input.value = value || '';
+  } else if (f.type === 'checkbox') {
+    input = h('input', { type:'checkbox', id });
+    input.checked = !!value;
+  } else {
+    input = h('input', { class:'input', id, type: f.type || 'text' });
+    if (f.type === 'date') input.type = 'date';
+    if (f.type === 'datetime-local') input.type = 'datetime-local';
+    if (f.type === 'number') input.type = 'number';
+    if (f.step) input.step = f.step;
+    if (f.min !== undefined) input.min = f.min;
+    if (f.placeholder) input.placeholder = f.placeholder;
+    input.value = value === undefined || value === null ? '' : value;
+  }
+  return input;
+}
+
+function formModal(opts) {
+  const values = Object.assign({}, opts.values || {});
+  const grid = h('div', { class:'form-grid' });
+  const inputs = {};
+  (opts.fields || []).forEach(f => {
+    const input = fieldInput(f, values[f.key]);
+    inputs[f.key] = input;
+    grid.appendChild(h('div', { class:'field' + (f.full ? ' full' : '') },
+      h('label', { for:'f_' + f.key }, f.label, f.required ? h('span', { style:{ color:'var(--bad)' } }, ' *') : null),
+      input,
+      f.hint ? h('div', { class:'muted', text: f.hint }) : null));
+  });
+  const err = h('div', { class:'muted', style:{ color:'var(--bad)', marginTop:'8px' } });
+  const body = h('div', {}, opts.intro ? h('p', { class:'muted', style:{ marginTop:'0' }, text: opts.intro }) : null, grid, err);
+  const submit = () => {
+    const out = {};
+    for (const f of opts.fields || []) {
+      const inp = inputs[f.key];
+      let v = f.type === 'checkbox' ? inp.checked : inp.value;
+      if (typeof v === 'string') v = v.trim();
+      if (f.type === 'number') v = v === '' ? '' : Number(v);
+      if (f.required && (v === '' || v === null || v === undefined)) {
+        err.textContent = t('الحقل مطلوب: ', 'Required field: ') + f.label;
+        inp.focus();
+        return;
+      }
+      out[f.key] = v;
+    }
+    const ok = opts.onSubmit(out);
+    if (ok !== false) closeOverlays();
+  };
+  const { modal } = openModal({
+    title: opts.title,
+    subtitle: opts.subtitle,
+    width: opts.width || '640px',
+    body,
+    footer: [
+      h('button', { class:'btn ghost', onclick: closeOverlays }, t('إلغاء', 'Cancel')),
+      h('button', { class:'btn', onclick: submit }, opts.submitLabel || t('حفظ', 'Save'))
+    ]
+  });
+  modal.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') submit(); });
+  const first = modal.querySelector('.input');
+  if (first) setTimeout(() => first.focus(), 40);
+}
+
+/* ---------- table ---------- */
+function dataTable(opts) {
+  const wrap = h('div', { class:'tbl-wrap' });
+  if (!opts.rows.length) {
+    wrap.appendChild(h('div', { class:'empty' }, opts.empty || t('لا توجد بيانات بعد.', 'No records yet.')));
+    return wrap;
+  }
+  const table = h('table');
+  const thead = h('thead');
+  const trh = h('tr');
+  opts.columns.forEach(c => trh.appendChild(h('th', { style: c.width ? { width:c.width } : null }, c.label)));
+  thead.appendChild(trh);
+  const tbody = h('tbody');
+  opts.rows.forEach(row => {
+    const tr = h('tr', { style: opts.onRowClick ? { cursor:'pointer' } : null });
+    if (opts.onRowClick) tr.addEventListener('click', (e) => { if (e.target.closest('button,a,input')) return; opts.onRowClick(row); });
+    opts.columns.forEach(c => {
+      const td = h('td');
+      const v = c.render ? c.render(row) : (row[c.key] === undefined ? '—' : row[c.key]);
+      if (v instanceof Node) td.appendChild(v); else td.textContent = v === '' || v === null ? '—' : v;
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(thead); table.appendChild(tbody);
+  wrap.appendChild(table);
+  return wrap;
+}
+
+function progressBar(pct, kind) {
+  const p = Math.max(0, Math.min(100, Math.round(pct || 0)));
+  return h('div', { class:'row', style:{ gap:'8px', flexWrap:'nowrap' } },
+    h('div', { class:'bar ' + (kind || (p < 35 ? 'bad' : p < 70 ? '' : 'ok')) }, h('i', { style:{ width:p + '%' } })),
+    h('span', { class:'muted', style:{ minWidth:'32px' } }, p + '%'));
+}
+
+function avatarEl(name, size) {
+  const s = size || 28;
+  return h('div', { class:'avatar-dot', style:{ width:s+'px', height:s+'px', background:colorFor(name), fontSize: Math.round(s*0.38)+'px' } }, initials(name));
+}
+
+function empCell(id) {
+  const e = get('employees', id);
+  if (!e) return h('span', { class:'muted' }, '—');
+  return h('div', { class:'row', style:{ gap:'7px', flexWrap:'nowrap' } }, avatarEl(e.name, 24), h('span', { text:e.name }));
+}
+
+function kpiCard(n, labelText, tone, sub) {
+  return h('div', { class:'card kpi' },
+    h('div', { class:'n', style: tone ? { color:'var(--' + tone + ')' } : null }, String(n)),
+    h('div', { class:'l' }, labelText),
+    sub ? h('div', { class:'t', text: sub }) : null);
+}
+
+function barChart(items, opts) {
+  const max = Math.max(1, ...items.map(i => i.value));
+  const wrap = h('div', { style:{ display:'grid', gap:'7px' } });
+  items.forEach(it => {
+    wrap.appendChild(h('div', { style:{ display:'grid', gridTemplateColumns:'minmax(90px,34%) 1fr auto', gap:'9px', alignItems:'center' } },
+      h('div', { style:{ fontSize:'12px', color:'var(--txt-2)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }, text: it.label }),
+      h('div', { class:'bar', style:{ height:'9px' } }, h('i', { style:{ width: Math.round(it.value / max * 100) + '%', background: it.color || undefined } })),
+      h('div', { style:{ fontSize:'12px', color:'var(--txt-3)', minWidth:'34px', textAlign: isRTL() ? 'left' : 'right' }, text: String(it.value) })));
+  });
+  return wrap;
+}
+
+function sectionTitle(text, action) {
+  return h('div', { class:'sec-title' }, h('h2', { text }), h('div', { class:'line' }), action || null);
+}
+
+function pageHead(title, sub, actions) {
+  return h('div', { class:'row', style:{ justifyContent:'space-between', marginBottom:'14px' } },
+    h('div', {}, h('h1', { text: title }), sub ? h('div', { class:'muted', text: sub }) : null),
+    h('div', { class:'row' }, actions || null));
+}
+
+function notAllowed() {
+  return h('div', { class:'card' }, h('div', { class:'bd' },
+    h('h2', { text: t('ليس لديك صلاحية', 'Not permitted') }),
+    h('p', { class:'muted', text: t('الدور الحالي لا يسمح بهذا الإجراء. سجّل الدخول كمالك الشركة للتحكم الكامل.', 'Your current role does not allow this action. Sign in as Owner for full control.') })));
+}
+
+/* ==== views1.js ==== */
+/* ===== View helpers ===== */
+function optEnum(enumName) {
+  return Object.keys(ENUM[enumName]).map(k => ({ value:k, label: label(enumName, k) }));
+}
+function optDepts() { return all('departments').map(d => ({ value:d.id, label: nameOf(d) })); }
+function optEmps(deptId) {
+  return all('employees').filter(e => !deptId || e.deptId === deptId).map(e => ({ value:e.id, label: e.name + ' — ' + (lang() === 'en' ? (e.titleEn||'') : (e.titleAr||'')) }));
+}
+function optProjects() { return all('projects').map(p => ({ value:p.id, label:p.name })); }
+function optRooms() { return ROOMS.map(r => ({ value:r.key, label: (lang() === 'en' ? r.en : r.ar) })); }
+function optAccounts() { return all('accounts').map(a => ({ value:a.id, label:a.name })); }
+
+function scopedProjects() {
+  if (!isClient()) return all('projects');
+  return all('projects').filter(p => p.id === clientProjectId());
+}
+
+/* ============================ DASHBOARD ============================ */
+function viewDashboard() {
+  const st = taskStats();
+  const today = todayISO();
+  const tasks = all('tasks');
+  const overdue = tasks.filter(x => x.status !== 'done' && x.deadline && x.deadline < today);
+  const dueToday = tasks.filter(x => x.status !== 'done' && x.deadline === today);
+  const inReview = tasks.filter(x => x.status === 'review');
+  const atrisk = all('projects').filter(p => p.status === 'atrisk' || (p.end && p.end < today && p.status !== 'done'));
+  const decisions = all('decisions').filter(d => d.status === 'pending');
+  const dp = deptProgress();
+
+  const wrap = h('div', {});
+  wrap.appendChild(pageHead(
+    t('لوحة المدير', 'Manager Dashboard'),
+    t('نظرة شاملة على المهام والتسليمات والمشروعات — ', 'Overview of tasks, deliverables and projects — ') + new Date().toLocaleDateString(lang() === 'en' ? 'en-GB' : 'ar-EG', { weekday:'long', day:'2-digit', month:'long', year:'numeric' }),
+    [h('button', { class:'btn ghost', onclick: () => go('office') }, '🏢 ' + t('المقر الافتراضي', 'Virtual office')),
+     h('button', { class:'btn', onclick: () => go('tasks') }, t('كل المهام', 'All tasks'))]
+  ));
+
+  wrap.appendChild(h('div', { class:'grid g4', style:{ marginBottom:'14px' } },
+    kpiCard(st.overdue, t('مهام متأخرة', 'Overdue tasks'), 'bad', t('تحتاج تدخل فوري', 'Needs action now')),
+    kpiCard(st.dueToday, t('تسليم اليوم', 'Due today'), 'warn', t('موعدها النهاردة', 'Deadline is today')),
+    kpiCard(st.review, t('قيد المراجعة', 'Pending review'), 'info', t('بانتظار اعتماد', 'Waiting for sign-off')),
+    kpiCard(st.atrisk, t('مشروعات متعثرة', 'Projects at risk'), 'bad', t('متأخرة أو متعثرة', 'Late or flagged')),
+    kpiCard(st.drawingsOpen, t('رسومات مفتوحة', 'Open drawings'), null, t('لسه ما اتعتمدتش', 'Not approved yet')),
+    kpiCard(st.clashesOpen, t('تعارضات BIM مفتوحة', 'Open BIM clashes'), null, t('متابعة يدوية', 'Tracked manually')),
+    kpiCard(st.decisions, t('قرارات بانتظارك', 'Decisions waiting'), 'warn', t('تحتاج موافقة المدير', 'Need manager approval')),
+    kpiCard(st.leads, t('عملاء محتملون', 'Active leads'), null, t('في الـ CRM', 'In the CRM'))
+  ));
+
+  const col = h('div', { class:'grid g2' });
+
+  col.appendChild(h('div', { class:'card' },
+    h('div', { class:'hd' }, h('h2', {}, t('مهام متأخرة', 'Overdue tasks')), h('div', { style:{ flex:'1' } }), h('span', { class:'badge bad' }, String(overdue.length))),
+    h('div', { class:'bd', style:{ padding:'0' } }, dataTable({
+      rows: overdue.slice(0, 6),
+      empty: t('مفيش مهام متأخرة 👌', 'Nothing overdue 👌'),
+      onRowClick: (r) => openTaskForm(r.id),
+      columns: [
+        { label: t('المهمة', 'Task'), render: r => h('div', { class:'stack' }, h('b', { text:r.title }), h('span', { class:'muted', text: projName(r.projectId) })) },
+        { label: t('الموعد', 'Deadline'), render: r => h('span', { class:'badge bad' }, fmtDate(r.deadline)) },
+        { label: t('المسؤول', 'Owner'), render: r => empCell(r.assigneeId) }
+      ]
+    }))));
+
+  col.appendChild(h('div', { class:'card' },
+    h('div', { class:'hd' }, h('h2', {}, t('تسليمات اليوم وقيد المراجعة', 'Due today & in review')), h('div', { style:{ flex:'1' } }), h('span', { class:'badge warn' }, String(dueToday.length + inReview.length))),
+    h('div', { class:'bd', style:{ padding:'0' } }, dataTable({
+      rows: dueToday.concat(inReview).slice(0, 6),
+      empty: t('مفيش تسليمات النهاردة', 'Nothing due today'),
+      onRowClick: (r) => openTaskForm(r.id),
+      columns: [
+        { label: t('المهمة', 'Task'), render: r => h('div', { class:'stack' }, h('b', { text:r.title }), h('span', { class:'muted', text: deptName(r.deptId) })) },
+        { label: t('الحالة', 'Status'), render: r => enumBadge('taskStatus', r.status) },
+        { label: t('الموعد', 'Deadline'), render: r => fmtDate(r.deadline) }
+      ]
+    }))));
+
+  col.appendChild(h('div', { class:'card' },
+    h('div', { class:'hd' }, h('h2', {}, t('مشروعات متعثرة', 'Projects at risk'))),
+    h('div', { class:'bd', style:{ padding:'0' } }, dataTable({
+      rows: atrisk,
+      empty: t('كل المشروعات في المسار الصحيح', 'All projects on track'),
+      onRowClick: (p) => go('project', { id:p.id }),
+      columns: [
+        { label: t('المشروع', 'Project'), render: p => h('div', { class:'stack' }, h('b', { text:p.name }), h('span', { class:'muted', text:p.client })) },
+        { label: t('التسليم', 'Delivery'), render: p => h('span', { class:'badge bad' }, fmtDate(p.end)) },
+        { label: t('التقدم', 'Progress'), render: p => progressBar(projectProgress(p)) }
+      ]
+    }))));
+
+  col.appendChild(h('div', { class:'card' },
+    h('div', { class:'hd' }, h('h2', {}, t('نسبة إنجاز الأقسام', 'Department completion'))),
+    h('div', { class:'bd' }, barChart(dp.map(d => ({ label: nameOf(d.dept), value: d.pct, color: d.pct < 35 ? '#B84A4A' : d.pct < 70 ? '#C6A15B' : '#2E9E68' }))),
+      h('div', { class:'muted', style:{ marginTop:'8px' }, text: t('النسبة محسوبة من مهام كل قسم المكتملة.', 'Share of each department\'s tasks completed.') }))));
+
+  col.appendChild(h('div', { class:'card' },
+    h('div', { class:'hd' }, h('h2', {}, t('قرارات بانتظار موافقة المدير', 'Decisions awaiting approval'))),
+    h('div', { class:'bd', style:{ padding:'0' } }, dataTable({
+      rows: decisions,
+      empty: t('مفيش قرارات معلّقة', 'No pending decisions'),
+      columns: [
+        { label: t('القرار', 'Decision'), render: d => h('div', { class:'stack' }, h('b', { text:d.title }), h('span', { class:'muted', text: projName(d.projectId) })) },
+        { label: t('مقدم الطلب', 'Requested by'), render: d => empCell(d.requestedBy) },
+        { label: '', render: d => can('decisions') || role() === 'owner'
+            ? h('div', { class:'row', style:{ gap:'4px' } },
+                h('button', { class:'btn sm', onclick: () => { update('decisions', d.id, { status:'approved' }); render(); toast(t('تم الاعتماد', 'Approved')); } }, '✓'),
+                h('button', { class:'btn sm danger', onclick: () => { update('decisions', d.id, { status:'rejected' }); render(); } }, '✕'))
+            : h('span', { class:'badge warn' }, t('معلّق', 'Pending')) }
+      ]
+    }))));
+
+  col.appendChild(h('div', { class:'card' },
+    h('div', { class:'hd' }, h('h2', {}, t('آخر النشاط', 'Recent activity'))),
+    h('div', { class:'bd' }, h('div', { class:'timeline' },
+      all('log').slice(0, 8).map(l => h('div', { class:'item' },
+        h('div', { style:{ fontSize:'12.5px' } }, h('b', { text:l.actor }), ' — ' + l.action),
+        h('div', { class:'muted', text: (l.detail || '') + ' · ' + fmtDateTime(l.at) })))))));
+
+  wrap.appendChild(col);
+  return wrap;
+}
+
+/* ============================ EMPLOYEES ============================ */
+function openEmployeeForm(id) {
+  if (!can('employees')) return toast(t('صلاحية المالك فقط', 'Owner only'), 'bad');
+  const e = id ? get('employees', id) : null;
+  formModal({
+    title: e ? t('تعديل بيانات موظف', 'Edit employee') : t('إضافة موظف', 'Add employee'),
+    width: '680px',
+    values: e || { status:'active', deptId: (all('departments')[0] || {}).id },
+    fields: [
+      { key:'name', label: t('الاسم', 'Name'), required:true, placeholder: t('م. اسم المهندس', 'Engineer name') },
+      { key:'titleAr', label: t('المسمى الوظيفي (عربي)', 'Job title (Arabic)'), required:true },
+      { key:'titleEn', label: t('المسمى الوظيفي (إنجليزي)', 'Job title (English)') },
+      { key:'deptId', label: t('القسم', 'Department'), type:'select', options: optDepts, required:true },
+      { key:'status', label: t('الحالة', 'Status'), type:'select', options: optEnum('empStatus'), required:true },
+      { key:'email', label: t('البريد', 'Email'), type:'email' },
+      { key:'phone', label: t('الهاتف', 'Phone') },
+      { key:'responsibilities', label: t('المسؤوليات', 'Responsibilities'), type:'textarea', full:true }
+    ],
+    onSubmit: (v) => {
+      if (e) { update('employees', e.id, v); toast(t('تم الحفظ', 'Saved')); }
+      else { insert('employees', Object.assign({ isDemo:false, avatar:{ suit: colorFor(v.name) } }, v)); toast(t('تمت إضافة الموظف', 'Employee added')); }
+      render();
+    }
+  });
+}
+
+function openEmployeeCard(id) {
+  const e = get('employees', id);
+  if (!e) return;
+  const dept = get('departments', e.deptId);
+  const myTasks = all('tasks').filter(tk => tk.assigneeId === id);
+  const openTasks = myTasks.filter(tk => tk.status !== 'done');
+  const projs = all('projects').filter(p => (p.teamIds || []).includes(id) || p.managerId === id);
+  const donePct = myTasks.length ? Math.round(myTasks.filter(x => x.status === 'done').length / myTasks.length * 100) : 0;
+
+  const body = h('div', {},
+    h('div', { class:'row', style:{ gap:'12px', marginBottom:'14px' } },
+      avatarEl(e.name, 46),
+      h('div', { style:{ flex:'1' } },
+        h('h2', { text:e.name }),
+        h('div', { class:'muted', text: (lang() === 'en' ? (e.titleEn || e.titleAr) : (e.titleAr || e.titleEn)) + ' · ' + (dept ? nameOf(dept) : '—') })),
+      enumBadge('empStatus', e.status)),
+    h('dl', { class:'kv' },
+      h('dt', {}, t('المسؤوليات', 'Responsibilities')), h('dd', { text: e.responsibilities || '—' }),
+      h('dt', {}, t('البريد', 'Email')), h('dd', { text: e.email || '—' }),
+      h('dt', {}, t('الهاتف', 'Phone')), h('dd', { text: e.phone || '—' }),
+      h('dt', {}, t('نسبة إنجاز مهامه', 'Task completion')), h('dd', {}, progressBar(donePct)),
+      h('dt', {}, t('مهام مفتوحة', 'Open tasks')), h('dd', { text: String(openTasks.length) })),
+    sectionTitle(t('المشروعات', 'Projects')),
+    projs.length ? h('div', { class:'chips' }, projs.map(p => h('span', { class:'pill', text:p.name }))) : h('div', { class:'muted', text:t('غير مسند لمشروع', 'Not assigned to a project') }),
+    sectionTitle(t('المهام', 'Tasks')),
+    openTasks.length ? dataTable({
+      rows: openTasks, onRowClick: (r) => { closeOverlays(); openTaskForm(r.id); },
+      columns: [
+        { label: t('المهمة', 'Task'), render: r => r.title },
+        { label: t('الحالة', 'Status'), render: r => enumBadge('taskStatus', r.status) },
+        { label: t('الموعد', 'Deadline'), render: r => fmtDate(r.deadline) }
+      ]
+    }) : h('div', { class:'muted', text: t('لا مهام مفتوحة', 'No open tasks') }),
+    h('div', { class:'muted', style:{ marginTop:'14px' }, text: t('الشخصية ثلاثية الأبعاد تمثيل بصري فقط — مش موظف حقيقي ومش بتنفذ أي مهام تلقائياً.', 'The 3D avatar is a visual representation only — not a real person and it performs no work automatically.') })
+  );
+  const footer = [];
+  if (can('employees')) {
+    footer.push(h('button', { class:'btn ghost', onclick: () => { closeOverlays(); openEmployeeForm(id); } }, t('تعديل', 'Edit')));
+    footer.push(h('button', { class:'btn danger', onclick: () => confirmDialog(t('حذف الموظف نهائياً؟', 'Delete this employee?'), () => { remove('employees', id); closeOverlays(); render(); toast(t('تم الحذف', 'Deleted')); }) }, t('حذف', 'Delete')));
+  }
+  if (can('tasks')) footer.push(h('button', { class:'btn', onclick: () => { closeOverlays(); openTaskForm(null, { assigneeId:id, deptId:e.deptId }); } }, t('مهمة جديدة له', 'New task')));
+  openDrawer({ title: t('بطاقة الموظف', 'Employee card'), body, footer });
+}
+
+function viewEmployees() {
+  const wrap = h('div', {});
+  const depts = all('departments');
+  const rows = all('employees');
+  wrap.appendChild(pageHead(t('الموظفون', 'Employees'), t('الأدوار تجريبية وقابلة للتعديل والحذف — أضف فريقك الحقيقي.', 'Roles are demo placeholders — add your real team.'),
+    can('employees') ? [h('button', { class:'btn', onclick: () => openEmployeeForm(null) }, '+ ' + t('موظف جديد', 'New employee'))] : []));
+
+  if (isClient()) return wrap.appendChild(notAllowed()), wrap;
+
+  depts.forEach(d => {
+    const emps = rows.filter(e => e.deptId === d.id);
+    if (!emps.length) return;
+    wrap.appendChild(sectionTitle(nameOf(d) + ' (' + emps.length + ')'));
+    wrap.appendChild(h('div', { class:'grid g4' }, emps.map(e => {
+      const myTasks = all('tasks').filter(x => x.assigneeId === e.id && x.status !== 'done');
+      return h('div', { class:'card', style:{ padding:'14px', cursor:'pointer' }, onclick: () => openEmployeeCard(e.id) },
+        h('div', { class:'row', style:{ gap:'10px', alignItems:'flex-start' } },
+          avatarEl(e.name, 38),
+          h('div', { style:{ flex:'1', minWidth:0 } },
+            h('b', { style:{ display:'block', fontSize:'13.5px' }, text:e.name }),
+            h('div', { class:'muted', text: (lang() === 'en' ? (e.titleEn || e.titleAr) : (e.titleAr || e.titleEn)) }))),
+        h('div', { class:'row', style:{ marginTop:'10px', gap:'6px' } },
+          enumBadge('empStatus', e.status),
+          h('span', { class:'badge' }, myTasks.length + ' ' + t('مهمة مفتوحة', 'open tasks')),
+          e.isDemo ? h('span', { class:'badge gold' }, 'Demo') : null));
+    })));
+  });
+  const noDept = rows.filter(e => !get('departments', e.deptId));
+  if (noDept.length) {
+    wrap.appendChild(sectionTitle(t('بدون قسم', 'No department')));
+    wrap.appendChild(h('div', { class:'grid g4' }, noDept.map(e => h('div', { class:'card', style:{ padding:'14px', cursor:'pointer' }, onclick: () => openEmployeeCard(e.id) }, h('b', { text:e.name })))));
+  }
+  return wrap;
+}
+
+/* ============================ DEPARTMENTS ============================ */
+function openDeptForm(id) {
+  if (!can('departments')) return toast(t('صلاحية المالك فقط', 'Owner only'), 'bad');
+  const d = id ? get('departments', id) : null;
+  formModal({
+    title: d ? t('تعديل قسم', 'Edit department') : t('إضافة قسم', 'Add department'),
+    values: d || { room:'tech', color:'#1F4E79' },
+    fields: [
+      { key:'nameAr', label: t('اسم القسم (عربي)', 'Name (Arabic)'), required:true },
+      { key:'nameEn', label: t('اسم القسم (إنجليزي)', 'Name (English)') },
+      { key:'room', label: t('المكان في المقر', 'Room in the office'), type:'select', options: optRooms, required:true },
+      { key:'color', label: t('لون القسم', 'Colour'), type:'color' }
+    ],
+    onSubmit: (v) => {
+      if (d) update('departments', d.id, v);
+      else insert('departments', Object.assign({ isDemo:false }, v));
+      toast(t('تم الحفظ', 'Saved')); render();
+    }
+  });
+}
+
+function viewDepartments() {
+  const wrap = h('div', {});
+  wrap.appendChild(pageHead(t('الأقسام', 'Departments'), t('كل قسم بياخد مكان في المقر الافتراضي، وأكتر من قسم ممكن يشاركوا نفس الغرفة.', 'Each department maps to a room in the virtual office; departments can share a room.'),
+    can('departments') ? [h('button', { class:'btn', onclick: () => openDeptForm(null) }, '+ ' + t('قسم جديد', 'New department'))] : []));
+  if (isClient()) return wrap.appendChild(notAllowed()), wrap;
+
+  wrap.appendChild(dataTable({
+    rows: all('departments'),
+    onRowClick: (d) => openDeptCard(d.id),
+    columns: [
+      { label: t('القسم', 'Department'), render: d => h('div', { class:'row', style:{ gap:'8px' } }, h('span', { style:{ width:'10px', height:'10px', borderRadius:'3px', background:d.color || '#888', display:'inline-block' } }), h('b', { text:nameOf(d) })) },
+      { label: t('الغرفة', 'Room'), render: d => { const r = ROOMS.find(x => x.key === d.room); return r ? (lang() === 'en' ? r.en : r.ar) : '—'; } },
+      { label: t('الموظفون', 'People'), render: d => String(all('employees').filter(e => e.deptId === d.id).length) },
+      { label: t('المهام المفتوحة', 'Open tasks'), render: d => String(all('tasks').filter(x => x.deptId === d.id && x.status !== 'done').length) },
+      { label: t('الإنجاز', 'Completion'), render: d => { const s = deptProgress().find(x => x.dept.id === d.id); return progressBar(s ? s.pct : 0); } },
+      { label: '', render: d => h('div', { class:'row', style:{ gap:'4px' } },
+          can('departments') ? h('button', { class:'btn sm ghost', onclick: (e) => { e.stopPropagation(); openDeptForm(d.id); } }, '✎') : null,
+          can('departments') ? h('button', { class:'btn sm danger', onclick: (e) => { e.stopPropagation(); confirmDialog(t('حذف القسم؟ الموظفون هيفضلوا بدون قسم.', 'Delete this department? Its people become unassigned.'), () => { remove('departments', d.id); render(); }); } }, '🗑') : null) }
+    ]
+  }));
+  return wrap;
+}
+
+function openDeptCard(id) {
+  const d = get('departments', id);
+  if (!d) return;
+  const emps = all('employees').filter(e => e.deptId === id);
+  const tasks = all('tasks').filter(x => x.deptId === id);
+  const r = ROOMS.find(x => x.key === d.room);
+  openDrawer({
+    title: h('div', {}, h('b', { text:nameOf(d) }), h('div', { class:'muted', text: r ? (lang() === 'en' ? r.en : r.ar) : '—' })),
+    body: h('div', {},
+      h('div', { class:'grid g2' },
+        kpiCard(emps.length, t('موظف', 'People')),
+        kpiCard(tasks.filter(x => x.status !== 'done').length, t('مهمة مفتوحة', 'Open tasks'))),
+      sectionTitle(t('الفريق', 'Team')),
+      emps.length ? h('div', { class:'chips' }, emps.map(e => h('span', { class:'pill', style:{ cursor:'pointer' }, onclick: () => { closeOverlays(); openEmployeeCard(e.id); } }, e.name))) : h('div', { class:'muted', text:t('لا يوجد موظفون', 'No people') }),
+      sectionTitle(t('المهام', 'Tasks')),
+      tasks.length ? h('div', {}, tasks.slice(0, 8).map(x => h('div', { class:'row', style:{ justifyContent:'space-between', padding:'6px 0', borderBottom:'1px solid var(--line-2)' } },
+        h('span', { text:x.title }), enumBadge('taskStatus', x.status)))) : h('div', { class:'muted', text:t('لا مهام', 'No tasks') })
+    ),
+    footer: can('departments') ? [h('button', { class:'btn ghost', onclick: () => { closeOverlays(); openDeptForm(id); } }, t('تعديل', 'Edit'))] : []
+  });
+}
+
+/* ==== views2.js ==== */
+/* ============================ PROJECTS ============================ */
+function openProjectForm(id) {
+  if (!can('projects')) return toast(t('صلاحية المالك أو مدير المشروع فقط', 'Owner or PM only'), 'bad');
+  const p = id ? get('projects', id) : null;
+  formModal({
+    title: p ? t('تعديل مشروع', 'Edit project') : t('مشروع جديد', 'New project'),
+    width: '720px',
+    values: p || { type:'villa', status:'planning', start: todayISO(), end: todayISO(60) },
+    fields: [
+      { key:'name', label: t('اسم المشروع', 'Project name'), required:true },
+      { key:'client', label: t('العميل', 'Client'), required:true },
+      { key:'location', label: t('موقع المشروع', 'Location') },
+      { key:'type', label: t('نوع المشروع', 'Project type'), type:'select', options: optEnum('projectType'), required:true },
+      { key:'managerId', label: t('مدير المشروع', 'Project manager'), type:'select', options: () => optEmps(), required:true },
+      { key:'status', label: t('الحالة', 'Status'), type:'select', options: optEnum('projectStatus'), required:true },
+      { key:'start', label: t('تاريخ البداية', 'Start date'), type:'date', required:true },
+      { key:'end', label: t('تاريخ التسليم', 'Delivery date'), type:'date', required:true },
+      { key:'notes', label: t('ملاحظات', 'Notes'), type:'textarea', full:true }
+    ],
+    onSubmit: (v) => {
+      if (p) { update('projects', p.id, v); }
+      else {
+        v.phases = ['concept','schematic','dd','detailed','shop','bim','coord','docs','delivery'].map((k, i) => ({ key:k, status: i === 0 ? 'active' : 'pending', progress: 0 }));
+        v.teamIds = [v.managerId]; v.isDemo = false; v.progress = 0;
+        insert('projects', v);
+      }
+      toast(t('تم الحفظ', 'Saved')); render();
+    }
+  });
+}
+
+function viewProjects() {
+  const wrap = h('div', {});
+  wrap.appendChild(pageHead(t('المشروعات', 'Projects'), t('ملف مستقل لكل مشروع: المراحل، الفريق، الرسومات، الملفات.', 'Each project has its own file: phases, team, drawings, documents.'),
+    can('projects') ? [h('button', { class:'btn', onclick: () => openProjectForm(null) }, '+ ' + t('مشروع جديد', 'New project'))] : []));
+  const rows = scopedProjects();
+  wrap.appendChild(dataTable({
+    rows,
+    onRowClick: (p) => go('project', { id:p.id }),
+    empty: t('لا مشروعات بعد.', 'No projects yet.'),
+    columns: [
+      { label: t('المشروع', 'Project'), render: p => h('div', { class:'stack' }, h('b', { text:p.name }), h('span', { class:'muted', text:p.client + (p.location ? ' · ' + p.location : '') })) },
+      { label: t('النوع', 'Type'), render: p => label('projectType', p.type) },
+      { label: t('مدير المشروع', 'Manager'), render: p => empCell(p.managerId) },
+      { label: t('التسليم', 'Delivery'), render: p => { const d = daysLeft(p.end); return h('div', { class:'stack' }, h('span', { text: fmtDate(p.end) }), h('span', { class:'muted', text: d === null ? '' : d < 0 ? Math.abs(d) + ' ' + t('يوم تأخير', 'days late') : d + ' ' + t('يوم متبقي', 'days left') })); } },
+      { label: t('الحالة', 'Status'), render: p => enumBadge('projectStatus', p.status) },
+      { label: t('التقدم', 'Progress'), render: p => progressBar(projectProgress(p)) }
+    ]
+  }));
+  return wrap;
+}
+
+function viewProjectDetail(params) {
+  const p = get('projects', params.id);
+  if (!p) return h('div', { class:'empty' }, t('المشروع غير موجود', 'Project not found'));
+  const tasks = all('tasks').filter(x => x.projectId === p.id);
+  const drawings = all('drawings').filter(x => x.projectId === p.id);
+  const files = all('files').filter(x => x.projectId === p.id);
+  const meetings = all('meetings').filter(x => x.projectId === p.id);
+  const team = (p.teamIds || []).map(id => get('employees', id)).filter(Boolean);
+
+  const wrap = h('div', {});
+  wrap.appendChild(h('div', { class:'row', style:{ justifyContent:'space-between', marginBottom:'12px' } },
+    h('div', { class:'row' },
+      h('button', { class:'iconbtn', onclick: () => go('projects') }, isRTL() ? '→' : '←'),
+      h('div', {}, h('h1', { text:p.name }), h('div', { class:'muted', text:p.client + (p.location ? ' · ' + p.location : '') }))),
+    h('div', { class:'row' },
+      enumBadge('projectStatus', p.status),
+      can('projects') ? h('button', { class:'btn ghost', onclick: () => openProjectForm(p.id) }, t('تعديل', 'Edit')) : null)));
+
+  wrap.appendChild(h('div', { class:'grid g4', style:{ marginBottom:'14px' } },
+    kpiCard(projectProgress(p) + '%', t('التقدم الكلي', 'Overall progress'), null, t('محسوب من المراحل', 'From phases')),
+    kpiCard(tasks.length, t('مهام', 'Tasks'), null, tasks.filter(x => x.status !== 'done').length + ' ' + t('مفتوحة', 'open')),
+    kpiCard(drawings.length, t('رسومات', 'Drawings'), null, drawings.filter(d => !['approved','approvedcomments'].includes(d.status)).length + ' ' + t('غير معتمدة', 'not approved')),
+    kpiCard(files.length, t('ملفات', 'Documents'), null, t('في مكتبة المشروع', 'In the library'))));
+
+  /* phases */
+  const phaseRows = (p.phases || []).map((ph, idx) => {
+    const def = ENUM.phase[ph.key] || { ar:ph.key, en:ph.key };
+    return h('tr', {},
+      h('td', {}, h('b', { text: (idx + 1) + '. ' + (lang() === 'en' ? def.en : def.ar) })),
+      h('td', {}, can('projects') ? (() => {
+        const sel = h('select', { class:'input', style:{ padding:'4px 8px' } }, ...Object.keys(ENUM.phaseStatus).map(k => {
+          const o = h('option', { value:k }, label('phaseStatus', k)); if (k === ph.status) o.selected = true; return o;
+        }));
+        sel.addEventListener('change', () => { ph.status = sel.value; ph.progress = sel.value === 'done' ? 100 : ph.progress; p.progress = projectProgress(p); update('projects', p.id, { phases:p.phases, progress:p.progress }); render(); });
+        return sel;
+      })() : enumBadge('phaseStatus', ph.status)),
+      h('td', {}, progressBar(ph.progress || 0)),
+      h('td', {}, can('projects') ? (() => {
+        const inp = h('input', { class:'input', type:'range', min:0, max:100, value: ph.progress || 0, style:{ padding:'0' } });
+        inp.addEventListener('change', () => { ph.progress = Number(inp.value); if (ph.progress === 100) ph.status = 'done'; p.progress = projectProgress(p); update('projects', p.id, { phases:p.phases, progress:p.progress }); render(); });
+        return inp;
+      })() : h('span', { class:'muted' }, (ph.progress || 0) + '%')));
+  });
+
+  const left = h('div', { class:'grid', style:{ gap:'14px' } });
+  left.appendChild(h('div', { class:'card' },
+    h('div', { class:'hd' }, h('h2', {}, t('مراحل المشروع', 'Project phases')), h('div', { style:{ flex:'1' } }),
+      h('span', { class:'muted', text: t('يمكن تخصيصها من الإعدادات', 'Editable per project') })),
+    h('div', { class:'tbl-wrap' }, h('table', {}, h('thead', {}, h('tr', {},
+      h('th', {}, t('المرحلة', 'Phase')), h('th', {}, t('الحالة', 'Status')), h('th', {}, t('التقدم', 'Progress')), h('th', {}, t('ضبط', 'Set')))), h('tbody', {}, phaseRows)))));
+
+  left.appendChild(h('div', { class:'card' },
+    h('div', { class:'hd' }, h('h2', {}, t('المهام', 'Tasks')), h('div', { style:{ flex:'1' } }),
+      can('tasks') ? h('button', { class:'btn sm', onclick: () => openTaskForm(null, { projectId:p.id }) }, '+ ' + t('مهمة', 'Task')) : null),
+    dataTable({
+      rows: tasks, empty: t('لا مهام على المشروع', 'No tasks on this project'),
+      onRowClick: (r) => openTaskForm(r.id),
+      columns: [
+        { label: t('المهمة', 'Task'), render: r => r.title },
+        { label: t('القسم', 'Dept'), render: r => deptName(r.deptId) },
+        { label: t('المسؤول', 'Owner'), render: r => empCell(r.assigneeId) },
+        { label: t('الموعد', 'Deadline'), render: r => fmtDate(r.deadline) },
+        { label: t('الحالة', 'Status'), render: r => enumBadge('taskStatus', r.status) }
+      ]
+    })));
+
+  left.appendChild(h('div', { class:'card' },
+    h('div', { class:'hd' }, h('h2', {}, t('الرسومات التنفيذية', 'Shop drawings')), h('div', { style:{ flex:'1' } }),
+      can('drawings') ? h('button', { class:'btn sm', onclick: () => openDrawingForm(null, { projectId:p.id }) }, '+ ' + t('رسمة', 'Drawing')) : null),
+    dataTable({
+      rows: drawings, empty: t('لا رسومات', 'No drawings'),
+      onRowClick: (r) => openDrawingForm(r.id),
+      columns: [
+        { label: t('الرقم', 'No.'), render: r => h('b', { text:r.number }) },
+        { label: t('العنوان', 'Title'), render: r => nameOf(r) },
+        { label: t('الريفجن', 'Rev'), render: r => h('span', { class:'badge gold' }, r.rev || 'A') },
+        { label: t('الحالة', 'Status'), render: r => enumBadge('drawingStatus', r.status) }
+      ]
+    })));
+
+  const right = h('div', { class:'grid', style:{ gap:'14px' } });
+  right.appendChild(h('div', { class:'card' },
+    h('div', { class:'hd' }, h('h2', {}, t('الفريق', 'Team'))),
+    h('div', { class:'bd' },
+      h('div', { class:'chips', style:{ marginBottom:'10px' } }, team.map(e => h('span', { class:'pill', style:{ cursor:'pointer' }, onclick: () => openEmployeeCard(e.id) }, e.name))),
+      can('projects') ? (() => {
+        const sel = h('select', { class:'input' }, h('option', { value:'' }, t('أضف عضو للفريق…', 'Add team member…')),
+          ...all('employees').filter(e => !(p.teamIds || []).includes(e.id)).map(e => h('option', { value:e.id }, e.name)));
+        sel.addEventListener('change', () => { if (!sel.value) return; p.teamIds = (p.teamIds || []).concat(sel.value); update('projects', p.id, { teamIds:p.teamIds }); render(); });
+        return sel;
+      })() : null)));
+
+  right.appendChild(h('div', { class:'card' },
+    h('div', { class:'hd' }, h('h2', {}, t('بيانات المشروع', 'Project data'))),
+    h('div', { class:'bd' }, h('dl', { class:'kv' },
+      h('dt', {}, t('النوع', 'Type')), h('dd', { text: label('projectType', p.type) }),
+      h('dt', {}, t('مدير المشروع', 'Manager')), h('dd', { text: empName(p.managerId) }),
+      h('dt', {}, t('البداية', 'Start')), h('dd', { text: fmtDate(p.start) }),
+      h('dt', {}, t('التسليم', 'Delivery')), h('dd', { text: fmtDate(p.end) }),
+      h('dt', {}, t('ملاحظات', 'Notes')), h('dd', { text: p.notes || '—' })))));
+
+  right.appendChild(h('div', { class:'card' },
+    h('div', { class:'hd' }, h('h2', {}, t('الملفات', 'Documents')), h('div', { style:{ flex:'1' } }),
+      can('files') ? h('button', { class:'btn sm', onclick: () => openFileForm(null, { projectId:p.id }) }, '+ ' + t('ملف', 'File')) : null),
+    dataTable({
+      rows: files, empty: t('لا ملفات', 'No files'),
+      columns: [
+        { label: t('الملف', 'File'), render: f => h('div', { class:'stack' }, h('b', { text:f.name }), h('span', { class:'muted', text: label('fileType', f.type) })) },
+        { label: 'Rev', render: f => f.rev || '—' },
+        { label: '', render: f => f.link ? h('a', { class:'badge info', href:f.link, target:'_blank', rel:'noopener' }, t('فتح', 'Open')) : h('span', { class:'muted' }, '—') }
+      ]
+    })));
+
+  right.appendChild(h('div', { class:'card' },
+    h('div', { class:'hd' }, h('h2', {}, t('الاجتماعات', 'Meetings'))),
+    dataTable({
+      rows: meetings, empty: t('لا اجتماعات', 'No meetings'),
+      onRowClick: (m) => openMeetingCard(m.id),
+      columns: [
+        { label: t('الاجتماع', 'Meeting'), render: m => nameOf(m) },
+        { label: t('التاريخ', 'Date'), render: m => fmtDateTime(m.date) }
+      ]
+    })));
+
+  wrap.appendChild(h('div', { style:{ display:'grid', gridTemplateColumns:'minmax(0,1.6fr) minmax(0,1fr)', gap:'14px' }, class:'project-grid' }, left, right));
+  return wrap;
+}
+
+/* ============================ TASKS ============================ */
+function openTaskForm(id, preset) {
+  if (!can('tasks')) return toast(t('صلاحية محدودة', 'Not permitted'), 'bad');
+  const tk = id ? get('tasks', id) : null;
+  const base = tk || Object.assign({ status:'new', priority:'normal', start: todayISO(), deadline: todayISO(7) }, preset || {});
+  formModal({
+    title: tk ? t('تعديل مهمة', 'Edit task') : t('مهمة جديدة', 'New task'),
+    width: '720px',
+    values: base,
+    fields: [
+      { key:'title', label: t('عنوان المهمة', 'Task title'), required:true, full:true },
+      { key:'projectId', label: t('المشروع', 'Project'), type:'select', options: optProjects, required:true },
+      { key:'deptId', label: t('القسم', 'Department'), type:'select', options: optDepts, required:true },
+      { key:'assigneeId', label: t('الموظف المسؤول', 'Assigned to'), type:'select', options: () => optEmps(), required:true },
+      { key:'reviewerId', label: t('المسؤول عن المراجعة', 'Reviewer'), type:'select', options: () => optEmps() },
+      { key:'start', label: t('تاريخ البداية', 'Start date'), type:'date' },
+      { key:'deadline', label: t('موعد التسليم', 'Deadline'), type:'date', required:true },
+      { key:'priority', label: t('الأولوية', 'Priority'), type:'select', options: optEnum('priority'), required:true },
+      { key:'status', label: t('الحالة', 'Status'), type:'select', options: optEnum('taskStatus'), required:true },
+      { key:'deliverable', label: t('المخرج المطلوب', 'Required deliverable') },
+      { key:'notes', label: t('ملاحظات', 'Notes'), type:'textarea', full:true }
+    ],
+    onSubmit: (v) => {
+      if (tk) { update('tasks', tk.id, v); }
+      else { insert('tasks', Object.assign({ isDemo:false, handovers:[] }, v)); }
+      toast(t('تم الحفظ', 'Saved')); render();
+    }
+  });
+}
+
+function openHandover(taskId) {
+  const tk = get('tasks', taskId);
+  if (!tk) return;
+  const fromEmp = get('employees', tk.assigneeId);
+  formModal({
+    title: t('تحويل المهمة لقسم آخر', 'Hand over to another department'),
+    intro: t('التحويل بيسجّل: مين سلّم، المخرجات، الملاحظات، المسؤول عن الخطوة الجاية، والتاريخ والوقت.', 'The handover records who delivered, the outputs, notes, who owns the next step, and the exact timestamp.'),
+    values: { fromDept: tk.deptId },
+    fields: [
+      { key:'toDept', label: t('القسم المستلم', 'Receiving department'), type:'select', options: optDepts, required:true },
+      { key:'toId', label: t('المسؤول عن الخطوة التالية', 'Next responsible'), type:'select', options: () => optEmps(), required:true },
+      { key:'files', label: t('المخرجات / الملفات المسلّمة', 'Delivered outputs / files') },
+      { key:'note', label: t('ملاحظات التسليم', 'Handover notes'), type:'textarea', full:true }
+    ],
+    submitLabel: t('تسجيل التحويل', 'Record handover'),
+    onSubmit: (v) => {
+      tk.handovers = tk.handovers || [];
+      tk.handovers.push({ at: new Date().toISOString(), fromId: tk.assigneeId, fromDept: tk.deptId, toId: v.toId, toDept: v.toDept, files: v.files, note: v.note, by: (S.session && S.session.name) || '' });
+      update('tasks', tk.id, { handovers: tk.handovers, deptId: v.toDept, assigneeId: v.toId });
+      log('handover', tk.title + ' → ' + deptName(v.toDept));
+      toast(t('تم تسجيل التحويل', 'Handover recorded')); closeOverlays(); render();
+    }
+  });
+}
+
+function openTaskCard(id) {
+  const tk = get('tasks', id);
+  if (!tk) return;
+  const body = h('div', {},
+    h('div', { class:'row', style:{ justifyContent:'space-between', marginBottom:'10px' } },
+      h('h2', { text:tk.title }), enumBadge('taskStatus', tk.status)),
+    h('dl', { class:'kv' },
+      h('dt', {}, t('المشروع', 'Project')), h('dd', { text: projName(tk.projectId) }),
+      h('dt', {}, t('القسم', 'Department')), h('dd', { text: deptName(tk.deptId) }),
+      h('dt', {}, t('المسؤول', 'Assigned')), h('dd', {}, empCell(tk.assigneeId)),
+      h('dt', {}, t('المراجع', 'Reviewer')), h('dd', {}, tk.reviewerId ? empCell(tk.reviewerId) : '—'),
+      h('dt', {}, t('الموعد', 'Deadline')), h('dd', { text: fmtDate(tk.deadline) }),
+      h('dt', {}, t('الأولوية', 'Priority')), h('dd', {}, enumBadge('priority', tk.priority)),
+      h('dt', {}, t('المخرج', 'Deliverable')), h('dd', { text: tk.deliverable || '—' }),
+      h('dt', {}, t('ملاحظات', 'Notes')), h('dd', { text: tk.notes || '—' })),
+    sectionTitle(t('سجل التحويلات', 'Handover log')),
+    (tk.handovers || []).length ? h('div', { class:'timeline' }, tk.handovers.map(hv => h('div', { class:'item' },
+      h('div', { style:{ fontSize:'12.5px' } }, h('b', { text: empName(hv.fromId) }), ' → ', h('b', { text: empName(hv.toId) }), ' (' + deptName(hv.toDept) + ')'),
+      h('div', { class:'muted', text: [hv.files, hv.note].filter(Boolean).join(' · ') }),
+      h('div', { class:'muted', text: fmtDateTime(hv.at) })))) : h('div', { class:'muted', text: t('لا تحويلات', 'No handovers yet')}),
+    h('div', { class:'row', style:{ marginTop:'14px' } },
+      Object.keys(ENUM.taskStatus).map(k => h('button', { class:'iconbtn' + (tk.status === k ? ' on' : ''), onclick: () => { update('tasks', tk.id, { status:k }); closeOverlays(); render(); } }, label('taskStatus', k))))
+  );
+  const footer = [];
+  if (can('tasks')) {
+    footer.push(h('button', { class:'btn ghost', onclick: () => { closeOverlays(); openTaskForm(id); } }, t('تعديل', 'Edit')));
+    footer.push(h('button', { class:'btn', onclick: () => { closeOverlays(); openHandover(id); } }, t('تحويل لقسم', 'Hand over')));
+  }
+  openDrawer({ title: t('تفاصيل المهمة', 'Task details'), body, footer });
+}
+
+function viewTasks() {
+  const wrap = h('div', {});
+  wrap.appendChild(pageHead(t('المهام اليومية', 'Daily tasks'), t('كل مهمة لها مشروع وقسم ومسؤول وموعد ومخرج مطلوب.', 'Every task has a project, department, owner, deadline and deliverable.'),
+    can('tasks') ? [h('button', { class:'btn', onclick: () => openTaskForm(null) }, '+ ' + t('مهمة جديدة', 'New task'))] : []));
+
+  const f = S.filter.tasks || (S.filter.tasks = { status:'', deptId:'', projectId:'', q:'' });
+  const bar = h('div', { class:'row', style:{ marginBottom:'12px' } });
+  const selStatus = h('select', { class:'input', style:{ width:'auto' } }, h('option', { value:'' }, t('كل الحالات', 'All statuses')), ...Object.keys(ENUM.taskStatus).map(k => { const o = h('option', { value:k }, label('taskStatus', k)); if (f.status === k) o.selected = true; return o; }));
+  selStatus.addEventListener('change', () => { f.status = selStatus.value; render(); });
+  const selDept = h('select', { class:'input', style:{ width:'auto' } }, h('option', { value:'' }, t('كل الأقسام', 'All departments')), ...optDepts().map(d => { const o = h('option', { value:d.value }, d.label); if (f.deptId === d.value) o.selected = true; return o; }));
+  selDept.addEventListener('change', () => { f.deptId = selDept.value; render(); });
+  const selProj = h('select', { class:'input', style:{ width:'auto' } }, h('option', { value:'' }, t('كل المشروعات', 'All projects')), ...optProjects().map(d => { const o = h('option', { value:d.value }, d.label); if (f.projectId === d.value) o.selected = true; return o; }));
+  selProj.addEventListener('change', () => { f.projectId = selProj.value; render(); });
+  const search = h('input', { class:'input', style:{ width:'220px' }, placeholder: t('ابحث في المهام…', 'Search tasks…'), value: f.q });
+  search.addEventListener('input', () => { f.q = search.value; render(); setTimeout(() => { const el = document.querySelector('[data-search="tasks"]'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 0); });
+  search.dataset.search = 'tasks';
+  bar.append(selStatus, selDept, selProj, search);
+  wrap.appendChild(bar);
+
+  const rows = visible(all('tasks')).filter(x =>
+    (!f.status || x.status === f.status) &&
+    (!f.deptId || x.deptId === f.deptId) &&
+    (!f.projectId || x.projectId === f.projectId) &&
+    (!f.q || (x.title + ' ' + (x.deliverable || '')).toLowerCase().includes(f.q.toLowerCase())));
+
+  wrap.appendChild(dataTable({
+    rows,
+    onRowClick: (r) => openTaskCard(r.id),
+    empty: t('لا مهام مطابقة', 'No matching tasks'),
+    columns: [
+      { label: t('المهمة', 'Task'), render: r => h('div', { class:'stack' }, h('b', { text:r.title }), h('span', { class:'muted', text: projName(r.projectId) + ' · ' + deptName(r.deptId) })) },
+      { label: t('المسؤول', 'Owner'), render: r => empCell(r.assigneeId) },
+      { label: t('الموعد', 'Deadline'), render: r => { const d = daysLeft(r.deadline); const late = d !== null && d < 0 && r.status !== 'done'; return h('span', { class:'badge ' + (late ? 'bad' : d === 0 ? 'warn' : '') }, fmtDate(r.deadline)); } },
+      { label: t('الأولوية', 'Priority'), render: r => enumBadge('priority', r.priority) },
+      { label: t('الحالة', 'Status'), render: r => enumBadge('taskStatus', r.status) },
+      { label: t('تحويلات', 'Handovers'), render: r => String((r.handovers || []).length) },
+      { label: '', render: r => can('tasks') ? h('div', { class:'row', style:{ gap:'4px' } },
+          h('button', { class:'btn sm ghost', onclick: (e) => { e.stopPropagation(); openTaskForm(r.id); } }, '✎'),
+          h('button', { class:'btn sm ghost', onclick: (e) => { e.stopPropagation(); openHandover(r.id); } }, '⇄'),
+          h('button', { class:'btn sm danger', onclick: (e) => { e.stopPropagation(); confirmDialog(t('حذف المهمة؟', 'Delete this task?'), () => { remove('tasks', r.id); render(); }); } }, '🗑')) : null }
+    ]
+  }));
+  return wrap;
+}
+
+/* ============================ SHOP DRAWINGS ============================ */
+function openDrawingForm(id, preset) {
+  if (!can('drawings')) return toast(t('صلاحية محدودة', 'Not permitted'), 'bad');
+  const d = id ? get('drawings', id) : null;
+  const base = d || Object.assign({ status:'notstarted', rev:'A', discipline:'arch_plans', submission: todayISO(), projectId: (all('projects')[0] || {}).id }, preset || {});
+  formModal({
+    title: d ? t('تعديل رسمة', 'Edit drawing') : t('رسمة جديدة', 'New drawing'),
+    width: '720px',
+    values: base,
+    fields: [
+      { key:'number', label: t('رقم الرسمة', 'Drawing number'), required:true },
+      { key:'titleAr', label: t('عنوان الرسمة (عربي)', 'Title (Arabic)'), required:true },
+      { key:'titleEn', label: t('عنوان الرسمة (إنجليزي)', 'Title (English)') },
+      { key:'projectId', label: t('المشروع', 'Project'), type:'select', options: optProjects, required:true },
+      { key:'discipline', label: t('التخصص', 'Discipline'), type:'select', options: optEnum('discipline'), required:true },
+      { key:'engineerId', label: t('المهندس المسؤول', 'Responsible engineer'), type:'select', options: () => optEmps(), required:true },
+      { key:'deptId', label: t('القسم', 'Department'), type:'select', options: optDepts, required:true },
+      { key:'rev', label: t('الريفجن', 'Revision'), required:true },
+      { key:'submission', label: t('تاريخ التسليم', 'Submission date'), type:'date' },
+      { key:'status', label: t('حالة المراجعة', 'Review status'), type:'select', options: optEnum('drawingStatus'), required:true },
+      { key:'approvedBy', label: t('اعتمدها', 'Approved by') },
+      { key:'file', label: t('ملف الرسمة (اسم أو لينك)', 'Drawing file (name or link)') },
+      { key:'comments', label: t('ملاحظات', 'Comments'), type:'textarea', full:true }
+    ],
+    onSubmit: (v) => {
+      if (d) update('drawings', d.id, v);
+      else { v.revisions = [{ rev: v.rev || 'A', date: v.submission || todayISO(), status: v.status, by: v.engineerId, note: t('الإصدار الأول', 'First issue') }]; v.isDemo = false; insert('drawings', v); }
+      toast(t('تم الحفظ', 'Saved')); render();
+    }
+  });
+}
+
+function openDrawingCard(id) {
+  const d = get('drawings', id);
+  if (!d) return;
+  const nextRev = () => { const cur = String(d.rev || 'A'); return String.fromCharCode(cur.charCodeAt(0) + 1); };
+  const body = h('div', {},
+    h('div', { class:'row', style:{ justifyContent:'space-between' } }, h('h2', { text:d.number + ' — ' + nameOf(d) }), enumBadge('drawingStatus', d.status)),
+    h('dl', { class:'kv', style:{ marginTop:'10px' } },
+      h('dt', {}, t('المشروع', 'Project')), h('dd', { text: projName(d.projectId) }),
+      h('dt', {}, t('التخصص', 'Discipline')), h('dd', { text: label('discipline', d.discipline) }),
+      h('dt', {}, t('المهندس', 'Engineer')), h('dd', {}, empCell(d.engineerId)),
+      h('dt', {}, t('الريفجن الحالي', 'Current revision')), h('dd', {}, h('span', { class:'badge gold' }, d.rev || 'A')),
+      h('dt', {}, t('تاريخ التسليم', 'Submission')), h('dd', { text: fmtDate(d.submission) }),
+      h('dt', {}, t('اعتمدها', 'Approved by')), h('dd', { text: d.approvedBy || '—' }),
+      h('dt', {}, t('الملف', 'File')), h('dd', { text: d.file || '—' }),
+      h('dt', {}, t('ملاحظات', 'Comments')), h('dd', { text: d.comments || '—' })),
+    sectionTitle(t('سجل الريفجنات', 'Revision history')),
+    (d.revisions || []).length ? h('div', { class:'timeline' }, d.revisions.slice().reverse().map(r => h('div', { class:'item' },
+      h('div', { class:'row', style:{ justifyContent:'space-between' } }, h('b', { text:'Rev ' + r.rev }), enumBadge('drawingStatus', r.status)),
+      h('div', { class:'muted', text: fmtDate(r.date) + ' · ' + empName(r.by) }),
+      r.note ? h('div', { class:'muted', text:r.note }) : null))) : h('div', { class:'muted', text: t('لا إصدارات مسجلة', 'No revisions recorded') })
+  );
+  const footer = [];
+  if (can('drawings')) {
+    footer.push(h('button', { class:'btn ghost', onclick: () => { closeOverlays(); openDrawingForm(id); } }, t('تعديل', 'Edit')));
+    footer.push(h('button', { class:'btn', onclick: () => {
+      const nr = nextRev();
+      d.revisions = d.revisions || [];
+      d.revisions.push({ rev: nr, date: todayISO(), status: 'inprogress', by: d.engineerId, note: t('إصدار جديد', 'New revision') });
+      update('drawings', id, { rev: nr, status:'inprogress', revisions: d.revisions });
+      toast(t('تم إنشاء ريفجن ', 'New revision ') + nr); closeOverlays(); render();
+    } }, t('ريفجن جديد', 'New revision')));
+  }
+  openDrawer({ title: t('الرسمة', 'Drawing'), body, footer });
+}
+
+function viewDrawings() {
+  const wrap = h('div', {});
+  wrap.appendChild(pageHead(t('الرسومات التنفيذية', 'Shop drawings'), t('متابعة كل رسمة بالريفجن وحالة المراجعة والاعتماد.', 'Track every drawing with revisions, review and approval status.'),
+    can('drawings') ? [h('button', { class:'btn', onclick: () => openDrawingForm(null) }, '+ ' + t('رسمة جديدة', 'New drawing'))] : []));
+
+  const f = S.filter.drawings || (S.filter.drawings = { status:'', projectId:'' });
+  const bar = h('div', { class:'row', style:{ marginBottom:'12px' } });
+  const sel = h('select', { class:'input', style:{ width:'auto' } }, h('option', { value:'' }, t('كل الحالات', 'All statuses')), ...Object.keys(ENUM.drawingStatus).map(k => { const o = h('option', { value:k }, label('drawingStatus', k)); if (f.status === k) o.selected = true; return o; }));
+  sel.addEventListener('change', () => { f.status = sel.value; render(); });
+  const selP = h('select', { class:'input', style:{ width:'auto' } }, h('option', { value:'' }, t('كل المشروعات', 'All projects')), ...optProjects().map(k => { const o = h('option', { value:k.value }, k.label); if (f.projectId === k.value) o.selected = true; return o; }));
+  selP.addEventListener('change', () => { f.projectId = selP.value; render(); });
+  bar.append(sel, selP);
+  wrap.appendChild(bar);
+
+  const rows = visible(all('drawings')).filter(x => (!f.status || x.status === f.status) && (!f.projectId || x.projectId === f.projectId));
+  wrap.appendChild(dataTable({
+    rows, onRowClick: (r) => openDrawingCard(r.id), empty: t('لا رسومات مطابقة', 'No matching drawings'),
+    columns: [
+      { label: t('الرقم', 'No.'), render: r => h('b', { text:r.number }) },
+      { label: t('العنوان', 'Title'), render: r => h('div', { class:'stack' }, h('span', { text: nameOf(r) }), h('span', { class:'muted', text: label('discipline', r.discipline) })) },
+      { label: t('المشروع', 'Project'), render: r => projName(r.projectId) },
+      { label: t('المهندس', 'Engineer'), render: r => empCell(r.engineerId) },
+      { label: 'Rev', render: r => h('span', { class:'badge gold' }, r.rev || 'A') },
+      { label: t('التسليم', 'Submission'), render: r => fmtDate(r.submission) },
+      { label: t('الحالة', 'Status'), render: r => enumBadge('drawingStatus', r.status) },
+      { label: '', render: r => can('drawings') ? h('div', { class:'row', style:{ gap:'4px' } },
+          h('button', { class:'btn sm ghost', onclick: (e) => { e.stopPropagation(); openDrawingForm(r.id); } }, '✎'),
+          h('button', { class:'btn sm danger', onclick: (e) => { e.stopPropagation(); confirmDialog(t('حذف الرسمة؟', 'Delete this drawing?'), () => { remove('drawings', r.id); render(); }); } }, '🗑')) : null }
+    ]
+  }));
+  return wrap;
+}
+
+/* ============================ BIM ============================ */
+function viewBim() {
+  const wrap = h('div', {});
+  wrap.appendChild(pageHead(t('لوحة BIM', 'BIM board'), t('متابعة يدوية للنماذج والتعارضات والمراجعات والتسليمات — بدون أي تكامل فعلي مع Revit أو Navisworks.', 'Manual tracking of models, clashes, reviews and deliverables — no live Revit or Navisworks integration.'),
+    []));
+  const tab = S.filter.bimTab || (S.filter.bimTab = 'models');
+  const tabs = h('div', { class:'tabs' });
+  [['models', t('النماذج و LOD', 'Models & LOD')], ['clashes', t('التعارضات', 'Clash detection')], ['reviews', t('مراجعات Navisworks', 'Navisworks reviews')], ['deliverables', t('التسليمات و BEP', 'Deliverables & BEP')], ['issues', t('مشاكل التنسيق', 'Coordination issues')]].forEach(([k, lbl]) => {
+    tabs.appendChild(h('button', { class: tab === k ? 'active' : '', onclick: () => { S.filter.bimTab = k; render(); } }, lbl));
+  });
+  wrap.appendChild(tabs);
+
+  const bim = S.db.bim;
+  const canEdit = can('bim');
+  const mk = (coll, fields, columns, title) => {
+    const list = bim[coll];
+    return h('div', { class:'card' },
+      h('div', { class:'hd' }, h('h2', {}, title), h('div', { style:{ flex:'1' } }),
+        canEdit ? h('button', { class:'btn sm', onclick: () => formModal({
+          title: t('إضافة', 'Add') + ' — ' + title,
+          values: { projectId: (all('projects')[0] || {}).id, date: todayISO() },
+          fields,
+          onSubmit: (v) => { v.isDemo = false; insertBim(coll, v); render(); toast(t('تم الحفظ', 'Saved')); }
+        }) }, '+ ' + t('إضافة', 'Add')) : null),
+      dataTable({
+        rows: list, empty: t('لا عناصر', 'No items'),
+        columns: columns.concat([{ label:'', render: r => canEdit ? h('button', { class:'btn sm danger', onclick: () => confirmDialog(t('حذف العنصر؟', 'Delete this item?'), () => { removeBim(coll, r.id); render(); }) }, '🗑') : null }])
+      }));
+  };
+
+  if (tab === 'models') {
+    wrap.appendChild(mk('models', [
+      { key:'name', label: t('اسم النموذج', 'Model name'), required:true },
+      { key:'projectId', label: t('المشروع', 'Project'), type:'select', options: optProjects, required:true },
+      { key:'discipline', label: t('التخصص', 'Discipline'), required:true },
+      { key:'lod', label: t('LOD', 'LOD'), type:'select', options: optEnum('lod'), required:true },
+      { key:'rev', label: t('الريفجن', 'Revision'), required:true },
+      { key:'status', label: t('الحالة', 'Status'), type:'select', options: optEnum('taskStatus'), required:true },
+      { key:'ownerId', label: t('المسؤول', 'Owner'), type:'select', options: () => optEmps(), required:true },
+      { key:'updated', label: t('آخر تحديث', 'Last update'), type:'date' }
+    ], [
+      { label: t('النموذج', 'Model'), render: r => h('b', { text:r.name }) },
+      { label: t('المشروع', 'Project'), render: r => projName(r.projectId) },
+      { label: 'LOD', render: r => label('lod', r.lod) },
+      { label: 'Rev', render: r => r.rev },
+      { label: t('الحالة', 'Status'), render: r => enumBadge('taskStatus', r.status) },
+      { label: t('المسؤول', 'Owner'), render: r => empCell(r.ownerId) },
+      { label: t('آخر تحديث', 'Updated'), render: r => fmtDate(r.updated) }
+    ], t('النماذج و LOD', 'Models & LOD')));
+  } else if (tab === 'clashes') {
+    wrap.appendChild(mk('clashes', [
+      { key:'title', label: t('وصف التعارض', 'Clash'), required:true, full:true },
+      { key:'projectId', label: t('المشروع', 'Project'), type:'select', options: optProjects, required:true },
+      { key:'zone', label: t('المكان / المحور', 'Zone / Grid'), required:true },
+      { key:'severity', label: t('الخطورة', 'Severity'), type:'select', options: [{value:'high',label:t('عالية','High')},{value:'medium',label:t('متوسطة','Medium')},{value:'low',label:t('منخفضة','Low')}], required:true },
+      { key:'status', label: t('الحالة', 'Status'), type:'select', options: optEnum('clashStatus'), required:true },
+      { key:'ownerId', label: t('المسؤول', 'Owner'), type:'select', options: () => optEmps(), required:true },
+      { key:'date', label: t('التاريخ', 'Date'), type:'date' },
+      { key:'note', label: t('ملاحظات', 'Notes'), type:'textarea', full:true }
+    ], [
+      { label: t('التعارض', 'Clash'), render: r => h('b', { text:r.title }) },
+      { label: t('المشروع', 'Project'), render: r => projName(r.projectId) },
+      { label: t('المكان', 'Zone'), render: r => r.zone },
+      { label: t('الخطورة', 'Severity'), render: r => h('span', { class:'badge ' + (r.severity === 'high' ? 'bad' : r.severity === 'medium' ? 'warn' : '') }, r.severity) },
+      { label: t('الحالة', 'Status'), render: r => enumBadge('clashStatus', r.status) },
+      { label: t('المسؤول', 'Owner'), render: r => empCell(r.ownerId) }
+    ], t('التعارضات', 'Clash detection')));
+  } else if (tab === 'reviews') {
+    wrap.appendChild(mk('reviews', [
+      { key:'title', label: t('المراجعة', 'Review'), required:true },
+      { key:'projectId', label: t('المشروع', 'Project'), type:'select', options: optProjects, required:true },
+      { key:'date', label: t('التاريخ', 'Date'), type:'date', required:true },
+      { key:'note', label: t('النتيجة', 'Outcome'), type:'textarea', full:true }
+    ], [
+      { label: t('المراجعة', 'Review'), render: r => h('b', { text:r.title }) },
+      { label: t('المشروع', 'Project'), render: r => projName(r.projectId) },
+      { label: t('التاريخ', 'Date'), render: r => fmtDate(r.date) },
+      { label: t('النتيجة', 'Outcome'), render: r => r.note || '—' }
+    ], t('مراجعات Navisworks', 'Navisworks reviews')));
+  } else if (tab === 'deliverables') {
+    wrap.appendChild(mk('deliverables', [
+      { key:'name', label: t('التسليم', 'Deliverable'), required:true },
+      { key:'projectId', label: t('المشروع', 'Project'), type:'select', options: optProjects, required:true },
+      { key:'due', label: t('الموعد', 'Due'), type:'date', required:true },
+      { key:'status', label: t('الحالة', 'Status'), type:'select', options: [{value:'pending',label:t('لم يبدأ','Pending')},{value:'inprogress',label:t('جاري','In progress')},{value:'done',label:t('تم','Done')}], required:true }
+    ], [
+      { label: t('التسليم', 'Deliverable'), render: r => h('b', { text:r.name }) },
+      { label: t('المشروع', 'Project'), render: r => projName(r.projectId) },
+      { label: t('الموعد', 'Due'), render: r => fmtDate(r.due) },
+      { label: t('الحالة', 'Status'), render: r => enumBadge('taskStatus', r.status === 'pending' ? 'new' : r.status) }
+    ], t('التسليمات و BEP', 'Deliverables & BEP')));
+  } else {
+    wrap.appendChild(mk('issues', [
+      { key:'title', label: t('المشكلة', 'Issue'), required:true, full:true },
+      { key:'projectId', label: t('المشروع', 'Project'), type:'select', options: optProjects, required:true },
+      { key:'ownerId', label: t('المسؤول', 'Owner'), type:'select', options: () => optEmps(), required:true },
+      { key:'status', label: t('الحالة', 'Status'), type:'select', options: optEnum('clashStatus'), required:true },
+      { key:'date', label: t('التاريخ', 'Date'), type:'date' }
+    ], [
+      { label: t('المشكلة', 'Issue'), render: r => h('b', { text:r.title }) },
+      { label: t('المشروع', 'Project'), render: r => projName(r.projectId) },
+      { label: t('المسؤول', 'Owner'), render: r => empCell(r.ownerId) },
+      { label: t('الحالة', 'Status'), render: r => enumBadge('clashStatus', r.status) }
+    ], t('مشاكل التنسيق', 'Coordination issues')));
+  }
+  wrap.appendChild(h('div', { class:'card', style:{ marginTop:'14px' } }, h('div', { class:'bd' },
+    h('div', { class:'muted', text: t('تنبيه: كل ما في هذه اللوحة سجلات يدوية داخل التطبيق. التطبيق لا يشغّل Revit أو Navisworks ولا يقرأ نماذج حقيقية؛ الربط الفعلي يحتاج تكامل خارجي (شوف الإعدادات ← التكاملات).', 'Note: everything on this board is manually recorded inside the app. The app does not run Revit or Navisworks and does not read real models; live linking needs an external integration (Settings → Integrations).') }))));
+  return wrap;
+}
+
+/* ==== views3.js ==== */
+/* ============================ MEETINGS ============================ */
+function openMeetingForm(id, preset) {
+  if (!can('meetings')) return toast(t('صلاحية محدودة', 'Not permitted'), 'bad');
+  const m = id ? get('meetings', id) : null;
+  const base = m || Object.assign({ type:'project_review', date: (todayISO(1) + 'T10:00'), projectId: (all('projects')[0] || {}).id }, preset || {});
+  formModal({
+    title: m ? t('تعديل اجتماع', 'Edit meeting') : t('اجتماع جديد', 'New meeting'),
+    width: '680px',
+    values: base,
+    fields: [
+      { key:'type', label: t('نوع الاجتماع', 'Meeting type'), type:'select', options: optEnum('meetingType'), required:true },
+      { key:'projectId', label: t('المشروع', 'Project'), type:'select', options: optProjects },
+      { key:'titleAr', label: t('عنوان الاجتماع (عربي)', 'Title (Arabic)'), required:true },
+      { key:'titleEn', label: t('عنوان الاجتماع (إنجليزي)', 'Title (English)') },
+      { key:'date', label: t('التاريخ والوقت', 'Date & time'), type:'datetime-local', required:true },
+      { key:'notes', label: t('أجندة / ملاحظات', 'Agenda / notes'), type:'textarea', full:true }
+    ],
+    onSubmit: (v) => {
+      if (m) update('meetings', m.id, v);
+      else { v.participants = []; v.decisions = ''; v.taskIds = []; v.isDemo = false; insert('meetings', v); }
+      toast(t('تم الحفظ', 'Saved')); render();
+    }
+  });
+}
+
+function openMeetingCard(id) {
+  const m = get('meetings', id);
+  if (!m) return;
+  const dec = h('textarea', { class:'input', rows:4 }, m.decisions || '');
+  const parts = h('div', { class:'chips', style:{ marginBottom:'10px' } }, (m.participants || []).map(p => h('span', { class:'pill' }, empName(p))));
+  const body = h('div', {},
+    h('div', { class:'row', style:{ justifyContent:'space-between' } }, h('h2', { text: nameOf(m) }), h('span', { class:'badge gold' }, label('meetingType', m.type))),
+    h('dl', { class:'kv', style:{ marginTop:'10px' } },
+      h('dt', {}, t('المشروع', 'Project')), h('dd', { text: m.projectId ? projName(m.projectId) : '—' }),
+      h('dt', {}, t('الموعد', 'When')), h('dd', { text: fmtDateTime(m.date) })),
+    sectionTitle(t('المشاركون', 'Participants')),
+    parts,
+    can('meetings') ? (() => {
+      const sel = h('select', { class:'input' }, h('option', { value:'' }, t('أضف مشارك…', 'Add participant…')),
+        ...all('employees').filter(e => !(m.participants || []).includes(e.id)).map(e => h('option', { value:e.id }, e.name)));
+      sel.addEventListener('change', () => { if (!sel.value) return; m.participants = (m.participants || []).concat(sel.value); update('meetings', id, { participants:m.participants }); closeOverlays(); openMeetingCard(id); });
+      return sel;
+    })() : null,
+    sectionTitle(t('القرارات والملاحظات', 'Decisions & notes')),
+    dec,
+    can('meetings') ? h('div', { class:'row', style:{ marginTop:'10px' } },
+      h('button', { class:'btn sm', onclick: () => { update('meetings', id, { decisions: dec.value }); toast(t('تم حفظ القرارات', 'Decisions saved')); } }, t('حفظ القرارات', 'Save decisions')),
+      h('button', { class:'btn sm ghost', onclick: () => {
+        update('meetings', id, { decisions: dec.value });
+        closeOverlays();
+        openTaskForm(null, { projectId: m.projectId, notes: dec.value, title: t('تنفيذ قرار اجتماع: ', 'Meeting action: ') + nameOf(m) });
+      } }, t('حوّل القرار لمهمة', 'Turn into a task'))) : null
+  );
+  openDrawer({ title: t('الاجتماع', 'Meeting'), body, footer: can('meetings') ? [h('button', { class:'btn ghost', onclick: () => { closeOverlays(); openMeetingForm(id); } }, t('تعديل', 'Edit'))] : [] });
+}
+
+function viewMeetings() {
+  const wrap = h('div', {});
+  wrap.appendChild(pageHead(t('الاجتماعات والمراجعات', 'Meetings & reviews'), t('مراجعات المشروعات والتنسيق والاجتماعات الفنية واجتماعات العملاء.', 'Project reviews, design and BIM coordination, technical office and client meetings.'),
+    can('meetings') ? [h('button', { class:'btn', onclick: () => openMeetingForm(null) }, '+ ' + t('اجتماع', 'Meeting'))] : []));
+  wrap.appendChild(dataTable({
+    rows: all('meetings').slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')),
+    onRowClick: (m) => openMeetingCard(m.id),
+    empty: t('لا اجتماعات', 'No meetings'),
+    columns: [
+      { label: t('الاجتماع', 'Meeting'), render: m => h('div', { class:'stack' }, h('b', { text: nameOf(m) }), h('span', { class:'muted', text: m.projectId ? projName(m.projectId) : '—' })) },
+      { label: t('النوع', 'Type'), render: m => label('meetingType', m.type) },
+      { label: t('الموعد', 'When'), render: m => fmtDateTime(m.date) },
+      { label: t('المشاركون', 'Participants'), render: m => String((m.participants || []).length) },
+      { label: t('القرارات', 'Decisions'), render: m => m.decisions ? h('span', { class:'badge ok' }, t('مسجلة', 'Recorded')) : h('span', { class:'muted' }, '—') }
+    ]
+  }));
+  return wrap;
+}
+
+/* ============================ CRM ============================ */
+function openLeadForm(id) {
+  if (!can('crm')) return toast(t('صلاحية محدودة', 'Not permitted'), 'bad');
+  const c = id ? get('crm', id) : null;
+  formModal({
+    title: c ? t('تعديل عميل', 'Edit client') : t('عميل محتمل جديد', 'New lead'),
+    width: '700px',
+    values: c || { stage:'new', followUp: todayISO(3), projectType:'villa' },
+    fields: [
+      { key:'clientName', label: t('اسم العميل', 'Client name'), required:true },
+      { key:'company', label: t('الشركة', 'Company') },
+      { key:'contact', label: t('بيانات التواصل', 'Contact info') },
+      { key:'projectType', label: t('نوع المشروع', 'Project type'), type:'select', options: optEnum('projectType'), required:true },
+      { key:'value', label: t('القيمة المتوقعة (ج.م)', 'Potential value (EGP)'), type:'number' },
+      { key:'stage', label: t('مرحلة البيع', 'Sales stage'), type:'select', options: optEnum('leadStage'), required:true },
+      { key:'lastContact', label: t('آخر تواصل', 'Last contact'), type:'date' },
+      { key:'followUp', label: t('متابعة في', 'Follow-up date'), type:'date' },
+      { key:'nextAction', label: t('الخطوة القادمة', 'Next action'), full:true }
+    ],
+    onSubmit: (v) => {
+      if (c) update('crm', c.id, v);
+      else { v.proposals = []; v.isDemo = false; insert('crm', v); }
+      toast(t('تم الحفظ', 'Saved')); render();
+    }
+  });
+}
+
+function openLeadCard(id) {
+  const c = get('crm', id);
+  if (!c) return;
+  const body = h('div', {},
+    h('div', { class:'row', style:{ justifyContent:'space-between' } }, h('h2', { text:c.clientName }), enumBadge('leadStage', c.stage)),
+    h('dl', { class:'kv', style:{ marginTop:'10px' } },
+      h('dt', {}, t('الشركة', 'Company')), h('dd', { text: c.company || '—' }),
+      h('dt', {}, t('التواصل', 'Contact')), h('dd', { text: c.contact || '—' }),
+      h('dt', {}, t('نوع المشروع', 'Project type')), h('dd', { text: label('projectType', c.projectType) }),
+      h('dt', {}, t('القيمة المتوقعة', 'Potential value')), h('dd', { text: c.value ? Number(c.value).toLocaleString() + ' ' + t('ج.م', 'EGP') : '—' }),
+      h('dt', {}, t('آخر تواصل', 'Last contact')), h('dd', { text: fmtDate(c.lastContact) }),
+      h('dt', {}, t('متابعة', 'Follow-up')), h('dd', { text: fmtDate(c.followUp) }),
+      h('dt', {}, t('الخطوة القادمة', 'Next action')), h('dd', { text: c.nextAction || '—' })),
+    sectionTitle(t('العروض الفنية والمالية', 'Technical & financial proposals')),
+    (c.proposals || []).length ? dataTable({
+      rows: c.proposals,
+      columns: [
+        { label: t('العرض', 'Proposal'), render: p => nameOf(p) },
+        { label: t('القيمة', 'Value'), render: p => Number(p.value || 0).toLocaleString() },
+        { label: t('الحالة', 'Status'), render: p => enumBadge('proposalStatus', p.status) },
+        { label: t('التاريخ', 'Date'), render: p => fmtDate(p.date) }
+      ]
+    }) : h('div', { class:'muted', text: t('لا عروض بعد', 'No proposals yet') }),
+    can('crm') ? h('div', { class:'row', style:{ marginTop:'10px' } },
+      h('button', { class:'btn sm', onclick: () => {
+        formModal({
+          title: t('عرض فني ومالي', 'Technical & financial proposal'),
+          values: { status:'draft', date: todayISO(), value: c.value || 0 },
+          fields: [
+            { key:'titleAr', label: t('عنوان العرض (عربي)', 'Title (Arabic)'), required:true },
+            { key:'titleEn', label: t('عنوان العرض (إنجليزي)', 'Title (English)') },
+            { key:'value', label: t('القيمة', 'Value'), type:'number' },
+            { key:'status', label: t('الحالة', 'Status'), type:'select', options: optEnum('proposalStatus'), required:true },
+            { key:'date', label: t('التاريخ', 'Date'), type:'date' }
+          ],
+          onSubmit: (v) => { c.proposals = (c.proposals || []).concat(Object.assign({ id: uid('pp') }, v)); update('crm', id, { proposals: c.proposals }); closeOverlays(); openLeadCard(id); }
+        });
+      } }, '+ ' + t('عرض', 'Proposal'))) : null
+  );
+  openDrawer({ title: t('بطاقة العميل', 'Client card'), body, footer: can('crm') ? [h('button', { class:'btn ghost', onclick: () => { closeOverlays(); openLeadForm(id); } }, t('تعديل', 'Edit'))] : [] });
+}
+
+function viewCrm() {
+  const wrap = h('div', {});
+  wrap.appendChild(pageHead(t('العملاء والتسويق', 'Clients & business development'), t('متابعة العملاء المحتملين والعروض الفنية والمالية.', 'Track leads and technical/financial proposals.'),
+    can('crm') ? [h('button', { class:'btn', onclick: () => openLeadForm(null) }, '+ ' + t('عميل محتمل', 'New lead'))] : []));
+  const stages = ['new','contacted','meeting','proposal','negotiation','won','lost'];
+  const board = h('div', { style:{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(190px,1fr))', gap:'10px', marginBottom:'16px' } });
+  stages.forEach(st => {
+    const items = all('crm').filter(c => c.stage === st);
+    board.appendChild(h('div', { class:'card', style:{ padding:'10px' } },
+      h('div', { class:'row', style:{ justifyContent:'space-between', marginBottom:'8px' } }, h('b', { style:{ fontSize:'12.5px' }, text: label('leadStage', st) }), h('span', { class:'badge' }, String(items.length))),
+      items.map(c => h('div', { class:'card', style:{ padding:'8px', marginBottom:'6px', cursor:'pointer', boxShadow:'none' }, onclick: () => openLeadCard(c.id) },
+        h('div', { style:{ fontSize:'12.5px', fontWeight:600 }, text:c.clientName }),
+        h('div', { class:'muted', text: c.value ? Number(c.value).toLocaleString() + ' ' + t('ج.م', 'EGP') : '—' })))));
+  });
+  wrap.appendChild(board);
+  wrap.appendChild(dataTable({
+    rows: all('crm'), onRowClick: (c) => openLeadCard(c.id), empty: t('لا عملاء', 'No clients'),
+    columns: [
+      { label: t('العميل', 'Client'), render: c => h('div', { class:'stack' }, h('b', { text:c.clientName }), h('span', { class:'muted', text:c.company || '—' })) },
+      { label: t('النوع', 'Type'), render: c => label('projectType', c.projectType) },
+      { label: t('القيمة', 'Value'), render: c => c.value ? Number(c.value).toLocaleString() : '—' },
+      { label: t('المرحلة', 'Stage'), render: c => enumBadge('leadStage', c.stage) },
+      { label: t('المتابعة', 'Follow-up'), render: c => fmtDate(c.followUp) }
+    ]
+  }));
+  return wrap;
+}
+
+/* ============================ FILES ============================ */
+function openFileForm(id, preset) {
+  if (!can('files')) return toast(t('صلاحية محدودة', 'Not permitted'), 'bad');
+  const f = id ? get('files', id) : null;
+  const base = f || Object.assign({ type:'pdf', rev:'A', date: todayISO(), projectId: (all('projects')[0] || {}).id, deptId: (all('departments')[0] || {}).id }, preset || {});
+  formModal({
+    title: f ? t('تعديل ملف', 'Edit document') : t('إضافة ملف للمكتبة', 'Add document'),
+    width: '680px',
+    intro: t('المكتبة بتسجّل بيانات الملف ولينكه — التطبيق ما بيرفعش ملفات لسيرفر.', 'The library records each document and a link — the app does not upload files to a server.'),
+    values: base,
+    fields: [
+      { key:'name', label: t('اسم الملف', 'File name'), required:true },
+      { key:'type', label: t('النوع', 'Type'), type:'select', options: optEnum('fileType'), required:true },
+      { key:'projectId', label: t('المشروع', 'Project'), type:'select', options: optProjects },
+      { key:'deptId', label: t('القسم', 'Department'), type:'select', options: optDepts },
+      { key:'discipline', label: t('التخصص', 'Discipline'), type:'select', options: () => [{ value:'', label:'—' }].concat(optEnum('discipline')) },
+      { key:'rev', label: t('الإصدار', 'Revision') },
+      { key:'date', label: t('التاريخ', 'Date'), type:'date' },
+      { key:'link', label: t('لينك الملف (Drive / SharePoint …)', 'File link (Drive / SharePoint …)'), full:true, placeholder:'https://…' }
+    ],
+    onSubmit: (v) => {
+      if (f) update('files', f.id, v);
+      else { v.isDemo = false; insert('files', v); }
+      toast(t('تم الحفظ', 'Saved')); render();
+    }
+  });
+}
+
+function viewFiles() {
+  const wrap = h('div', {});
+  wrap.appendChild(pageHead(t('مكتبة الملفات والتسليمات', 'Document library'), t('منظمة حسب المشروع والقسم والتخصص والإصدار.', 'Organised by project, department, discipline and revision.'),
+    can('files') ? [h('button', { class:'btn', onclick: () => openFileForm(null) }, '+ ' + t('ملف', 'Document'))] : []));
+  wrap.appendChild(dataTable({
+    rows: visible(all('files')), onRowClick: (f) => can('files') ? openFileForm(f.id) : null, empty: t('لا ملفات', 'No documents'),
+    columns: [
+      { label: t('الملف', 'Document'), render: f => h('div', { class:'stack' }, h('b', { text:f.name }), h('span', { class:'muted', text: label('fileType', f.type) })) },
+      { label: t('المشروع', 'Project'), render: f => f.projectId ? projName(f.projectId) : '—' },
+      { label: t('القسم', 'Department'), render: f => f.deptId ? deptName(f.deptId) : '—' },
+      { label: t('التخصص', 'Discipline'), render: f => f.discipline ? label('discipline', f.discipline) : '—' },
+      { label: 'Rev', render: f => f.rev || '—' },
+      { label: t('التاريخ', 'Date'), render: f => fmtDate(f.date) },
+      { label: '', render: f => f.link ? h('a', { class:'badge info', href:f.link, target:'_blank', rel:'noopener' }, t('فتح', 'Open')) : h('span', { class:'muted' }, '—') }
+    ]
+  }));
+  return wrap;
+}
+
+/* ============================ SETTINGS ============================ */
+function viewSettings() {
+  const wrap = h('div', {});
+  wrap.appendChild(pageHead(t('الإعدادات', 'Settings'), t('الشركة، الحسابات والصلاحيات، البيانات، والتكاملات.', 'Company, accounts and permissions, data, integrations.')));
+
+  /* company */
+  const nameIn = h('input', { class:'input', value: (S.db.meta.companyName || ''), placeholder: t('اسم الشركة (يتم تحديده لاحقاً)', 'Company name (to be decided)') });
+  wrap.appendChild(h('div', { class:'card', style:{ marginBottom:'14px' } },
+    h('div', { class:'hd' }, h('h2', {}, t('هوية الشركة', 'Company identity'))),
+    h('div', { class:'bd' },
+      h('div', { class:'form-grid' },
+        h('div', { class:'field' }, h('label', {}, t('اسم الشركة', 'Company name')), nameIn,
+          h('div', { class:'muted', text: t('فاضي = يظهر "المقر الافتراضي".', 'Empty = shows "Virtual Office".') })),
+        h('div', { class:'field' }, h('label', {}, t('اللغة', 'Language')),
+          (() => { const s = h('select', { class:'input' }, h('option', { value:'ar' }, 'العربية'), h('option', { value:'en' }, 'English')); s.value = S.db.meta.lang; s.addEventListener('change', () => { S.db.meta.lang = s.value; saveDB(); render(); }); return s; })()),
+        h('div', { class:'field' }, h('label', {}, t('المظهر', 'Theme')),
+          (() => { const s = h('select', { class:'input' }, h('option', { value:'light' }, t('نهاري', 'Light')), h('option', { value:'dark' }, t('ليلي', 'Dark'))); s.value = S.db.meta.theme; s.addEventListener('change', () => { S.db.meta.theme = s.value; saveDB(); applyTheme(); }); return s; })())),
+      h('div', { class:'row', style:{ marginTop:'12px' } },
+        h('button', { class:'btn', onclick: () => { S.db.meta.companyName = nameIn.value.trim(); saveDB(); log('company', 'Name set'); render(); toast(t('تم الحفظ', 'Saved')); } }, t('حفظ', 'Save'))))));
+
+  /* accounts */
+  wrap.appendChild(h('div', { class:'card', style:{ marginBottom:'14px' } },
+    h('div', { class:'hd' }, h('h2', {}, t('الحسابات والصلاحيات', 'Accounts & permissions')), h('div', { style:{ flex:'1' } }),
+      can('accounts') ? h('button', { class:'btn sm', onclick: () => formModal({
+        title: t('حساب جديد', 'New account'),
+        values: { role:'engineer' },
+        fields: [
+          { key:'name', label: t('الاسم', 'Name'), required:true },
+          { key:'role', label: t('الدور', 'Role'), type:'select', options: optEnum('roles'), required:true },
+          { key:'pin', label: t('رمز الدخول (4 أرقام)', 'PIN (4 digits)'), required:true },
+          { key:'employeeId', label: t('مرتبط بموظف', 'Linked employee'), type:'select', options: () => optEmps() },
+          { key:'projectId', label: t('مرتبط بمشروع (للعميل)', 'Linked project (client)'), type:'select', options: optProjects }
+        ],
+        onSubmit: (v) => { insert('accounts', v); render(); toast(t('تم إنشاء الحساب', 'Account created')); }
+      }) }, '+ ' + t('حساب', 'Account')) : null),
+    dataTable({
+      rows: all('accounts'),
+      columns: [
+        { label: t('الاسم', 'Name'), render: a => h('b', { text:a.name }) },
+        { label: t('الدور', 'Role'), render: a => label('roles', a.role) },
+        { label: t('الموظف', 'Employee'), render: a => a.employeeId ? empName(a.employeeId) : '—' },
+        { label: t('المشروع', 'Project'), render: a => a.projectId ? projName(a.projectId) : '—' },
+        { label: '', render: a => can('accounts') ? h('div', { class:'row', style:{ gap:'4px' } },
+            h('button', { class:'btn sm ghost', onclick: () => formModal({
+              title: t('تعديل حساب', 'Edit account'), values:a,
+              fields: [
+                { key:'name', label: t('الاسم', 'Name'), required:true },
+                { key:'role', label: t('الدور', 'Role'), type:'select', options: optEnum('roles'), required:true },
+                { key:'pin', label: t('رمز الدخول', 'PIN'), required:true },
+                { key:'employeeId', label: t('موظف', 'Employee'), type:'select', options: () => optEmps() },
+                { key:'projectId', label: t('مشروع', 'Project'), type:'select', options: optProjects }
+              ],
+              onSubmit: (v) => { update('accounts', a.id, v); render(); }
+            }) }, '✎'),
+            h('button', { class:'btn sm danger', onclick: () => confirmDialog(t('حذف الحساب؟', 'Delete account?'), () => { remove('accounts', a.id); render(); }) }, '🗑')) : null }
+      ]
+    }),
+    h('div', { class:'bd' }, h('div', { class:'muted', text: t('الدخول هنا محلي بالكامل (رمز PIN مخزّن في نفس المتصفح) — مش مصادقة سيرفر ولا يصلح لبيانات حساسة.', 'Sign-in is entirely local (PIN stored in this browser) — not server authentication and not suitable for sensitive data.') }))));
+
+  /* integrations */
+  const ints = h('div', { class:'grid g3' });
+  all('integrations').forEach(it => {
+    const def = ENUM.integrations.find(x => x.id === it.id) || { ar:it.id, en:it.id, vendor:'' };
+    ints.appendChild(h('div', { class:'card', style:{ padding:'13px' } },
+      h('div', { class:'row', style:{ justifyContent:'space-between' } }, h('b', { style:{ fontSize:'13px' }, text: lang() === 'en' ? def.en : def.ar }), h('span', { class:'badge' }, t('غير متصل', 'Not connected'))),
+      h('div', { class:'muted', style:{ margin:'6px 0' }, text: def.vendor }),
+      h('button', { class:'btn sm ghost', onclick: () => openModal({
+        title: t('ربط خارجي مطلوب', 'External connection required'),
+        width:'460px',
+        body: h('div', {}, h('p', { text: t('الربط الحقيقي مع ', 'A real connection to ') + (lang() === 'en' ? def.en : def.ar) + t(' محتاج مفاتيح API أو حساب مؤسسي وتطوير تكامل مخصص. التطبيق الحالي بيعرضه كخيار فقط ومش بيدّعي أي ربط.', ' needs API keys or an enterprise account and custom integration work. This app lists it as an option only and does not claim any connection.') })),
+        footer: [h('button', { class:'btn', onclick: closeOverlays }, t('تمام', 'OK'))]
+      }) }, t('التفاصيل', 'Details'))));
+  });
+  wrap.appendChild(h('div', { class:'card', style:{ marginBottom:'14px' } },
+    h('div', { class:'hd' }, h('h2', {}, t('التكاملات (عرض فقط)', 'Integrations (placeholders)'))),
+    h('div', { class:'bd' }, ints)));
+
+  /* data */
+  wrap.appendChild(h('div', { class:'card', style:{ marginBottom:'14px' } },
+    h('div', { class:'hd' }, h('h2', {}, t('البيانات', 'Data'))),
+    h('div', { class:'bd' },
+      h('div', { class:'row' },
+        h('button', { class:'btn ghost', onclick: exportData }, '⭳ ' + t('تصدير نسخة JSON', 'Export JSON backup')),
+        h('button', { class:'btn ghost', onclick: importData }, '⭱ ' + t('استيراد نسخة', 'Import backup')),
+        h('button', { class:'btn ghost', onclick: () => confirmDialog(t('حذف كل البيانات التجريبية؟ (الاحتفاظ بما أضفته أنت)', 'Remove all demo records? (your own records are kept)'), () => { clearDemo(); render(); toast(t('تم حذف البيانات التجريبية', 'Demo data removed')); }) }, t('احذف البيانات التجريبية', 'Delete demo data')),
+        h('button', { class:'btn danger', onclick: () => confirmDialog(t('استعادة البيانات التجريبية من جديد؟ ده هيمسح كل تعديلاتك.', 'Reset to demo data? This wipes your changes.'), () => { resetAll(); render(); }) }, t('إعادة ضبط كاملة', 'Full reset'))),
+      h('div', { class:'muted', style:{ marginTop:'12px' } },
+        t('التخزين: localStorage في نفس المتصفح على نفس الجهاز. البيانات بتفضل بعد إعادة التحميل، لكن مش بتتزامن بين الأجهزة وبتضيع لو مسحت بيانات الموقع. التصدير هو نسختك الاحتياطية.',
+          'Storage: localStorage in this browser on this device. Data survives reloads, but it does not sync across devices and is lost if site data is cleared. Export is your backup.')))));
+  return wrap;
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(S.db, null, 2)], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'virtual-office-backup-' + todayISO() + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  toast(t('تم تنزيل النسخة', 'Backup downloaded'));
+}
+
+function importData() {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'application/json';
+  inp.addEventListener('change', () => {
+    const file = inp.files[0]; if (!file) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const db = JSON.parse(r.result);
+        if (!db.meta) throw new Error('bad file');
+        S.db = migrate(db); saveDB(); render(); toast(t('تم الاستيراد', 'Imported'));
+      } catch (e) { toast(t('ملف غير صالح', 'Invalid file'), 'bad'); }
+    };
+    r.readAsText(file);
+  });
+  inp.click();
+}
+
+/* ==== office.js ==== */
+/* ===== 3D virtual office (three.js) + 2D plan ===== */
+const Office3D = (() => {
+  let renderer, scene, camera, raf, container, opts, clock;
+  let yaw = 0, pitch = 0, keys = {}, avatars = [], disposed = false;
+  let pos = { x: 0, z: 11 };
+  const EYE = 1.65;
+
+  function roomOf(key) { return ROOMS.find(r => r.key === key); }
+  function walkRects() {
+    const rects = ROOMS.map(r => ({ x1:r.x + .45, z1:r.z + .45, x2:r.x + r.w - .45, z2:r.z + r.d - .45 }));
+    rects.push({ x1:-21.6, z1:-2, x2:21.6, z2:2 });
+    return rects;
+  }
+  const RECTS = walkRects();
+  function inside(x, z) { return RECTS.some(r => x > r.x1 && x < r.x2 && z > r.z1 && z < r.z2); }
+
+  function labelSprite(text, sub, scale) {
+    const c = document.createElement('canvas');
+    const ctx = c.getContext('2d');
+    const W = 512, H = 160;
+    c.width = W; c.height = H;
+    ctx.fillStyle = 'rgba(14,26,36,0.86)';
+    roundRect(ctx, 6, 30, W - 12, H - 60, 22); ctx.fill();
+    ctx.fillStyle = '#F3F1EC';
+    ctx.font = '600 44px "Segoe UI",Tahoma,sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, W / 2, sub ? H / 2 - 14 : H / 2);
+    if (sub) {
+      ctx.fillStyle = '#C6A15B';
+      ctx.font = '500 30px "Segoe UI",Tahoma,sans-serif';
+      ctx.fillText(sub, W / 2, H / 2 + 26);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.minFilter = THREE.LinearFilter;
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    const s = scale || 1;
+    spr.scale.set(5.2 * s, 1.62 * s, 1);
+    return spr;
+  }
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  function wall(group, x1, z1, x2, z2, mat) {
+    const len = Math.hypot(x2 - x1, z2 - z1);
+    const h = OFFICE.wallH, th = 0.14;
+    const geo = new THREE.BoxGeometry(len, h, th);
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set((x1 + x2) / 2, h / 2, (z1 + z2) / 2);
+    m.rotation.y = -Math.atan2(z2 - z1, x2 - x1);
+    group.add(m);
+    return m;
+  }
+
+  function buildRoom(group, room, matWall, matFloor) {
+    const { x, z, w, d } = room;
+    const gap = 2.0;
+    const cx = x + w / 2;
+    const doorH = 2.2;
+    // floor patch
+    const patch = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.3, d - 0.3), matFloor);
+    patch.rotation.x = -Math.PI / 2;
+    patch.position.set(cx, 0.012, z + d / 2);
+    group.add(patch);
+    // walls
+    const solid = (a, b, c, e) => wall(group, a, b, c, e, matWall);
+    if (room.door === 'n') {
+      solid(x, z, cx - gap / 2, z); solid(cx + gap / 2, z, x + w, z);
+    } else solid(x, z, x + w, z);
+    if (room.door === 's') {
+      solid(x, z + d, cx - gap / 2, z + d); solid(cx + gap / 2, z + d, x + w, z + d);
+    } else solid(x, z + d, x + w, z + d);
+    solid(x, z, x, z + d);
+    solid(x + w, z, x + w, z + d);
+    // door frame hint
+    const doorZ = room.door === 'n' ? z : z + d;
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(gap, 0.5, 0.16), matWall);
+    lintel.position.set(cx, OFFICE.wallH - 0.25, doorZ);
+    group.add(lintel);
+  }
+
+  function makeAvatar(emp) {
+    const g = new THREE.Group();
+    const skin = new THREE.MeshStandardMaterial({ color: emp.avatar && emp.avatar.skin || '#C99B6E', roughness:.8 });
+    const suit = new THREE.MeshStandardMaterial({ color: emp.avatar && emp.avatar.suit || colorFor(emp.name), roughness:.75 });
+    const hair = new THREE.MeshStandardMaterial({ color: emp.avatar && emp.avatar.hair || '#1B1B1B', roughness:.9 });
+    const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.16, 0.72, 12), new THREE.MeshStandardMaterial({ color:'#2B3440', roughness:.85 }));
+    legs.position.y = 0.36; g.add(legs);
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.24, 0.42, 6, 14) : new THREE.CylinderGeometry(0.24, 0.24, 0.66, 14), suit);
+    torso.position.y = 1.02; g.add(torso);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 16), skin);
+    head.position.y = 1.5; g.add(head);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.168, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hair);
+    cap.position.y = 1.515; g.add(cap);
+    const label = labelSprite(emp.name.split(' ').slice(0, 3).join(' '), '', 0.55);
+    label.position.y = 2.05;
+    g.add(label);
+    g.userData = { empId: emp.id, baseY: 0, phase: Math.random() * Math.PI * 2 };
+    return g;
+  }
+
+  function makeDesk(group) {
+    const wood = new THREE.MeshStandardMaterial({ color:'#B9A88F', roughness:.7 });
+    const metal = new THREE.MeshStandardMaterial({ color:'#8A9299', roughness:.5, metalness:.35 });
+    const g = new THREE.Group();
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 0.75), wood);
+    top.position.y = 0.74; g.add(top);
+    [[-0.68,-0.32],[0.68,-0.32],[-0.68,0.32],[0.68,0.32]].forEach(([dx, dz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.74, 0.05), metal);
+      leg.position.set(dx, 0.37, dz); g.add(leg);
+    });
+    const mon = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.03), new THREE.MeshStandardMaterial({ color:'#1B2733', roughness:.4 }));
+    mon.position.set(0, 0.95, -0.2); g.add(mon);
+    return g;
+  }
+
+  function drawingPanel(texture, w, h) {
+    const grp = new THREE.Group();
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, h + 0.12, 0.06), new THREE.MeshStandardMaterial({ color:'#1B2733', roughness:.5 }));
+    grp.add(frame);
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: texture }));
+    scr.position.z = 0.04; grp.add(scr);
+    return grp;
+  }
+
+  function planTexture() {
+    const c = document.createElement('canvas'); c.width = 800; c.height = 500;
+    const x = c.getContext('2d');
+    x.fillStyle = '#F7F6F3'; x.fillRect(0, 0, 800, 500);
+    x.strokeStyle = '#1F4E79'; x.lineWidth = 3;
+    x.strokeRect(40, 40, 720, 420);
+    x.lineWidth = 1.5;
+    for (let i = 1; i < 8; i++) { x.beginPath(); x.moveTo(40 + i * 90, 40); x.lineTo(40 + i * 90, 460); x.stroke(); }
+    for (let i = 1; i < 5; i++) { x.beginPath(); x.moveTo(40, 40 + i * 84); x.lineTo(760, 40 + i * 84); x.stroke(); }
+    x.fillStyle = 'rgba(198,161,91,.25)'; x.fillRect(40, 208, 720, 84);
+    x.fillStyle = '#1B2733'; x.font = '600 26px sans-serif';
+    x.fillText('A-101  GROUND FLOOR', 56, 78);
+    x.font = '500 18px sans-serif'; x.fillStyle = '#5A6672';
+    x.fillText('SCALE 1:100  ·  REV C', 56, 108);
+    return new THREE.CanvasTexture(c);
+  }
+  function chartTexture() {
+    const c = document.createElement('canvas'); c.width = 800; c.height = 460;
+    const x = c.getContext('2d');
+    x.fillStyle = '#0E1A24'; x.fillRect(0, 0, 800, 460);
+    x.fillStyle = '#C6A15B'; x.font = '600 30px sans-serif'; x.fillText('PROJECT CONTROL', 40, 60);
+    const vals = [0.62, 0.38, 0.85, 0.54, 0.72, 0.45];
+    vals.forEach((v, i) => {
+      const bw = 70, gap = 40, bx = 50 + i * (bw + gap), bh = v * 300;
+      x.fillStyle = v > .7 ? '#2E9E68' : v > .5 ? '#C6A15B' : '#B84A4A';
+      x.fillRect(bx, 400 - bh, bw, bh);
+      x.fillStyle = '#8FA2B1'; x.font = '500 18px sans-serif';
+      x.fillText(['P1','P2','P3','P4','P5','P6'][i], bx + 18, 428);
+    });
+    return new THREE.CanvasTexture(c);
+  }
+
+  function build() {
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0B1218);
+    scene.fog = new THREE.Fog(0x0B1218, 34, 68);
+
+    camera = new THREE.PerspectiveCamera(66, container.clientWidth / Math.max(1, container.clientHeight), 0.1, 200);
+
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x35404a, 1.05);
+    scene.add(hemi);
+    const dir = new THREE.DirectionalLight(0xffffff, 1.15);
+    dir.position.set(14, 26, 10);
+    scene.add(dir);
+    const dir2 = new THREE.DirectionalLight(0xffe9c8, 0.35);
+    dir2.position.set(-16, 14, -12);
+    scene.add(dir2);
+
+    const floorMat = new THREE.MeshStandardMaterial({ color:0xE6E3DC, roughness:.9 });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(OFFICE.w + 2, OFFICE.d + 2), floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    const corridor = new THREE.Mesh(new THREE.PlaneGeometry(OFFICE.w - 1, 4), new THREE.MeshStandardMaterial({ color:0xD5D1C8, roughness:.85 }));
+    corridor.rotation.x = -Math.PI / 2; corridor.position.y = 0.008;
+    scene.add(corridor);
+
+    const grid = new THREE.GridHelper(OFFICE.w, 22, 0xCFCBC2, 0xDDD9D1);
+    grid.position.y = 0.004; scene.add(grid);
+
+    const matWall = new THREE.MeshStandardMaterial({ color:0xF4F2ED, roughness:.95 });
+    const wallGroup = new THREE.Group();
+    scene.add(wallGroup);
+
+    const depts = all('departments');
+    ROOMS.forEach(room => {
+      const dep = depts.find(d => d.room === room.key);
+      const col = new THREE.Color(dep && dep.color ? dep.color : '#8A9299');
+      const matFloor = new THREE.MeshStandardMaterial({ color: col.clone().lerp(new THREE.Color(0xffffff), .82), roughness:.9 });
+      buildRoom(wallGroup, room, matWall, matFloor);
+
+      const lbl = labelSprite(lang() === 'en' ? room.en : room.ar, dep ? nameOf(dep) : '', 1);
+      lbl.position.set(room.x + room.w / 2, 2.55, room.z + room.d / 2);
+      scene.add(lbl);
+
+      // furniture + people
+      const emps = all('employees').filter(e => e.deptId === (dep ? dep.id : ''));
+      const cols = Math.max(1, Math.min(3, Math.floor((room.w - 1.6) / 2.4)));
+      const rows = Math.max(1, Math.ceil(emps.length / cols));
+      const startX = room.x + 1.5;
+      const startZ = room.z + 2.0;
+      emps.slice(0, 9).forEach((e, i) => {
+        const cx = startX + (i % cols) * 2.3;
+        const cz = startZ + Math.floor(i / cols) * 2.4;
+        if (cx > room.x + room.w - 1.2 || cz > room.z + room.d - 1.2) return;
+        const desk = makeDesk();
+        desk.position.set(cx, 0, cz);
+        desk.rotation.y = room.door === 'n' ? 0 : Math.PI;
+        scene.add(desk);
+        const av = makeAvatar(e);
+        av.position.set(cx, 0, cz + (room.door === 'n' ? -0.85 : 0.85));
+        av.rotation.y = room.door === 'n' ? Math.PI : 0;
+        scene.add(av);
+        avatars.push(av);
+      });
+    });
+
+    // reception desk
+    const rec = roomOf('reception');
+    if (rec) {
+      const d = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.05, 0.7), new THREE.MeshStandardMaterial({ color:0x2B3440, roughness:.6 }));
+      d.position.set(rec.x + rec.w / 2, 0.52, rec.z + 3.2); scene.add(d);
+    }
+    // presentation screens
+    const pres = roomOf('presentation');
+    if (pres) {
+      const p1 = drawingPanel(planTexture(), 3.6, 2.2);
+      p1.position.set(pres.x + pres.w / 2, 1.7, pres.z + 0.9);
+      p1.rotation.y = 0; scene.add(p1);
+      const p2 = drawingPanel(planTexture(), 2.6, 1.6);
+      p2.position.set(pres.x + 1.6, 1.6, pres.z + 5.5); p2.rotation.y = Math.PI / 2; scene.add(p2);
+    }
+    const ctl = roomOf('control');
+    if (ctl) {
+      const p = drawingPanel(chartTexture(), 3.4, 2.0);
+      p.position.set(ctl.x + ctl.w / 2, 1.75, ctl.z + 0.9); scene.add(p);
+    }
+    // meeting table
+    const mt = roomOf('meeting');
+    if (mt) {
+      const t1 = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.35, 0.08, 32), new THREE.MeshStandardMaterial({ color:0xB9A88F, roughness:.6 }));
+      t1.position.set(mt.x + mt.w / 2, 0.74, mt.z + mt.d / 2); scene.add(t1);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.74, 12), new THREE.MeshStandardMaterial({ color:0x8A9299, metalness:.3 }));
+      leg.position.set(mt.x + mt.w / 2, 0.37, mt.z + mt.d / 2); scene.add(leg);
+    }
+    // entrance marker
+    const ent = new THREE.Mesh(new THREE.BoxGeometry(4, 0.06, 0.6), new THREE.MeshStandardMaterial({ color:0xC6A15B, roughness:.5 }));
+    ent.position.set(rec ? rec.x + rec.w / 2 : 0, 0.03, 14.6); scene.add(ent);
+
+    pos = { x: rec ? rec.x + rec.w / 2 : 0, z: 12.6 };
+    yaw = Math.PI; pitch = -0.03;
+  }
+
+  function updateCamera() {
+    camera.position.set(pos.x, EYE, pos.z);
+    const dirX = Math.sin(yaw) * Math.cos(pitch);
+    const dirY = Math.sin(pitch);
+    const dirZ = Math.cos(yaw) * Math.cos(pitch);
+    camera.lookAt(pos.x + dirX, EYE + dirY, pos.z + dirZ);
+  }
+
+  function move(dt) {
+    const speed = 3.4 * dt;
+    let fx = 0, fz = 0;
+    if (keys.w || keys.arrowup) { fx += Math.sin(yaw); fz += Math.cos(yaw); }
+    if (keys.s || keys.arrowdown) { fx -= Math.sin(yaw); fz -= Math.cos(yaw); }
+    if (keys.a || keys.arrowleft) { fx += Math.sin(yaw - Math.PI / 2); fz += Math.cos(yaw - Math.PI / 2); }
+    if (keys.d || keys.arrowright) { fx += Math.sin(yaw + Math.PI / 2); fz += Math.cos(yaw + Math.PI / 2); }
+    if (keys.q) yaw += dt * 1.6;
+    if (keys.e) yaw -= dt * 1.6;
+    const len = Math.hypot(fx, fz);
+    if (!len) return;
+    const nx = pos.x + (fx / len) * speed;
+    const nz = pos.z + (fz / len) * speed;
+    if (inside(nx, nz)) { pos.x = nx; pos.z = nz; }
+    else if (inside(nx, pos.z)) pos.x = nx;
+    else if (inside(pos.x, nz)) pos.z = nz;
+  }
+
+  function animate() {
+    if (disposed) return;
+    const dt = Math.min(clock.getDelta(), 0.05);
+    move(dt);
+    updateCamera();
+    const t = performance.now() / 1000;
+    avatars.forEach(a => { a.position.y = Math.sin(t * 1.6 + a.userData.phase) * 0.02; });
+    renderer.render(scene, camera);
+    raf = requestAnimationFrame(animate);
+  }
+
+  function raycast(clientX, clientY) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    const rc = new THREE.Raycaster();
+    rc.setFromCamera(ndc, camera);
+    const hits = rc.intersectObjects(avatars, true);
+    if (!hits.length) return null;
+    let o = hits[0].object;
+    while (o && !o.userData.empId) o = o.parent;
+    return o ? o.userData.empId : null;
+  }
+
+  function bindInput() {
+    const el = renderer.domElement;
+    let dragging = false, lx = 0, ly = 0;
+    el.addEventListener('pointerdown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; el.setPointerCapture(e.pointerId); });
+    el.addEventListener('pointerup', (e) => { dragging = false; });
+    el.addEventListener('pointerleave', () => { dragging = false; });
+    el.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lx, dy = e.clientY - ly;
+      lx = e.clientX; ly = e.clientY;
+      yaw -= dx * 0.004;
+      pitch = Math.max(-0.8, Math.min(0.6, pitch - dy * 0.003));
+    });
+    el.addEventListener('click', (e) => {
+      const id = raycast(e.clientX, e.clientY);
+      if (id && opts.onEmployee) opts.onEmployee(id);
+    });
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('resize', onResize);
+  }
+  function onKeyDown(e) {
+    const k = e.key.toLowerCase();
+    if (['w','a','s','d','q','e','arrowup','arrowdown','arrowleft','arrowright'].includes(k)) {
+      keys[k] = true;
+      if (container && document.activeElement === document.body) e.preventDefault();
+    }
+  }
+  function onKeyUp(e) { keys[e.key.toLowerCase()] = false; }
+  function onResize() {
+    if (!renderer || !container) return;
+    const w = container.clientWidth, hgt = container.clientHeight;
+    if (!w || !hgt) return;
+    camera.aspect = w / hgt; camera.updateProjectionMatrix();
+    renderer.setSize(w, hgt, false);
+  }
+
+  return {
+    mount(el, options) {
+      if (!window.THREE) throw new Error('THREE_UNAVAILABLE');
+      container = el; opts = options || {}; disposed = false;
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference:'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(el.clientWidth, el.clientHeight, false);
+      el.appendChild(renderer.domElement);
+      clock = new THREE.Clock();
+      build();
+      bindInput();
+      updateCamera();
+      animate();
+    },
+    goToRoom(key) {
+      const r = roomOf(key);
+      if (!r) return;
+      pos = { x: r.x + r.w / 2, z: r.z + r.d - 1.6 };
+      if (r.z < 0) { pos.z = r.z + r.d - 1.6; yaw = Math.PI; } else { pos.z = r.z + 1.8; yaw = 0; }
+      pitch = -0.02;
+      updateCamera();
+    },
+    dispose() {
+      disposed = true;
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('resize', onResize);
+      if (renderer) {
+        renderer.dispose();
+        if (renderer.domElement && renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement);
+      }
+      scene = null; renderer = null; avatars = []; container = null;
+    }
+  };
+})();
+
+/* ---------- 2D plan (full-featured fallback) ---------- */
+function office2DSVG(onEmp) {
+  const pad = 2;
+  const W = OFFICE.w + pad * 2, H = OFFICE.d + pad * 2;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `${-OFFICE.w / 2 - pad} ${-OFFICE.d / 2 - pad} ${W} ${H}`);
+  svg.setAttribute('width', '100%');
+  const bg = document.createElementNS(ns, 'rect');
+  bg.setAttribute('x', -OFFICE.w / 2); bg.setAttribute('y', -OFFICE.d / 2);
+  bg.setAttribute('width', OFFICE.w); bg.setAttribute('height', OFFICE.d);
+  bg.setAttribute('fill', 'var(--panel-2)'); bg.setAttribute('stroke', 'var(--line)');
+  svg.appendChild(bg);
+  const cor = document.createElementNS(ns, 'rect');
+  cor.setAttribute('x', -OFFICE.w / 2 + 1); cor.setAttribute('y', -2);
+  cor.setAttribute('width', OFFICE.w - 2); cor.setAttribute('height', 4);
+  cor.setAttribute('fill', 'rgba(198,161,91,.13)');
+  svg.appendChild(cor);
+  const depts = all('departments');
+  ROOMS.forEach(room => {
+    const dep = depts.find(d => d.room === room.key);
+    const g = document.createElementNS(ns, 'g');
+    g.setAttribute('class', 'room-hit');
+    const rect = document.createElementNS(ns, 'rect');
+    rect.setAttribute('x', room.x + .25); rect.setAttribute('y', room.z + .25);
+    rect.setAttribute('width', room.w - .5); rect.setAttribute('height', room.d - .5);
+    rect.setAttribute('rx', .4);
+    rect.setAttribute('fill', dep ? dep.color : '#889');
+    rect.setAttribute('fill-opacity', .13);
+    rect.setAttribute('stroke', 'var(--line)');
+    g.appendChild(rect);
+    const txt = document.createElementNS(ns, 'text');
+    txt.setAttribute('x', room.x + room.w / 2); txt.setAttribute('y', room.z + 1.3);
+    txt.setAttribute('text-anchor', 'middle'); txt.setAttribute('font-size', 1.05);
+    txt.setAttribute('fill', 'var(--txt)'); txt.setAttribute('font-weight', '600');
+    txt.textContent = lang() === 'en' ? room.en : room.ar;
+    g.appendChild(txt);
+    const sub = document.createElementNS(ns, 'text');
+    sub.setAttribute('x', room.x + room.w / 2); sub.setAttribute('y', room.z + 2.5);
+    sub.setAttribute('text-anchor', 'middle'); sub.setAttribute('font-size', .8);
+    sub.setAttribute('fill', 'var(--txt-3)');
+    sub.textContent = dep ? nameOf(dep) : '—';
+    g.appendChild(sub);
+    svg.appendChild(g);
+
+    const emps = all('employees').filter(e => e.deptId === (dep ? dep.id : ''));
+    const cols = Math.max(1, Math.min(3, Math.floor((room.w - 1.6) / 2.2)));
+    emps.slice(0, 9).forEach((e, i) => {
+      const cx = room.x + 1.6 + (i % cols) * 2.2;
+      const cz = room.z + 4 + Math.floor(i / cols) * 2.2;
+      if (cx > room.x + room.w - 1 || cz > room.z + room.d - .6) return;
+      const c = document.createElementNS(ns, 'circle');
+      c.setAttribute('cx', cx); c.setAttribute('cy', cz); c.setAttribute('r', .62);
+      c.setAttribute('fill', colorFor(e.name)); c.style.cursor = 'pointer';
+      c.addEventListener('click', () => onEmp && onEmp(e.id));
+      const t2 = document.createElementNS(ns, 'text');
+      t2.setAttribute('x', cx); t2.setAttribute('y', cz + .28); t2.setAttribute('text-anchor', 'middle');
+      t2.setAttribute('font-size', .62); t2.setAttribute('fill', '#fff'); t2.setAttribute('font-weight', '700');
+      t2.textContent = initials(e.name);
+      t2.style.pointerEvents = 'none';
+      svg.appendChild(c); svg.appendChild(t2);
+    });
+  });
+  return svg;
+}
+
+/* ---------- office view ---------- */
+function viewOffice() {
+  const wrap = h('div', {});
+  const mode = S.officeMode || '3d';
+  wrap.appendChild(pageHead(t('المقر الافتراضي', 'Virtual office'), t('اتنقل في المقر، اضغط على أي شخصية تشوف بطاقتها.', 'Walk the office and click any avatar to open its card.'),
+    [h('button', { class:'iconbtn' + (mode === '3d' ? ' on' : ''), onclick: () => { S.officeMode = '3d'; render(); } }, '3D'),
+     h('button', { class:'iconbtn' + (mode === '2d' ? ' on' : ''), onclick: () => { S.officeMode = '2d'; render(); } }, t('مخطط 2D', '2D plan'))]));
+
+  if (mode === '2d') {
+    const card = h('div', { class:'plan2d' });
+    card.appendChild(office2DSVG((id) => openEmployeeCard(id)));
+    wrap.appendChild(card);
+    wrap.appendChild(h('div', { class:'card', style:{ marginTop:'14px' } }, h('div', { class:'bd' },
+      h('div', { class:'muted', text: t('النسخة 2D كاملة الوظائف: نفس الأقسام والشخصيات والبطاقات، مناسبة للأجهزة الضعيفة.', 'The 2D version is fully functional: same departments, people and cards, and it works on low-end devices.') }))));
+    return wrap;
+  }
+
+  const shell = h('div', { class:'office-shell' });
+  const hud = h('div', { class:'office-hud' });
+  const side = h('div', { class:'office-side' });
+  const tip = h('div', { class:'office-tip' });
+
+  const roomChips = () => {
+    hud.innerHTML = '';
+    ROOMS.forEach(r => {
+      const dep = all('departments').find(d => d.room === r.key);
+      hud.appendChild(h('button', { class:'chip', onclick: () => { if (Office3D.goToRoom) Office3D.goToRoom(r.key); showRoom(r.key); } }, (lang() === 'en' ? r.en : r.ar) + (dep ? ' · ' + nameOf(dep) : '')));
+    });
+  };
+  const showRoom = (key) => {
+    const r = ROOMS.find(x => x.key === key);
+    const dep = all('departments').find(d => d.room === key);
+    const emps = all('employees').filter(e => e.deptId === (dep ? dep.id : ''));
+    side.innerHTML = '';
+    side.appendChild(h('h3', {}, lang() === 'en' ? r.en : r.ar));
+    side.appendChild(h('div', { class:'muted', text: dep ? nameOf(dep) : t('غير مسند', 'Unassigned') }));
+    if (emps.length) {
+      side.appendChild(h('div', { style:{ marginTop:'10px', display:'grid', gap:'6px' } }, emps.map(e => h('div', {
+        style:{ display:'flex', gap:'8px', alignItems:'center', cursor:'pointer', padding:'4px 0' },
+        onclick: () => openEmployeeCard(e.id)
+      }, avatarEl(e.name, 26), h('div', {}, h('div', { style:{ fontSize:'12.5px', color:'#EAF1F6' }, text:e.name }), h('div', { style:{ fontSize:'11px', color:'#8FA2B1' }, text: (lang() === 'en' ? (e.titleEn || e.titleAr) : (e.titleAr || e.titleEn)) }))))));
+    } else {
+      side.appendChild(h('div', { class:'muted', style:{ marginTop:'8px' }, text: t('لا يوجد موظفون في هذا القسم.', 'No people in this department.') }));
+    }
+  };
+
+  shell.appendChild(hud);
+  shell.appendChild(tip);
+  shell.appendChild(side);
+  wrap.appendChild(shell);
+
+  roomChips();
+  showRoom('reception');
+  tip.textContent = t('اسحب بالماوس للاتجاه · W/A/S/D أو الأسهم للمشي · Q/E للدوران · اضغط على الشخصية لبطاقتها', 'Drag to look · W/A/S/D or arrows to walk · Q/E to turn · click an avatar for its card');
+
+  setTimeout(() => {
+    try {
+      Office3D.dispose();
+      Office3D.mount(shell, { onEmployee: (id) => openEmployeeCard(id) });
+      Office3D.goToRoom('reception');
+    } catch (e) {
+      shell.remove();
+      wrap.appendChild(h('div', { class:'card' }, h('div', { class:'bd' },
+        h('h2', {}, t('مشغل 3D غير متاح', '3D renderer unavailable')),
+        h('p', { class:'muted', text: t('المتصفح ده مش بيدعم WebGL أو مكتبة 3D محجوبة. بنفعّل لك مخطط 2D كامل الوظائف.', 'This browser has no WebGL or the 3D library is blocked. Switching to the full 2D plan.') }),
+        h('button', { class:'btn', onclick: () => { S.officeMode = '2d'; render(); } }, t('افتح مخطط 2D', 'Open 2D plan')))));
+    }
+  }, 30);
+  return wrap;
+}
+
+/* ==== app.js ==== */
+/* ===== App shell, routing, auth ===== */
+const NAV = [
+  { grp:'office', items:[
+    { id:'office', ar:'المقر الافتراضي', en:'Virtual office', ic:'🏢' },
+    { id:'dashboard', ar:'لوحة المدير', en:'Dashboard', ic:'📊' }
+  ]},
+  { grp:'team', items:[
+    { id:'employees', ar:'الموظفون', en:'Employees', ic:'👷' },
+    { id:'departments', ar:'الأقسام', en:'Departments', ic:'🏗' }
+  ]},
+  { grp:'work', items:[
+    { id:'projects', ar:'المشروعات', en:'Projects', ic:'📐' },
+    { id:'tasks', ar:'المهام', en:'Tasks', ic:'✅' },
+    { id:'drawings', ar:'الرسومات التنفيذية', en:'Shop drawings', ic:'📄' },
+    { id:'bim', ar:'لوحة BIM', en:'BIM board', ic:'🧩' }
+  ]},
+  { grp:'comms', items:[
+    { id:'meetings', ar:'الاجتماعات', en:'Meetings', ic:'🗓' },
+    { id:'crm', ar:'العملاء والتسويق', en:'Clients & BD', ic:'📈' }
+  ]},
+  { grp:'library', items:[
+    { id:'files', ar:'مكتبة الملفات', en:'Documents', ic:'🗂' }
+  ]},
+  { grp:'system', items:[
+    { id:'settings', ar:'الإعدادات', en:'Settings', ic:'⚙️' }
+  ]}
+];
+
+function applyTheme() {
+  const theme = (S.db && S.db.meta.theme) || 'light';
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.lang = lang();
+  document.documentElement.dir = isRTL() ? 'rtl' : 'ltr';
+}
+
+function loadSession() {
+  try { const raw = localStorage.getItem(SESSION_KEY); if (raw) S.session = JSON.parse(raw); } catch (e) {}
+}
+function saveSession() {
+  try { if (S.session) localStorage.setItem(SESSION_KEY, JSON.stringify(S.session)); else localStorage.removeItem(SESSION_KEY); } catch (e) {}
+}
+
+function go(route, params) {
+  S.route = route; S.params = params || {};
+  render();
+  window.scrollTo(0, 0);
+}
+
+function companyName() {
+  return (S.db.meta.companyName && S.db.meta.companyName.trim()) || t('المقر الافتراضي', 'Virtual Office');
+}
+
+function renderLogin() {
+  const root = document.getElementById('app');
+  root.innerHTML = '';
+  const accounts = all('accounts');
+  const list = h('div', {});
+  const signIn = (a) => {
+    S.session = { accountId:a.id, name:a.name, role:a.role, employeeId:a.employeeId || '', projectId:a.projectId || '' };
+    saveSession(); render();
+  };
+  accounts.forEach(a => {
+    const card = h('div', { class:'acct' },
+      avatarEl(a.name, 34),
+      h('div', { style:{ flex:'1' } }, h('b', { text:a.name }), h('div', { class:'muted', text: label('roles', a.role) })),
+      h('span', { class:'badge' }, '→'));
+    card.addEventListener('click', () => {
+      if (card.dataset.pin === '1') return;
+      card.dataset.pin = '1';
+      card.innerHTML = '';
+      const inp = h('input', { class:'input', type:'password', inputmode:'numeric', maxlength:4, placeholder: t('رمز الدخول', 'PIN'), style:{ maxWidth:'120px', textAlign:'center', letterSpacing:'4px' } });
+      const btn = h('button', { class:'btn sm', onclick: (e) => { e.stopPropagation(); if (String(inp.value) === String(a.pin)) signIn(a); else toast(t('رمز غير صحيح', 'Wrong PIN'), 'bad'); } }, t('دخول', 'Enter'));
+      card.append(avatarEl(a.name, 30), h('div', { style:{ flex:'1' } }, h('b', { text:a.name })), inp, btn);
+      inp.focus();
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { if (String(inp.value) === String(a.pin)) signIn(a); else toast(t('رمز غير صحيح', 'Wrong PIN'), 'bad'); } });
+    });
+    list.appendChild(card);
+  });
+
+  root.appendChild(h('div', { class:'login-wrap' },
+    h('div', { class:'login-card' },
+      h('div', { class:'logo-lg' }, 'VO'),
+      h('h1', { text: companyName() }),
+      h('div', { class:'muted', style:{ marginBottom:'18px' }, text: t('تطبيق إدارة شركة هندسية مع مقر ثلاثي الأبعاد', 'Architecture & engineering firm management with a 3D office') }),
+      list,
+      h('div', { class:'muted', style:{ marginTop:'14px' }, text: t('رمز الدخول التجريبي للحسابات كلها 1234 — الدخول محلي بالكامل داخل المتصفح، مش مصادقة سيرفر.', 'Demo PIN for every account is 1234 — sign-in is entirely local to this browser, not server authentication.') }),
+      h('div', { class:'row', style:{ marginTop:'12px' } },
+        h('button', { class:'iconbtn', onclick: () => { S.db.meta.lang = lang() === 'ar' ? 'en' : 'ar'; saveDB(); render(); } }, t('English', 'العربية')),
+        h('button', { class:'iconbtn', onclick: () => { S.db.meta.theme = S.db.meta.theme === 'dark' ? 'light' : 'dark'; saveDB(); applyTheme(); } }, t('تبديل المظهر', 'Toggle theme'))))));
+}
+
+function render() {
+  applyTheme();
+  if (!S.session) { renderLogin(); return; }
+  closeOverlays();
+  if (S.route === 'office') { /* keep */ } else { Office3D.dispose(); }
+
+  const root = document.getElementById('app');
+  root.innerHTML = '';
+
+  /* sidebar */
+  const CLIENT_ROUTES = ['office','projects','files'];
+  const nav = h('nav', { class:'nav' });
+  NAV.forEach(group => {
+    if (isClient() && !group.items.some(it => CLIENT_ROUTES.includes(it.id))) return;
+    nav.appendChild(h('div', { class:'grp' }, group.grp === 'office' ? t('المقر', 'Office') : group.grp === 'team' ? t('الفريق', 'Team') : group.grp === 'work' ? t('العمل', 'Work') : group.grp === 'comms' ? t('التواصل', 'Communication') : group.grp === 'library' ? t('المكتبة', 'Library') : t('النظام', 'System')));
+    group.items.filter(it => !isClient() || CLIENT_ROUTES.includes(it.id)).forEach(it => {
+      nav.appendChild(h('a', {
+        class: (S.route === it.id || (S.route === 'project' && it.id === 'projects')) ? 'active' : '',
+        onclick: () => { go(it.id); document.querySelector('.sidebar').classList.remove('open'); }
+      }, h('span', { class:'ic' }, it.ic), h('span', {}, lang() === 'en' ? it.en : it.ar)));
+    });
+  });
+
+  const sidebar = h('aside', { class:'sidebar' },
+    h('div', { class:'brand' },
+      h('div', { class:'logo' }, 'VO'),
+      h('div', { style:{ minWidth:0 } }, h('b', { text: companyName() }), h('span', { text: t('استشارات هندسية ومعمارية', 'Architecture & Engineering Consultancy') }))),
+    nav,
+    h('div', { class:'foot' },
+      h('div', {}, h('div', { style:{ color:'#DDE5EC' }, text: (S.session && S.session.name) || '' }), h('div', { text: label('roles', role()) })),
+      h('button', { class:'iconbtn', style:{ padding:'4px 8px' }, onclick: () => { S.session = null; saveSession(); Office3D.dispose(); render(); } }, t('خروج', 'Sign out'))));
+
+  /* topbar */
+  const titleMap = {
+    office: [t('المقر الافتراضي', 'Virtual office'), t('شركة هندسة معمارية واستشارات', 'Architecture & engineering consultancy')],
+    dashboard: [t('لوحة المدير', 'Manager dashboard'), ''],
+    employees: [t('الموظفون', 'Employees'), ''],
+    departments: [t('الأقسام', 'Departments'), ''],
+    projects: [t('المشروعات', 'Projects'), ''],
+    project: [t('ملف المشروع', 'Project file'), ''],
+    tasks: [t('المهام', 'Tasks'), ''],
+    drawings: [t('الرسومات التنفيذية', 'Shop drawings'), ''],
+    bim: [t('لوحة BIM', 'BIM board'), ''],
+    meetings: [t('الاجتماعات', 'Meetings'), ''],
+    crm: [t('العملاء والتسويق', 'Clients & BD'), ''],
+    files: [t('مكتبة الملفات', 'Documents'), ''],
+    settings: [t('الإعدادات', 'Settings'), '']
+  };
+  const tt = titleMap[S.route] || ['', ''];
+  const topbar = h('div', { class:'topbar' },
+    h('button', { class:'iconbtn hamb', onclick: () => document.querySelector('.sidebar').classList.toggle('open') }, '☰'),
+    h('div', {}, h('div', { class:'title', text: tt[0] }), tt[1] ? h('div', { class:'sub', text: tt[1] }) : null),
+    h('div', { class:'spacer' }),
+    h('button', { class:'iconbtn', onclick: () => { S.db.meta.lang = lang() === 'ar' ? 'en' : 'ar'; saveDB(); render(); } }, lang() === 'ar' ? 'EN' : 'ع'),
+    h('button', { class:'iconbtn', onclick: () => { S.db.meta.theme = S.db.meta.theme === 'dark' ? 'light' : 'dark'; saveDB(); applyTheme(); } }, S.db.meta.theme === 'dark' ? '☀️' : '🌙'),
+    h('span', { class:'badge gold' }, label('roles', role())));
+
+  const view = h('div', { class:'view' });
+  const content = (() => {
+    if (isClient() && !CLIENT_ROUTES.includes(S.route) && S.route !== 'project') return notAllowed();
+    switch (S.route) {
+      case 'office': return viewOffice();
+      case 'dashboard': return viewDashboard();
+      case 'employees': return viewEmployees();
+      case 'departments': return viewDepartments();
+      case 'projects': return viewProjects();
+      case 'project': return viewProjectDetail(S.params);
+      case 'tasks': return viewTasks();
+      case 'drawings': return viewDrawings();
+      case 'bim': return viewBim();
+      case 'meetings': return viewMeetings();
+      case 'crm': return viewCrm();
+      case 'files': return viewFiles();
+      case 'settings': return viewSettings();
+      default: return viewOffice();
+    }
+  })();
+  view.appendChild(content);
+
+  const main = h('div', { class:'main' }, topbar, view);
+  root.appendChild(sidebar);
+  root.appendChild(main);
+
+  if (S.db.meta.demo) {
+    const banner = h('div', { style:{ background:'var(--warn-bg)', color:'var(--warn)', padding:'7px 14px', fontSize:'12px', display:'flex', gap:'10px', alignItems:'center', flexWrap:'wrap' } },
+      h('span', {}, t('البيانات الحالية تجريبية (أسماء وأدوار افتراضية) — تقدر تحذفها كلها من الإعدادات.', 'Current data is demo data (placeholder names and roles) — you can delete it all from Settings.')),
+      h('button', { class:'btn sm ghost', style:{ padding:'2px 8px' }, onclick: () => { clearDemo(); render(); } }, t('احذف التجريبي', 'Delete demo')));
+    main.insertBefore(banner, view);
+  }
+}
+
+/* boot */
+function boot() {
+  S.db = loadDB();
+  loadSession();
+  applyTheme();
+  render();
+  window.addEventListener('hashchange', () => {});
+  /* keep a snapshot so a broken storage does not lose the seed */
+  saveDB();
+}
+document.addEventListener('DOMContentLoaded', boot);
+
+</script>
+</body>
+</html>
